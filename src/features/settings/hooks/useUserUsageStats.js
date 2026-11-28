@@ -1,7 +1,7 @@
+import { fetchWritingCreditStatus } from '@/features/testing/shared/quota/writingCreditStatus';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { useUserProfile } from '@/features/auth/hooks/useUserProfile';
-import { getWritingQuotaUsage } from '@/lib/tierLimitsUtils';
 import { objectiveQuotaQuery } from '@/features/testing/shared/quota/useObjectiveTestQuota';
 
 // Conservative fallback limits used only if the DB call fails
@@ -39,6 +39,8 @@ function useTierLimits(tier) {
     },
   });
 }
+
+const writingCreditsUsed = (status) => Number(status?.monthly_used ?? 0);
 
 /**
  * Hook to fetch user's usage statistics
@@ -112,10 +114,7 @@ export function useUserUsageStats() {
       const completedUsage = (aiUsage || []).filter(
         (row) => row.request_metadata?.reservationStatus !== 'failed'
       );
-      const writingPartReviews = completedUsage.filter(
-        (row) => row.endpoint === 'generateDetailedFeedback'
-      ).length;
-      const writingUsed = getWritingQuotaUsage(writingPartReviews);
+      const writingUsed = writingCreditsUsed(await fetchWritingCreditStatus(user.id));
       // Must match the DB RPC (check_user_rate_limit) which counts 'processSpeakingSession_start'
       // This counts test STARTS (not report generation) — so abandoned tests still count toward quota
       const speakingUsed =

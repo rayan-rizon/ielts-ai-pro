@@ -147,7 +147,7 @@ describe('report sentences in the learner’s language', () => {
 
   it('writes the criterion questions, marking note and fix groups in that language', () => {
     const [first] = buildCriteria({ taskType: 'Task 2', criteriaScores: { TaskResponse: 6 } }, bn);
-    expect(first.label).toBe('Task Response');
+    expect(first.label).toBe('প্রশ্নের উত্তর');
     expect(first.help).toBe('আপনি কি প্রশ্নের প্রতিটি অংশের উত্তর দিয়েছেন?');
     expect(describeMarking({ sampleCount: 2, maxSpread: 0 }, bn)).toContain('2 বার');
     expect(buildMistakeGroups(feedback, bn)[0].label).toBe('ব্যাকরণ ও বানান');
@@ -161,10 +161,10 @@ describe('report sentences in the learner’s language', () => {
     );
     expect(step.title).toBe('কমপক্ষে 250 শব্দ লিখুন');
     expect(step.body).toContain('190');
-    expect(step.body).toContain('Task Response');
+    expect(step.body).toContain('প্রশ্নের উত্তর');
   });
 
-  it('keeps chart names in English inside the translated chart check', () => {
+  it('translates chart names and matches chart evidence against the original answer', () => {
     const check = buildChartCheck(
       {
         taskType: 'Task 1',
@@ -179,9 +179,8 @@ describe('report sentences in the learner’s language', () => {
       },
       bn
     );
-    expect(check.message).toContain('line graph');
-    expect(check.message).toContain('bar chart');
-    expect(check.message).not.toContain('a line graph');
+    expect(check.message).toContain('লাইন গ্রাফ');
+    expect(check.message).toContain('বার চার্ট');
     // Shown translated, but matched against the English essay.
     expect(check.features).toEqual([{ text: 'গাড়ির ব্যবহার বেড়েছে', covered: true }]);
   });

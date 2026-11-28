@@ -170,11 +170,11 @@ export function WritingHeader({
   const setShowExitDialog = useWritingTestStore((state) => state.setShowExitDialog);
 
   return (
-    <div className="sticky top-0 z-50 w-full px-3 py-1 sm:px-4" data-oid=":8ypqdh">
+    <div className="sticky top-0 z-50 w-full px-2 py-0.5 sm:px-3 sm:py-1" data-oid=":8ypqdh">
       <div
         className={cn(
           TEST_HEADER_SHELL,
-          'mx-auto flex max-w-[1240px] items-center justify-between gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5'
+          'flex items-center justify-between gap-2 px-2.5 py-1 sm:px-3.5 sm:py-1.5'
         )}
         data-oid="djy-d0b"
       >

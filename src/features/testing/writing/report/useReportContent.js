@@ -24,7 +24,7 @@ const praisedPhrases = (feedback) =>
     .map((annotation) => annotation.originalText);
 
 function buildReport(feedback, essay, taskType, t) {
-  const priorities = buildPriorities(feedback);
+  const priorities = buildPriorities(feedback, t);
   const fixes = numberMistakes(buildMistakeGroups(feedback, t));
   return {
     criteria: buildCriteria(feedback, t),

@@ -656,10 +656,7 @@ export function ResultSlip({
 }) {
   const reducedMotion = Boolean(useReducedMotion());
   return (
-    <motion.section
-      initial={reducedMotion ? false : { opacity: 0, y: 10, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: reducedMotion ? 0 : 0.3, ease: EASE_OUT }}
+    <section
       className="rounded-[20px] bg-[#17183d] px-4 pb-1.5 pt-4 text-white @md:px-6 @md:pt-5 @3xl:px-7 @3xl:pt-6"
       aria-labelledby="writing-result-title"
     >
@@ -687,6 +684,6 @@ export function ResultSlip({
         )}
       </div>
       <ScoreDetails t={t} criteria={criteria} marking={marking} reducedMotion={reducedMotion} />
-    </motion.section>
+    </section>
   );
 }

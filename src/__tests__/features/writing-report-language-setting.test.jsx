@@ -21,6 +21,10 @@ const { resetReportLanguageForTests } =
 
 const select = () => screen.getByRole('combobox', { name: 'Report language' });
 const saveButton = () => screen.getByRole('button', { name: /save language/i });
+const chooseOption = (label) => {
+  fireEvent.click(select());
+  fireEvent.click(screen.getByRole('option', { name: label }));
+};
 
 describe('report language in profile settings', () => {
   beforeEach(() => {
@@ -32,19 +36,19 @@ describe('report language in profile settings', () => {
 
   it('shows the saved language and has nothing to save until it changes', () => {
     render(<ReportLanguageSetting />);
-    expect(select()).toHaveValue('hi');
+    expect(select()).toHaveTextContent('हिन्दी');
     expect(saveButton()).toBeDisabled();
   });
 
   it('is English for a learner who has never chosen', () => {
     profile = { id: 'u1', settings: {} };
     render(<ReportLanguageSetting />);
-    expect(select()).toHaveValue('en');
+    expect(select()).toHaveTextContent('English');
   });
 
   it('saves only when the learner presses save, and confirms it', async () => {
     render(<ReportLanguageSetting />);
-    fireEvent.change(select(), { target: { value: 'bn' } });
+    chooseOption(/বাংলা/);
     expect(save).not.toHaveBeenCalled();
 
     fireEvent.click(saveButton());
@@ -57,7 +61,7 @@ describe('report language in profile settings', () => {
   it('says when it was not saved and lets the learner try again', async () => {
     save.mockRejectedValueOnce(new Error('denied'));
     render(<ReportLanguageSetting />);
-    fireEvent.change(select(), { target: { value: 'ur' } });
+    chooseOption(/اردو/);
     fireEvent.click(saveButton());
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Your language wasn’t saved');
@@ -70,7 +74,7 @@ describe('report language in profile settings', () => {
 
   it('shows a sentence in the language being considered, laid out for it', () => {
     render(<ReportLanguageSetting />);
-    fireEvent.change(select(), { target: { value: 'fa' } });
+    chooseOption(/فارسی/);
     expect(screen.getByTestId('report-language-preview')).toHaveAttribute('dir', 'rtl');
     expect(screen.getByTestId('report-language-preview')).toHaveAttribute('lang', 'fa');
   });

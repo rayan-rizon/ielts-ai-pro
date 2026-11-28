@@ -54,11 +54,28 @@ Deno.serve(async (req: Request) => {
     allow: async (key, maxRequests, windowMs) =>
       (await checkSharedRateLimit(db, key, { maxRequests, windowMs })).allowed,
     credits: {
+      available: async (profileId) => {
+        const { data, error } = await db.rpc('writing_credit_status', { p_user_id: profileId });
+        const row = data?.[0];
+        if (error || !row) return undefined;
+        const credit = Math.min(Number(row.daily_remaining), Number(row.monthly_remaining));
+        return Number.isFinite(credit) && credit < 1e9 ? credit : undefined;
+      },
       reserve: (authId, key, metadata) =>
         reserveDatabaseQuota(db, authId, CREDIT_ENDPOINT, 'writing', key, metadata),
       // The provider cost stays in the translation cache, so it is not counted twice.
       finalize: (reservationId, succeeded, metadata) =>
         finalizeApiUsage(db, reservationId, 0, false, metadata, succeeded ? 'completed' : 'failed'),
+    },
+    reportLanguage: async (profileId, sessionId, task, version) => {
+      const { data, error } = await db.rpc('assign_writing_report_language', {
+        p_profile_id: profileId,
+        p_session_id: sessionId,
+        p_task: task,
+        p_version: version,
+      });
+      if (error) throw new Error('Could not assign report language');
+      return typeof data === 'string' ? data : '';
     },
     generate: createReportGenerator({
       openRouterKey: Deno.env.get('OPENROUTER_API_KEY'),

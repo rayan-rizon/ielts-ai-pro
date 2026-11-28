@@ -24,33 +24,34 @@ export const resetReportLanguageForTests = () => choices.clear();
  * Checks the database before ever asking: the cached profile can be older than
  * a choice made on another device. Returns the account confirmed as unasked.
  */
-function useConfirmedUnchosen(userId, chosen) {
-  const [unchosenFor, setUnchosenFor] = useState(null);
+function useLanguageLookup(userId, needsLookup) {
+  const [checked, setChecked] = useState({});
   useEffect(() => {
-    if (!userId || chosen) return undefined;
+    if (!needsLookup) return undefined;
     let current = true;
     readSavedReportLanguage()
       .then((stored) => {
         if (!current) return;
         if (stored) remember(userId, { language: stored });
-        else setUnchosenFor(userId);
+        else setChecked({ [userId]: 'choose' });
       })
       .catch(() => {
-        // Unknown is not "never chosen": stay in English and do not ask.
+        if (current) setChecked({ [userId]: 'ready' });
       });
     return () => {
       current = false;
     };
-  }, [userId, chosen]);
-  return unchosenFor;
+  }, [userId, needsLookup]);
+  return checked[userId] ?? 'checking';
 }
 
 /** Applies the choice at once, then saves it; resolves to whether it saved. */
 async function saveChoice(userId, language) {
   if (!userId) return false;
-  remember(userId, { language });
+  remember(userId, { language, saving: true });
   try {
     await saveReportLanguage(language);
+    remember(userId, { language });
     return true;
   } catch (error) {
     console.warn('Report language was not saved:', error?.message);
@@ -64,14 +65,17 @@ const accountOf = (profile) => profile?.id || null;
 export function useReportLanguage() {
   const { userProfile } = useAuth();
   const userId = accountOf(userProfile);
-  const entry = useSyncExternalStore(subscribe, () => choices.get(userId));
-  const chosen = entry?.language ?? savedReportLanguage(userProfile?.settings);
-  const unchosenFor = useConfirmedUnchosen(userId, chosen);
+  const entry = useSyncExternalStore(subscribe, () => choices.get(userId)) ?? {};
+  const chosen = entry.language ?? savedReportLanguage(userProfile?.settings);
+  const needsLookup = [userId, !chosen].every(Boolean);
+  const lookup = useLanguageLookup(userId, needsLookup);
+  const state = needsLookup ? lookup : 'ready';
 
   return {
     language: chosen ?? 'en',
-    needsChoice: [userId, !chosen, unchosenFor === userId].every(Boolean),
-    saveFailed: Boolean(entry?.saveFailed),
+    needsChoice: state === 'choose',
+    preparing: [entry.saving, state === 'checking'].some(Boolean),
+    saveFailed: Boolean(entry.saveFailed),
     choose: (language) => saveChoice(userId, language),
   };
 }

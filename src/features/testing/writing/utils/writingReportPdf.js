@@ -5,7 +5,7 @@ import {
 } from '../../../../../supabase/functions/_shared/writingBandModels';
 import { reportLanguage } from '../../../../../supabase/functions/_shared/reportLanguages';
 import {
-  CRITERIA,
+  modelCriterionLabel,
   buildChartCheck,
   buildCriteria,
   buildMistakeGroups,
@@ -61,7 +61,6 @@ const C = {
 };
 
 const STATUS_COLOR = { ok: C.ok, warn: C.warn, fault: C.fault, unknown: C.muted };
-const MODEL_CRITERION = { task: 0, coherence: 1, vocabulary: 2, grammar: 3 };
 
 const formatBand = (value) =>
   Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value).toFixed(1) : '-';
@@ -391,11 +390,6 @@ function drawStrengths(w, t, strengths) {
 
 // ─── Comparison and essay ─────────────────────────────────────────────────────
 
-const criterionName = (id, taskType) => {
-  const { label } = CRITERIA[MODEL_CRITERION[id]];
-  return typeof label === 'object' ? label[taskType] : label;
-};
-
 const numbered = (segments) =>
   segments.map((segment) => (segment.n ? `${segment.text} [${segment.n}]` : segment.text)).join('');
 
@@ -423,7 +417,7 @@ function drawComparison(w, t, { taskType, comparison, essayMap }) {
       gap: 2,
     });
     for (const note of paragraph.notes)
-      body(w, `${note.n}. ${criterionName(note.criterion, taskType)}: ${note.why}`, {
+      body(w, `${note.n}. ${modelCriterionLabel(note.criterion, taskType, t)}: ${note.why}`, {
         size: 8.5,
         english: t.language !== 'en' && !comparison.notesTranslated,
         gap: 0.8,
@@ -473,10 +467,23 @@ function drawPractice(w, t, drills) {
 
 // ─── Document ─────────────────────────────────────────────────────────────────
 
-function drawTask(w, t, { taskName, feedback, essaySource, targetBand, comparisons }) {
+function drawFeedbackLanguage(w, t, language) {
+  if (!language || t.language === 'en') return;
+  const note =
+    language === 'en'
+      ? t('feedbackInEnglish')
+      : t('languageNote', { language: reportLanguage(language).name });
+  body(w, note, { size: 8.5, color: C.muted, gap: 3 });
+}
+
+function drawTask(
+  w,
+  t,
+  { taskName, feedback, essaySource, targetBand, comparisons, feedbackLanguage }
+) {
   const report = { taskType: taskName, ...feedback };
   const taskType = taskTypeOf(report);
-  const priorities = buildPriorities(report);
+  const priorities = buildPriorities(report, t);
   const step = buildNextStep(report, priorities, t);
   const fixes = numberMistakes(buildMistakeGroups(report, t));
   const essay = writingSourceForMarking(essaySource);
@@ -486,13 +493,8 @@ function drawTask(w, t, { taskName, feedback, essaySource, targetBand, compariso
     : [];
 
   const criteria = buildCriteria(report, t);
+  drawFeedbackLanguage(w, t, feedbackLanguage);
   drawSlip(w, t, { feedback: report, criteria, targetBand });
-  if (t.language !== 'en')
-    body(w, t('languageNote', { language: reportLanguage(t.language).name }), {
-      size: 8.5,
-      color: C.muted,
-      gap: 3,
-    });
   drawReasons(w, t, criteria);
   drawNextStep(w, t, step);
   drawChartCheck(w, t, buildChartCheck(report, t));
@@ -562,6 +564,7 @@ export const createWritingReportPdf = ({
   language = 'en',
   targetBand = null,
   comparisons = {},
+  feedbackLanguages = {},
   rasterizer,
 } = {}) => {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -594,6 +597,7 @@ export const createWritingReportPdf = ({
       essaySource: feedback.originalSource || drafts?.[taskName],
       targetBand,
       comparisons: comparisons?.[taskName],
+      feedbackLanguage: feedbackLanguages[taskName],
     });
   });
 

@@ -6,7 +6,7 @@ import {
   countWords,
   segmentModelParagraph,
 } from '../../../../../../supabase/functions/_shared/writingBandModels';
-import { CRITERIA } from '../../utils/writingReportModel';
+import { modelCriterionLabel } from '../../utils/writingReportModel';
 import { bandGoal } from '../bandGoals';
 import { paragraphName } from './paragraphName';
 import {
@@ -21,13 +21,6 @@ import {
 } from './reportStyles';
 import { Segmented } from './reportUi';
 import { MarkedText } from './MarkedText';
-
-const MODEL_CRITERION = { task: 0, coherence: 1, vocabulary: 2, grammar: 3 };
-
-const criterionName = (id, taskType) => {
-  const { label } = CRITERIA[MODEL_CRITERION[id]];
-  return typeof label === 'object' ? label[taskType] : label;
-};
 
 const ERROR_TEXT = { rate_limited: 'rateLimited', no_comparable_paragraph: 'needParagraphs' };
 
@@ -110,7 +103,7 @@ function Notes({ t, band, notes, taskType, translated }) {
                 className="block text-[12.5px] font-extrabold text-[#1d2138] dark:text-white"
                 {...ENGLISH}
               >
-                {criterionName(note.criterion, taskType)}
+                {modelCriterionLabel(note.criterion, taskType, t)}
               </bdi>
               <span
                 className="block text-[14px] leading-[1.55] text-[#2a2f47] dark:text-slate-200"
@@ -130,7 +123,15 @@ function Notes({ t, band, notes, taskType, translated }) {
 const WAITING_LINES = ['w-full', 'w-[94%]', 'w-full', 'w-[88%]', 'w-[97%]', 'w-[62%]'];
 
 /** The stronger version's place while it is written, or why it could not be. */
-function Pending({ t, band, entry, onRetry }) {
+function Pending({ t, band, entry, onRetry, onLoad, archived }) {
+  if (!entry && archived)
+    return (
+      <div className="grid place-items-center rounded-xl border border-[#e4e2f0] p-4 dark:border-white/[0.07]">
+        <button type="button" className={QUIET_BUTTON} onClick={() => onLoad(band)}>
+          {t('showBandVersion', { band })}
+        </button>
+      </div>
+    );
   if (entry?.status === 'failed')
     return (
       <div
@@ -177,16 +178,16 @@ function bandLabel(t, band, goal, target) {
  * The band on show: the learner's choice, else the one they are aiming at. Its
  * paragraph is fetched as soon as it is on show; a failure waits for a tap.
  */
-function useShownBand({ bands, overallBand, target, paragraph, models }) {
+function useShownBand({ bands, overallBand, target, paragraph, models, archived }) {
   const [chosen, setChosen] = useState(null);
   const aim = bandGoal(overallBand, target);
   const goal = bands.includes(aim) ? aim : bands[0];
   const band = chosen ?? goal;
   const { load } = models;
-  const missing = Boolean(paragraph) && !models.entry(band);
+  const shouldLoad = [!archived, paragraph, !models.entry(band)].every(Boolean);
   useEffect(() => {
-    if (missing) load(band);
-  }, [missing, band, load]);
+    if (shouldLoad) load(band);
+  }, [shouldLoad, band, load]);
   return { band, goal, setBand: setChosen };
 }
 
@@ -256,7 +257,7 @@ const rewrittenFor = (entry, paragraph) =>
 
 /** One paragraph at one band: the learner's text beside the stronger version. */
 const Pair = React.forwardRef(function Pair(
-  { t, taskType, paragraph, segments, band, models, direction, reducedMotion },
+  { t, taskType, paragraph, segments, band, models, direction, reducedMotion, archived },
   ref
 ) {
   const entry = models.entry(band);
@@ -272,17 +273,15 @@ const Pair = React.forwardRef(function Pair(
               opacity: 0,
               x: direction * 12,
               y: direction === 0 ? 4 : 0,
-              filter: 'blur(1.5px)',
             }
       }
-      animate={{ opacity: 1, x: 0, y: 0, filter: 'blur(0px)' }}
+      animate={{ opacity: 1, x: 0, y: 0 }}
       exit={
         reducedMotion
           ? undefined
           : {
               opacity: 0,
               x: -direction * 8,
-              filter: 'blur(1px)',
               transition: { duration: 0.14, ease: [0.22, 1, 0.36, 1] },
             }
       }
@@ -293,7 +292,16 @@ const Pair = React.forwardRef(function Pair(
         <Column t={t} title={t('yourParagraph')} words={countWords(paragraph.text)}>
           <MarkedText segments={segments} className="mt-2.5 text-[16px] @2xl:text-[17px]" />
         </Column>
-        {!rewritten && <Pending t={t} band={band} entry={entry} onRetry={models.retry} />}
+        {!rewritten && (
+          <Pending
+            t={t}
+            band={band}
+            entry={entry}
+            archived={archived}
+            onLoad={models.load}
+            onRetry={models.retry}
+          />
+        )}
         {rewritten && (
           <Column
             t={t}
@@ -330,6 +338,7 @@ export function CompareSection({ t, paragraphs, bands, position, ...rest }) {
     target: rest.target,
     paragraph: selected,
     models: rest.models,
+    archived: rest.archived,
   });
   const reducedMotion = Boolean(useReducedMotion());
   const [nav, setNav] = useState({ pos: chosen, band, dir: 0 });
@@ -378,6 +387,7 @@ export function CompareSection({ t, paragraphs, bands, position, ...rest }) {
               segments={markedPieces(rest.marked, selected)}
               band={band}
               models={rest.models}
+              archived={rest.archived}
               direction={nav.dir}
               reducedMotion={reducedMotion}
             />

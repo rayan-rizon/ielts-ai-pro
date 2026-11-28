@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useWritingTestStore } from '../../../store/useWritingTestStore';
 import { AnimatePresence } from 'framer-motion';
 import { LanguagePromptDialog } from '../../../report/components/LanguagePromptDialog';
 import { ReportErrorState } from '../../../report/components/ReportErrorState';
@@ -6,14 +8,49 @@ import { WritingReportBody } from '../../../report/components/WritingReportBody'
 import { reportT } from '../../../report/reportStrings';
 import { reportFontFamily, useReportFonts } from '../../../report/useReportFonts';
 import { useReportLanguage } from '../../../report/useReportLanguage';
+import { taskTypeOf } from '../../../utils/writingReportModel';
 import WritingAnalysis from './WritingAnalysis';
 
-/**
- * The Writing report pane: marking in progress, a failed review, or the report
- * in the learner's report language. `reportSessionId` is the saved attempt the
- * translation and Band 7/8 comparison are read from; without it the report is
- * shown as saved, in English explanations.
- */
+function useArchivedReport(feedback) {
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  const fromHistory = ['view', 'view-results'].some((key) => params.get(key) === 'true');
+  const freshlyEvaluated = useWritingTestStore((state) =>
+    state.freshlyEvaluatedFeedbacks.includes(feedback)
+  );
+  return fromHistory || !freshlyEvaluated;
+}
+
+function usePanelLanguage(feedback, sessionId, showsReport, archived) {
+  const preference = useReportLanguage();
+  const [override, setOverride] = useState(null);
+  const defaultLanguage = archived ? 'en' : preference.language;
+  const scope = `${sessionId}:${taskTypeOf(feedback)}:${feedback?.generatedAt || ''}:${defaultLanguage}`;
+  const language = override?.scope === scope ? override.language : defaultLanguage;
+  const t = reportT(showsReport ? language : 'en');
+  useReportFonts(t.language);
+  return { preference, t, change: (language) => setOverride({ scope, language }) };
+}
+
+function ReportLanguageGate({ preference, t, archived, ...props }) {
+  const [pendingChoice, setPendingChoice] = useState(false);
+  const choose = async (language) => {
+    setPendingChoice(true);
+    if (await preference.choose(language)) setPendingChoice(false);
+  };
+
+  if (archived) return <WritingReportBody t={t} archived {...props} />;
+  if (preference.needsChoice || pendingChoice)
+    return <LanguagePromptDialog saveFailed={preference.saveFailed} onChoose={choose} />;
+  if (preference.preparing)
+    return (
+      <p role="status" className="p-4 text-sm">
+        {t('loadingPreference')}
+      </p>
+    );
+  return <WritingReportBody t={t} saveFailed={preference.saveFailed} {...props} />;
+}
+
 export function FeedbackPanel({
   feedback,
   isAnalyzing,
@@ -29,10 +66,14 @@ export function FeedbackPanel({
   essay,
   toolbarHost,
 }) {
-  const reportLanguage = useReportLanguage();
-  const showsReport = Boolean(!isAnalyzing && !feedbackError && feedback);
-  const t = reportT(showsReport ? reportLanguage.language : 'en');
-  useReportFonts(t.language);
+  const showsReport = Boolean(feedback && !isAnalyzing && !feedbackError);
+  const archived = useArchivedReport(feedback);
+  const { preference, t, change } = usePanelLanguage(
+    feedback,
+    reportSessionId,
+    showsReport,
+    archived
+  );
 
   if (!feedback && !isAnalyzing && !feedbackError) return null;
 
@@ -50,12 +91,13 @@ export function FeedbackPanel({
           <ReportErrorState feedbackError={feedbackError} handleGetFeedback={handleGetFeedback} />
         )}
         {showsReport && (
-          <WritingReportBody
+          <ReportLanguageGate
             t={t}
             feedback={feedback}
             sessionId={reportSessionId}
-            saveFailed={reportLanguage.saveFailed}
-            onLanguageChange={reportLanguage.choose}
+            preference={preference}
+            archived={archived}
+            onLanguageChange={change}
             onShowInEssay={onShowInEssay}
             onRevise={onRevise}
             coachSession={coachSession}
@@ -66,9 +108,6 @@ export function FeedbackPanel({
           />
         )}
       </AnimatePresence>
-      {showsReport && reportLanguage.needsChoice && (
-        <LanguagePromptDialog onChoose={reportLanguage.choose} />
-      )}
     </div>
   );
 }

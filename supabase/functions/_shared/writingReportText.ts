@@ -2,9 +2,8 @@
  * The explanation text of a saved Writing report: what may be translated, how a
  * translation is checked, and how it is laid back over the report.
  *
- * Only explanations are translated. Essay quotes, corrections, model wording and
- * criterion labels stay in English, because the learner is examined in English
- * and the report logic matches on those fields.
+ * Essay quotes, corrections, and model wording stay in English as in the exam.
+ * Criterion names and chart types are localized separately by the interface.
  */
 import { normalizeReportLanguage, type ReportLanguageCode } from './reportLanguages.ts';
 
@@ -134,6 +133,12 @@ const QUOTED = [
 // Only English quotes have to survive word for word.
 const isEnglish = (part: string) => /[a-z]/i.test(part);
 
+const proseOf = (text: string) =>
+  QUOTED.reduce((value, pattern) => value.replace(pattern, ''), text)
+    .toLowerCase()
+    .match(/\p{L}+/gu)
+    ?.join(' ') || '';
+
 const quotedParts = (text: string) =>
   QUOTED.flatMap((pattern) =>
     Array.from(text.matchAll(pattern), (match) => match[1].trim())
@@ -178,15 +183,26 @@ const SCRIPT: Partial<Record<ReportLanguageCode, RegExp>> = {
   fa: /\p{Script=Arabic}/u,
 };
 
+type Translation = { source: string; translated: string; language: ReportLanguageCode };
+
+function proseMatchesLanguage({ source, translated, language }: Translation) {
+  const originalProse = proseOf(source);
+  // A quote, score or number on its own is valid without translation.
+  if (!originalProse) return translated.trim() === source.trim();
+  const translatedProse = proseOf(translated);
+  const script = SCRIPT[language];
+  return (
+    translatedProse !== originalProse &&
+    (script ? script.test(translatedProse) : Boolean(translatedProse))
+  );
+}
+
 function isSafeTranslation(source: string, translated: unknown, language: ReportLanguageCode) {
   if (typeof translated !== 'string' || !translated.trim()) return false;
   if (translated.length > Math.max(120, source.length * 4)) return false;
   const lowered = translated.toLowerCase();
   if (quotedParts(source).some((part) => !lowered.includes(part.toLowerCase()))) return false;
-  // One or two words can legitimately stay as they are (a name, "Band 7").
-  if (source.trim().split(/\s+/).length < 3) return true;
-  const script = SCRIPT[language];
-  return script ? script.test(translated) : translated.trim() !== source.trim();
+  return proseMatchesLanguage({ source, translated, language });
 }
 
 /** Field by field: anything doubtful is dropped, and the learner sees the English. */

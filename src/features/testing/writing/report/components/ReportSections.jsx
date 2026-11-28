@@ -41,6 +41,7 @@ export function ReportSections({
   feedback,
   content,
   models,
+  archived,
   sessionId,
   user,
   revise,
@@ -72,6 +73,7 @@ export function ReportSections({
               essayMap={content.essayMap}
               marked={content.marked}
               models={models}
+              archived={archived}
               bands={content.bands}
               overallBand={feedback.overallBand}
               target={user?.target_band_score}

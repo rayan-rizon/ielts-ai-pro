@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const assist = vi.hoisted(() => ({ request: null }));
 vi.mock('@/features/testing/writing/report/reportAssistClient', () => ({
   requestReportAssist: (request) => assist.request(request),
+  forgetReportAssistAnswer: vi.fn(),
 }));
 
 import {
@@ -18,9 +19,9 @@ import { reportT } from '@/features/testing/writing/report/reportStrings';
 import EssayWords from '@/components/writing/EssayWords';
 
 const feedback = { taskType: 'Task 2', summary: 'Your position is clear.', generatedAt: 'g1' };
-const refuse = (code) => Object.assign(new Error(code), { code });
-const use = () =>
-  renderHook(() => useTranslatedReport({ feedback, sessionId: 's1', language: 'bn' }));
+const refuse = (code) => Object.assign(new Error(code), { code, creditCost: 0.15 });
+const useBanglaFeedback = () => useTranslatedReport({ feedback, sessionId: 's1', language: 'bn' });
+const use = () => renderHook(useBanglaFeedback);
 
 beforeEach(() => resetTranslationAgreementsForTests());
 
@@ -59,10 +60,37 @@ describe('spending a review on a translation', () => {
     await waitFor(() => expect(result.current.status).toBe('no_credit'));
   });
 
+  it('shows English with a retry if a server returns an incomplete translation', async () => {
+    assist.request = vi
+      .fn()
+      .mockResolvedValueOnce({ translations: {} })
+      .mockResolvedValueOnce({ translations: { summary: 'আপনার অবস্থান স্পষ্ট।' } });
+    const { result } = use();
+    await waitFor(() => expect(result.current.status).toBe('failed'));
+    expect(result.current.shown).toBe(feedback);
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+  });
+
+  it('reports the English fallback for a report without a saved attempt', () => {
+    const { result } = renderHook(() => useTranslatedReport({ feedback, language: 'bn' }));
+    expect(result.current.status).toBe('unavailable');
+    expect(assist.request).not.toHaveBeenCalled();
+  });
+
   it('shows the cost on the button', () => {
     const onTranslate = vi.fn();
-    render(<LanguageNotice t={reportT('bn')} status="offer" onTranslate={onTranslate} />);
-    fireEvent.click(screen.getByRole('button', { name: reportT('bn')('creditButton') }));
+    render(
+      <LanguageNotice
+        t={reportT('bn')}
+        status="offer"
+        creditCost={0.15}
+        onTranslate={onTranslate}
+      />
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: reportT('bn')('creditButton', { cost: '০.১৫' }) })
+    );
     expect(onTranslate).toHaveBeenCalled();
   });
 });

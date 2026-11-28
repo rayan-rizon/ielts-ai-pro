@@ -440,6 +440,9 @@ export function useWritingFeedback(awardXP) {
         }
       });
 
+      const freshlyEvaluated = results
+        .filter(({ feedback, cached }) => feedback && !cached)
+        .map(({ feedback }) => feedback);
       const failedResult = settledResults.find((result) => result.status === 'rejected');
       if (failedResult) throw failedResult.reason;
 
@@ -447,7 +450,7 @@ export function useWritingFeedback(awardXP) {
       if (!isActiveWritingEvaluation(evaluationSession)) return;
       if (evaluationSession && !isCurrentPendingEvaluation()) return;
       if (!evaluationSession) {
-        store.setFeedbacksBulk(newFeedbacks);
+        store.setFeedbacksBulk(newFeedbacks, freshlyEvaluated);
         showReviewedTask(newFeedbacks);
         return;
       }
@@ -466,7 +469,7 @@ export function useWritingFeedback(awardXP) {
         return;
       }
       store.setSession(completedSession);
-      store.setFeedbacksBulk(newFeedbacks);
+      store.setFeedbacksBulk(newFeedbacks, freshlyEvaluated);
       showReviewedTask(newFeedbacks);
       store.setCompleted(true);
       const overallScore = completedSession.score;

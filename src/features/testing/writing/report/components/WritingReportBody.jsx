@@ -1,14 +1,14 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { motion } from 'framer-motion';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { useWritingTestStore } from '@/features/testing/writing/store/useWritingTestStore';
+import { reportT } from '../reportStrings';
 import { combinedWritingBand } from '../../utils/writingReportModel';
 import { useAttemptFacts } from '../useAttemptFacts';
 import { useBandModels } from '../useBandModels';
 import { useReportContent } from '../useReportContent';
 import { useReportDownload } from '../useReportDownload';
-import { useTranslatedReport } from '../useTranslatedReport';
+import { useAssignEnglishReport, useTranslatedReport } from '../useTranslatedReport';
 import { ReportSections } from './ReportSections';
 import { LanguageNotice, ReportToolbar } from './ReportToolbar';
 import { ResultSlip } from './ResultSlip';
@@ -19,24 +19,36 @@ const reviseAction = ({ onRevise, coach }) =>
 
 const NO_ESSAY_ACTIONS = {};
 
-export function WritingReportBody({ t, feedback, sessionId, essay = NO_ESSAY_ACTIONS, ...props }) {
+export function WritingReportBody({
+  t,
+  feedback,
+  sessionId,
+  archived = false,
+  essay = NO_ESSAY_ACTIONS,
+  ...props
+}) {
   const { saveFailed, onLanguageChange, onShowInEssay, coachSession, coachTaskType, toolbarHost } =
     props;
   const { userProfile } = useAuth();
   const targetBand = userProfile?.target_band_score;
   const allFeedbacks = useWritingTestStore((state) => state.feedbacks);
   const translation = useTranslatedReport({ feedback, sessionId, language: t.language });
+  useAssignEnglishReport(feedback, archived ? null : sessionId, t.language);
+  const inRequestedLanguage = ['none', 'ready'].includes(translation.status);
+  const showSaved = archived || translation.status === 'price_unavailable';
+  const ready = inRequestedLanguage || showSaved;
+  const feedbackT = inRequestedLanguage ? t : reportT('en');
   const content = useReportContent({
     feedback,
     shown: translation.shown,
     originalHtml: props.originalHtml,
     sessionId,
-    t,
+    t: feedbackT,
   });
   const models = useBandModels({
     sessionId,
     taskType: content.taskType,
-    language: t.language,
+    language: feedbackT.language,
     markedAt: feedback.generatedAt,
   });
   const attempt = useAttemptFacts({
@@ -45,8 +57,9 @@ export function WritingReportBody({ t, feedback, sessionId, essay = NO_ESSAY_ACT
     taskType: content.taskType,
   });
   const download = useReportDownload({
-    t,
+    t: feedbackT,
     sessionId,
+    archivedFeedback: archived ? { taskType: content.taskType, feedback: translation.shown } : null,
     targetBand,
     comparisons: () => ({ [content.taskType]: models.loaded() }),
   });
@@ -58,15 +71,13 @@ export function WritingReportBody({ t, feedback, sessionId, essay = NO_ESSAY_ACT
       onLanguageChange={onLanguageChange}
       onDownloadPdf={download.handleDownloadPdf}
       isDownloadingPdf={download.isDownloadingPdf}
+      canDownload={ready}
     />
   );
 
   return (
-    <motion.div
-      key="results"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
+    <div
+      data-writing-report-scroll=""
       className="@container min-h-0 flex-1 overflow-y-auto overflow-x-hidden"
     >
       {toolbarHost && createPortal(toolbar, toolbarHost)}
@@ -78,41 +89,53 @@ export function WritingReportBody({ t, feedback, sessionId, essay = NO_ESSAY_ACT
         }
       >
         {!toolbarHost && toolbar}
-        <ResultSlip
-          t={t}
-          feedback={translation.shown}
-          original={feedback}
-          taskType={content.taskType}
-          criteria={content.criteria}
-          targetBand={targetBand}
-          marking={content.marking}
-          combinedBand={combinedWritingBand(allFeedbacks)}
-          attempt={attempt}
-        />
         <LanguageNotice
           t={t}
           status={translation.status}
+          creditCost={translation.creditCost}
+          creditBalance={translation.creditBalance}
+          onViewEnglish={() => onLanguageChange('en')}
           onRetry={translation.retry}
           onTranslate={translation.translate}
           saveFailed={saveFailed}
         />
-        <ReportSections
-          t={t}
-          feedback={feedback}
-          content={content}
-          models={models}
-          sessionId={sessionId}
-          user={userProfile}
-          revise={reviseAction({ onRevise: props.onRevise, coach })}
-          onShowInEssay={onShowInEssay}
-          coach={coach}
-          explained={translation.shown}
-          essay={essay}
-        />
-        <p className="px-1 pb-1 text-[11.5px] leading-4 text-slate-500 dark:text-slate-400">
-          {t('disclaimer')}
-        </p>
+        {ready && (
+          <div
+            className="space-y-3.5"
+            lang={feedbackT.language}
+            dir={feedbackT.rtl ? 'rtl' : 'ltr'}
+          >
+            <ResultSlip
+              t={feedbackT}
+              feedback={translation.shown}
+              original={feedback}
+              taskType={content.taskType}
+              criteria={content.criteria}
+              targetBand={targetBand}
+              marking={content.marking}
+              combinedBand={combinedWritingBand(allFeedbacks)}
+              attempt={attempt}
+            />
+            <ReportSections
+              t={feedbackT}
+              feedback={feedback}
+              content={content}
+              models={models}
+              archived={archived}
+              sessionId={sessionId}
+              user={userProfile}
+              revise={reviseAction({ onRevise: props.onRevise, coach })}
+              onShowInEssay={onShowInEssay}
+              coach={coach}
+              explained={translation.shown}
+              essay={essay}
+            />
+            <p className="px-1 pb-1 text-[11.5px] leading-4 text-slate-500 dark:text-slate-400">
+              {feedbackT('disclaimer')}
+            </p>
+          </div>
+        )}
       </div>
-    </motion.div>
+    </div>
   );
 }

@@ -14,7 +14,7 @@ function allowanceDetail(usage) {
 export default function ProductiveAllowancePanel({ skill, allowance }) {
   const { usage, canUpgrade } = allowance ?? {};
   if (!usage) return null;
-  const label = skill === 'writing' ? 'Writing evaluations' : 'Speaking starts';
+  const label = skill === 'writing' ? 'Writing credits' : 'Speaking starts';
   const usedLabel =
     usage.limit === null ? `${usage.used} used this month` : `${usage.used} of ${usage.limit} used`;
   const upgrade = canUpgrade && (

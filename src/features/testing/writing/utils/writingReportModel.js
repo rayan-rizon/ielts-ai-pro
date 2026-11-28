@@ -17,34 +17,41 @@ export const CRITERIA = [
   {
     id: 'task',
     keys: ['TaskAchievement', 'TaskResponse'],
-    label: { 'Task 1': 'Task Achievement', 'Task 2': 'Task Response' },
+    labelKey: { 'Task 1': 'criterionTask1', 'Task 2': 'criterionTask2' },
     official: { 'Task 1': 'Task Achievement', 'Task 2': 'Task Response' },
     helpKey: { 'Task 1': 'helpTask1', 'Task 2': 'helpTask2' },
   },
   {
     id: 'organisation',
     keys: ['CoherenceAndCohesion'],
-    label: 'Coherence and Cohesion',
+    labelKey: 'criterionOrganisation',
     official: 'Coherence and Cohesion',
     helpKey: 'helpOrganisation',
   },
   {
     id: 'vocabulary',
     keys: ['LexicalResource'],
-    label: 'Lexical Resource',
+    labelKey: 'criterionVocabulary',
     official: 'Lexical Resource',
     helpKey: 'helpVocabulary',
   },
   {
     id: 'grammar',
     keys: ['GrammaticalRangeAndAccuracy'],
-    label: 'Grammatical Range and Accuracy',
+    labelKey: 'criterionGrammar',
     official: 'Grammatical Range and Accuracy',
     helpKey: 'helpGrammar',
   },
 ];
 
 const pick = (value, taskType) => (typeof value === 'object' ? value[taskType] : value);
+
+const criterionLabel = (criterion, taskType, t) => t(pick(criterion.labelKey, taskType));
+
+const MODEL_CRITERION = { task: 0, coherence: 1, vocabulary: 2, grammar: 3 };
+
+export const modelCriterionLabel = (id, taskType, t) =>
+  criterionLabel(CRITERIA[MODEL_CRITERION[id]], taskType, t);
 
 export const taskTypeOf = (feedback) => (feedback?.taskType === 'Task 2' ? 'Task 2' : 'Task 1');
 
@@ -62,7 +69,7 @@ export function buildCriteria(feedback, t = ENGLISH) {
   const notes = feedback?.criterionNotes || {};
   const rows = CRITERIA.map((criterion) => ({
     id: criterion.id,
-    label: pick(criterion.label, taskType),
+    label: criterionLabel(criterion, taskType, t),
     official: pick(criterion.official, taskType),
     help: t(pick(criterion.helpKey, taskType)),
     note: cleanFeedbackText(criterion.keys.map((key) => notes[key]).find(Boolean) || ''),
@@ -75,17 +82,20 @@ export function buildCriteria(feedback, t = ENGLISH) {
   return rows.map((row) => ({ ...row, isLowest: !allEqual && row.score === min }));
 }
 
-// The marker's priority labels, mapped to the four official criterion names.
+// Saved reports use a few aliases for the same criterion.
 const PRIORITY_LABELS = {
-  'Task Achievement': 'Task Achievement',
-  'Task Response': 'Task Response',
-  'Coherence & Cohesion': 'Coherence and Cohesion',
-  'Lexical Resource': 'Lexical Resource',
-  Grammar: 'Grammatical Range and Accuracy',
-  'Grammar & Accuracy': 'Grammatical Range and Accuracy',
+  'Task Achievement': 'criterionTask1',
+  'Task Response': 'criterionTask2',
+  'Coherence & Cohesion': 'criterionOrganisation',
+  'Coherence and Cohesion': 'criterionOrganisation',
+  'Lexical Resource': 'criterionVocabulary',
+  Grammar: 'criterionGrammar',
+  'Grammar & Accuracy': 'criterionGrammar',
+  'Grammatical Range and Accuracy': 'criterionGrammar',
 };
 
-export const plainCriterion = (label) => PRIORITY_LABELS[label] || cleanFeedbackText(label);
+const plainCriterion = (label, t) =>
+  Object.hasOwn(PRIORITY_LABELS, label) ? t(PRIORITY_LABELS[label]) : cleanFeedbackText(label);
 
 function legacyPriorities(feedback) {
   const weaknesses = Array.isArray(feedback?.weaknesses) ? feedback.weaknesses : [];
@@ -101,7 +111,7 @@ function legacyPriorities(feedback) {
 }
 
 /** Priorities in full, with the essay passage each one points at (when it has one). */
-export function buildPriorities(feedback) {
+export function buildPriorities(feedback, t = ENGLISH) {
   const source =
     Array.isArray(feedback?.priorities) && feedback.priorities.length
       ? feedback.priorities
@@ -109,7 +119,7 @@ export function buildPriorities(feedback) {
   return source
     .slice(0, 3)
     .map((priority) => ({
-      criterion: plainCriterion(priority.criterion),
+      criterion: plainCriterion(priority.criterion, t),
       issue: cleanFeedbackText(priority.issue, { dropHeading: true }),
       action: cleanFeedbackText(priority.action, { dropHeading: true }),
       evidenceText: cleanFeedbackText(priority.evidenceText) || null,
@@ -126,13 +136,13 @@ export const minimumWordsFor = (taskType) => (taskType === 'Task 2' ? 250 : 150)
  */
 export function buildNextStep(feedback, priorities, t = ENGLISH) {
   const taskType = taskTypeOf(feedback);
-  const taskLabel = pick(CRITERIA[0].label, taskType);
+  const taskLabel = criterionLabel(CRITERIA[0], taskType, t);
   const minimum = minimumWordsFor(taskType);
   const wordCount = Number(feedback?.wordCount);
   if (feedback?.isBelowMinimumWordCount && Number.isFinite(wordCount)) {
     return {
       kind: 'length',
-      criterion: pick(CRITERIA[0].label, taskType),
+      criterion: taskLabel,
       title: t('lengthTitle', { min: minimum }),
       body: t(taskType === 'Task 2' ? 'lengthBodyTask2' : 'lengthBodyTask1', {
         count: wordCount,
@@ -274,29 +284,27 @@ export function featureMentioned(feature, essay) {
   return found / wanted.length >= 0.5;
 }
 
-/** "a line graph", "an image", and plain words for the plural "mixed visuals". */
-const visualPhrase = (type) => {
-  if (!type) return 'the visual';
-  if (type === 'mixed visuals') return 'more than one chart';
-  return `${/^[aeiou]/i.test(type) ? 'an' : 'a'} ${type}`;
-};
-
-const knownVisual = (type) => (type && type !== 'not identifiable' ? type : null);
-
-// Chart names stay in English in every language; only English needs an article.
-const namedVisual = (type, t) => (t.language === 'en' ? visualPhrase(type) : type);
+const VISUAL_LABELS = new Map([
+  ['line graph', 'visualLine'],
+  ['bar chart', 'visualBar'],
+  ['pie chart', 'visualPie'],
+  ['table', 'visualTable'],
+  ['map', 'visualMap'],
+  ['process diagram', 'visualProcess'],
+  ['mixed visuals', 'visualMixed'],
+]);
 
 function chartVerdict(analysis, t) {
-  const seen = knownVisual(analysis.visualType);
-  const described = knownVisual(analysis.responseVisualType);
+  const seen = VISUAL_LABELS.get(analysis.visualType);
+  const described = VISUAL_LABELS.get(analysis.responseVisualType);
   if (analysis.visualReadable === false)
     return { status: 'unknown', message: t('chartUnreadable') };
   if (analysis.alignment === 'mismatched')
     return {
       status: 'fault',
       message: t('chartMismatch', {
-        visual: namedVisual(seen, t),
-        described: described ? namedVisual(described, t) : t('somethingElse'),
+        visual: t(seen || 'visualUnknown'),
+        described: described ? t(described) : t('somethingElse'),
       }),
     };
   if (analysis.alignment === 'partial') return { status: 'warn', message: t('chartPartial') };
@@ -304,7 +312,7 @@ function chartVerdict(analysis, t) {
     return { status: 'unknown', message: t('chartUncertain') };
   return {
     status: 'ok',
-    message: seen ? t('chartOk', { visual: namedVisual(seen, t) }) : t('chartOkUnknown'),
+    message: seen ? t('chartOk', { visual: t(seen) }) : t('chartOkUnknown'),
   };
 }
 

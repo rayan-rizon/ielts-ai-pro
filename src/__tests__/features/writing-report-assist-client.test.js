@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const callEdgeFunction = vi.fn();
 vi.mock('@/utils/api', () => ({ callEdgeFunction: (...args) => callEdgeFunction(...args) }));
 
-const { requestReportAssist, forgetReportAssist } =
+const { requestReportAssist, forgetReportAssist, forgetReportAssistAnswer } =
   await import('@/features/testing/writing/report/reportAssistClient');
 
 const request = { sessionId: 's1', taskType: 'Task 2', operation: 'translate', language: 'bn' };
@@ -26,6 +26,19 @@ describe('asking for report extras', () => {
     expect(second).toBe(first);
     expect(callEdgeFunction).toHaveBeenCalledTimes(1);
     expect(callEdgeFunction).toHaveBeenCalledWith('writing-report-assist', request);
+  });
+
+  it('requests a fresh answer after re-marking or when a cached response is rejected', async () => {
+    callEdgeFunction.mockResolvedValue({ data: { translations: {} } });
+    await requestReportAssist(request, 'first-mark');
+    await requestReportAssist(request, 'second-mark');
+    await requestReportAssist(request, 'second-mark');
+    expect(callEdgeFunction).toHaveBeenCalledTimes(2);
+
+    forgetReportAssistAnswer(request, 'second-mark');
+    await requestReportAssist(request, 'first-mark');
+    await requestReportAssist(request, 'second-mark');
+    expect(callEdgeFunction).toHaveBeenCalledTimes(3);
   });
 
   it('asks again after a failure', async () => {

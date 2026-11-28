@@ -7,14 +7,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { PANEL, TITLE } from '@/features/dashboard/components/primitives.jsx';
 import { cn } from '@/lib/cn';
 import {
   REPORT_LANGUAGES,
   reportLanguage,
 } from '../../../../../../supabase/functions/_shared/reportLanguages';
+import { TRANSLATION_CREDIT_COST } from '../useTranslatedReport';
 import { QUIET_BUTTON, TEXT_BUTTON } from './reportStyles';
 
-export function ReportToolbar({ t, onLanguageChange, onDownloadPdf, isDownloadingPdf }) {
+export function ReportToolbar({
+  t,
+  onLanguageChange,
+  onDownloadPdf,
+  isDownloadingPdf,
+  canDownload = true,
+}) {
   return (
     <div
       lang={t.language}
@@ -63,7 +71,7 @@ export function ReportToolbar({ t, onLanguageChange, onDownloadPdf, isDownloadin
           'min-h-0 h-8 rounded-lg border-[#e4e2f0] bg-white px-3 py-1 text-[12.5px] font-semibold text-slate-800 hover:border-[#cfcce4] hover:text-slate-900 focus-visible:ring-1 focus-visible:ring-[#5a63df]/40 active:scale-[0.98] dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-slate-100 dark:hover:border-white/[0.15] dark:hover:bg-white/[0.08]'
         )}
         onClick={onDownloadPdf}
-        disabled={isDownloadingPdf}
+        disabled={isDownloadingPdf || !canDownload}
       >
         {isDownloadingPdf ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -76,50 +84,83 @@ export function ReportToolbar({ t, onLanguageChange, onDownloadPdf, isDownloadin
   );
 }
 
-export function LanguageNotice({ t, status, onRetry, onTranslate, saveFailed }) {
-  if (t.language === 'en' && !saveFailed) return null;
-  const name = reportLanguage(t.language).name;
+function creditLabel(language, value) {
+  return new Intl.NumberFormat(language, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+function TranslationOffer({ t, name, creditCost, creditBalance, onTranslate }) {
+  const cost = creditLabel(t.language, creditCost);
+  const hasBalance = Number.isFinite(creditBalance);
+  const canTranslate = !hasBalance || creditBalance >= creditCost;
   return (
-    <div className="space-y-2" aria-live="polite">
-      {saveFailed && (
-        <p className="rounded-lg border border-[rgb(var(--signal-warn)/0.35)] bg-[rgb(var(--signal-warn)/0.08)] px-3 py-2 text-[12.5px] text-slate-800 dark:text-slate-100">
-          {t('languageSaveFailed')}
-        </p>
+    <>
+      <h2 className={TITLE}>{t('creditTitle')}</h2>
+      <p>{t('creditOffer', { language: name, cost })}</p>
+      {hasBalance && (
+        <p>{t('creditBalance', { balance: creditLabel(t.language, creditBalance) })}</p>
       )}
-      {status === 'loading' && (
-        <p className="flex items-center gap-2 rounded-lg bg-[#efeef8] px-3 py-2 text-[12.5px] text-slate-700 dark:bg-white/[0.07] dark:text-slate-200">
+      <button type="button" className={QUIET_BUTTON} onClick={onTranslate} disabled={!canTranslate}>
+        {t('creditButton', { cost })}
+      </button>
+    </>
+  );
+}
+
+function TranslationMessage({ t, status, onRetry, ...offer }) {
+  const name = reportLanguage(t.language).name;
+  switch (status) {
+    case 'loading':
+      return (
+        <p className="flex items-center gap-2" role="status">
           <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden="true" />
-          {t('translating')}
+          {t('translating', { language: name })}
         </p>
-      )}
-      {status === 'offer' && (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg bg-[#efeef8] px-3 py-2 dark:bg-white/[0.07]">
-          <p className="min-w-0 flex-1 basis-52 text-[12.5px] text-slate-700 dark:text-slate-200">
-            {t('creditOffer')}
-          </p>
-          <button type="button" className={QUIET_BUTTON} onClick={onTranslate}>
-            {t('creditButton')}
-          </button>
-        </div>
-      )}
-      {status === 'no_credit' && (
-        <p className="rounded-lg border border-[rgb(var(--signal-warn)/0.35)] bg-[rgb(var(--signal-warn)/0.08)] px-3 py-2 text-[12.5px] text-slate-800 dark:text-slate-100">
-          {t('noCredit')}
-        </p>
-      )}
-      {status === 'failed' && (
-        <p className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-[rgb(var(--signal-warn)/0.35)] bg-[rgb(var(--signal-warn)/0.08)] px-3 py-2 text-[12.5px] text-slate-800 dark:text-slate-100">
-          <span>{t('translateFailed')}</span>
+      );
+    case 'offer':
+      return <TranslationOffer t={t} name={name} {...offer} />;
+    case 'no_credit':
+      return <p>{t('noCredit', { cost: creditLabel(t.language, TRANSLATION_CREDIT_COST) })}</p>;
+    case 'price_unavailable':
+      return (
+        <>
+          <p>{t('translationUnavailable')}</p>
+          <p>{t('feedbackInEnglish')}</p>
+        </>
+      );
+    case 'unavailable':
+      return <p>{t('translationUnavailable')}</p>;
+    case 'failed':
+      return (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p>{t('translateFailed')}</p>
           <button type="button" className={TEXT_BUTTON} onClick={onRetry}>
             {t('tryAgain')}
           </button>
-        </p>
+        </div>
+      );
+    default:
+      return null;
+  }
+}
+
+export function LanguageNotice({ t, status, onViewEnglish, saveFailed, ...message }) {
+  if (['none', 'ready'].includes(status) && !saveFailed) return null;
+  const showEnglish = ['offer', 'no_credit', 'failed', 'unavailable'].includes(status);
+  return (
+    <section
+      className={cn(PANEL, 'space-y-2 p-3 text-[12.5px] text-slate-700 dark:text-slate-200')}
+      aria-live="polite"
+    >
+      {saveFailed && <p>{t('languageSaveFailed')}</p>}
+      <TranslationMessage t={t} status={status} {...message} />
+      {showEnglish && (
+        <button type="button" className={TEXT_BUTTON} onClick={onViewEnglish}>
+          {t('viewEnglish')}
+        </button>
       )}
-      {status === 'ready' && (
-        <p className="rounded-lg bg-[#efeef8] px-3 py-2 text-[12.5px] text-slate-700 dark:bg-white/[0.07] dark:text-slate-200">
-          {t('languageNote', { language: name })}
-        </p>
-      )}
-    </div>
+    </section>
   );
 }

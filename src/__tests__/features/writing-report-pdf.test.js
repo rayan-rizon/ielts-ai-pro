@@ -82,6 +82,19 @@ describe('the Writing report PDF', () => {
     expect(text).toContain('gives more people');
   });
 
+  it('prints the actual feedback language for each task in a localized export', () => {
+    const { rasterizer } = build({
+      language: 'bn',
+      feedbacks: {
+        'Task 1': { taskType: 'Task 1', overallBand: 6, summary: 'The chart has an overview.' },
+        'Task 2': { taskType: 'Task 2', overallBand: 6, summary: 'আপনার অবস্থান স্পষ্ট।' },
+      },
+      feedbackLanguages: { 'Task 1': 'en', 'Task 2': 'bn' },
+    });
+    expect(rasterizer.text()).toContain('ফিডব্যাক ইংরেজিতে দেখানো হচ্ছে।');
+    expect(rasterizer.text()).toContain('ব্যাখ্যাগুলো বাংলা ভাষায়।');
+  });
+
   it('keeps the result card compact: the reason beside the band, one line per score', () => {
     const text = vectorText(build().doc);
     expect(text.indexOf('Why you got 6.0')).toBeLessThan(text.indexOf('Where you stand'));

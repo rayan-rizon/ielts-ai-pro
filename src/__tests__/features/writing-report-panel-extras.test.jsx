@@ -1,5 +1,8 @@
 import React from 'react';
 import { CURRENT_EVALUATION_VERSION } from '@/features/testing/shared/evaluationVersion';
+import { reportT } from '@/features/testing/writing/report/reportStrings';
+import { collectReportText } from '../../../supabase/functions/_shared/writingReportText';
+import { REPORT_LANGUAGES } from '../../../supabase/functions/_shared/reportLanguages';
 import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -104,17 +107,21 @@ const modelAnswer = (band, language) => ({
 const bangla = {
   summary: 'আপনার অবস্থান স্পষ্ট।',
   'priorities.0.issue': 'ক্রিয়ার ভুল বারবার হচ্ছে।',
+  'priorities.0.action': 'প্রতিটি ক্রিয়ার সঙ্গে কর্তার মিল দেখুন।',
+  'annotations.0.explanation': 'একবচন কর্তার সঙ্গে একবচন ক্রিয়া বসে।',
+  'strengths.0': 'পুরো লেখায় অবস্থানটি স্পষ্ট।',
 };
 
 const { resetBandModelsForTests } = await import('@/features/testing/writing/report/useBandModels');
 
-const renderPanel = (props = {}) => {
+const renderPanel = ({ archived = false, restored = false, ...props } = {}) => {
   useWritingTestStore.setState({
     feedbacks: { 'Task 1': null, 'Task 2': feedback },
     currentFeedback: feedback,
+    freshlyEvaluatedFeedbacks: restored ? [] : [props.feedback || feedback],
   });
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[archived ? '/writing-task?view=true' : '/writing-task']}>
       <FeedbackPanel feedback={feedback} reportSessionId="s-1" {...props} />
     </MemoryRouter>
   );
@@ -141,6 +148,71 @@ describe('Writing report language and comparison', () => {
     window.localStorage.clear();
   });
 
+  it('opens saved feedback immediately without starting translation or a Band example', async () => {
+    profile.settings.report_language = 'bn';
+    renderPanel({ archived: true });
+    expect(await screen.findByText(feedback.summary)).toBeInTheDocument();
+    expect(assist).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('option', { name: 'বাংলা' }));
+    expect(await screen.findByText(bangla.summary)).toBeInTheDocument();
+    expect(translations()).toHaveLength(1);
+    expect(screen.queryByText(reportT('bn')('languageNote', { language: 'বাংলা' }))).toBeNull();
+    expect(assist.mock.calls.some(([request]) => request.operation === 'model')).toBe(false);
+  });
+
+  it('shows a restored report without a language prompt when opened by its direct link', async () => {
+    profile.settings = {};
+    renderPanel({ restored: true });
+    expect(await screen.findByText(feedback.summary)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(assist).not.toHaveBeenCalled();
+  });
+
+  it('keeps the score hidden until the first language choice is confirmed', async () => {
+    profile.settings = {};
+    renderPanel();
+    const dialog = await screen.findByRole('dialog');
+    expect(document.querySelector('#writing-result-title')).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Keep English' }));
+    expect(await screen.findByRole('heading', { name: 'Why you got 6.0' })).toBeInTheDocument();
+  });
+
+  it('shows the translation price and keeps the score hidden while waiting for approval', async () => {
+    profile.settings.report_language = 'bn';
+    assist.mockRejectedValue(
+      Object.assign(new Error('credit required'), {
+        code: 'credit_required',
+        creditCost: 0.15,
+      })
+    );
+    renderPanel();
+    const button = await screen.findByRole('button', { name: /০[.٫]১৫/ });
+    expect(button).toBeEnabled();
+    expect(document.querySelector('#writing-result-title')).toBeNull();
+    expect(assist.mock.calls.some(([request]) => request.useCredit)).toBe(false);
+  });
+
+  it('keeps the saved English report readable when the server has no 0.15 credit quote', async () => {
+    profile.settings.report_language = 'bn';
+    assist.mockImplementation(async (request) => {
+      if (request.operation === 'translate')
+        throw Object.assign(new Error('Translating this report uses one task review.'), {
+          code: 'credit_required',
+        });
+      return modelAnswer(request.band, request.language);
+    });
+    renderPanel();
+
+    const summary = await screen.findByText(feedback.summary);
+    expect(summary.closest('[lang]')).toHaveAttribute('lang', 'en');
+    expect(screen.getByText(reportT('bn')('feedbackInEnglish'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: reportT('bn')('pdf') })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /ক্রেডিটে অনুবাদ করুন/ })).toBeNull();
+    expect(translations().every(([request]) => !request.useCredit)).toBe(true);
+  });
+
   it('shows an English reader the report without asking or translating', () => {
     renderPanel();
     expect(screen.getByText(feedback.summary)).toBeInTheDocument();
@@ -155,17 +227,15 @@ describe('Writing report language and comparison', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Choose your report language' });
     expect(within(dialog).getByRole('radio', { name: 'English' })).toBeChecked();
     fireEvent.click(within(dialog).getByRole('radio', { name: 'বাংলা' }));
-    fireEvent.click(within(dialog).getByRole('button', { name: /ভাষা সেভ করুন|Save language/ }));
+    fireEvent.click(within(dialog).getByRole('button', { name: reportT('bn')('promptSave') }));
 
     expect(saveLanguage).toHaveBeenCalledWith('bn');
     expect(await screen.findByText('আপনার অবস্থান স্পষ্ট।')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(assist).toHaveBeenCalledWith({
-      sessionId: 's-1',
-      taskType: 'Task 2',
-      operation: 'translate',
-      language: 'bn',
-    });
+    expect(assist).toHaveBeenCalledWith(
+      { sessionId: 's-1', taskType: 'Task 2', operation: 'translate', language: 'bn' },
+      feedback.sourceFingerprint
+    );
   });
 
   it('keeps English and does not ask again when the question is closed', async () => {
@@ -188,26 +258,101 @@ describe('Writing report language and comparison', () => {
     expect(screen.getByRole('heading', { name: 'কেন আপনি 6.0 পেলেন' })).toBeInTheDocument();
     expect(screen.getByText('“free education give”')).toHaveAttribute('lang', 'en');
     expect(screen.getByText('gives more people')).toBeInTheDocument();
-    expect(screen.getAllByText('Grammatical Range and Accuracy').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(reportT('bn')('criterionGrammar')).length).toBeGreaterThan(0);
     expect(container.querySelector('#feedback-section')).toHaveAttribute('lang', 'bn');
   });
 
+  it.each(REPORT_LANGUAGES.filter(({ code }) => code !== 'en'))(
+    'shows a priced offer before rendering complete feedback in $name',
+    async ({ code, name, rtl }) => {
+      const t = reportT(code);
+      const source = {
+        ...feedback,
+        taskType: 'Task 1',
+        taskAnalysis: {
+          alignment: 'aligned',
+          visualType: 'mixed visuals',
+          observedFeatures: ['Library opening hours improved.'],
+        },
+      };
+      const fields = Object.keys(collectReportText(source));
+      const localized = Object.fromEntries(
+        fields.map((key, index) => [key, `${t('strengthsTitle')} ${index + 10}`])
+      );
+      profile.settings.report_language = code;
+      assist.mockImplementation(async (request) => {
+        if (request.operation === 'model') return modelAnswer(request.band, code);
+        if (request.useCredit) return { translations: localized };
+        throw Object.assign(new Error('credit_required'), {
+          code: 'credit_required',
+          creditCost: 0.15,
+          creditBalance: 0.35,
+        });
+      });
+      const { container } = renderPanel({ feedback: source, reportSessionId: `s-${code}` });
+
+      const cost = new Intl.NumberFormat(code, { minimumFractionDigits: 2 }).format(0.15);
+      const balance = new Intl.NumberFormat(code, { minimumFractionDigits: 2 }).format(0.35);
+      expect(
+        await screen.findByText(t('creditOffer', { language: name, cost }))
+      ).toBeInTheDocument();
+      expect(screen.getByText(t('creditBalance', { balance }))).toBeInTheDocument();
+      expect(screen.queryByText(source.summary)).not.toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: t('reportLanguage') })).toHaveTextContent(name);
+      expect(container.querySelector('#feedback-section')).toHaveAttribute(
+        'dir',
+        rtl ? 'rtl' : 'ltr'
+      );
+      fireEvent.click(screen.getByRole('button', { name: t('creditButton', { cost }) }));
+
+      expect(
+        await screen.findByText(t('chartOk', { visual: t('visualMixed') }))
+      ).toBeInTheDocument();
+      expect(screen.queryByText(t('languageNote', { language: name }))).toBeNull();
+      for (const key of [
+        'summary',
+        'strengths.0',
+        'taskAnalysis.observedFeatures.0',
+        'priorities.0.issue',
+      ])
+        expect(screen.getByText(localized[key])).toBeInTheDocument();
+      expect(screen.queryByText(source.summary)).not.toBeInTheDocument();
+    }
+  );
+
   it('lays an Urdu report out right to left with English kept left to right', async () => {
     profile = { id: 'u1', settings: { report_language: 'ur' } };
+    const urdu = {
+      translations: Object.fromEntries(
+        Object.keys(collectReportText(feedback)).map((key) => [key, 'آپ کی رائے واضح ہے۔'])
+      ),
+    };
+    assist.mockImplementation(async (request) =>
+      request.operation === 'translate' ? urdu : modelAnswer(request.band, request.language)
+    );
     const { container } = renderPanel();
 
     expect(container.querySelector('#feedback-section')).toHaveAttribute('dir', 'rtl');
+    await screen.findByRole('heading', { name: reportT('ur')('whyYouGot', { band: '6.0' }) });
     expect(screen.getByText('“free education give”').closest('[dir]')).toHaveAttribute(
       'dir',
       'ltr'
     );
   });
 
-  it('shows English with a retry when translation is unavailable', async () => {
+  it('offers an explicit retry and English fallback after a translation fails', async () => {
     profile = { id: 'u1', settings: { report_language: 'id' } };
     const replies = [
       () => Promise.reject(Object.assign(new Error('x'), { code: 'unavailable' })),
-      () => Promise.resolve({ translations: { summary: 'Posisi Anda jelas.' } }),
+      () =>
+        Promise.resolve({
+          translations: Object.fromEntries(
+            Object.keys(collectReportText(feedback)).map((key) => [
+              key,
+              key === 'summary' ? 'Posisi Anda jelas.' : 'Periksa kembali tulisan Anda.',
+            ])
+          ),
+        }),
     ];
     assist.mockImplementation((request) =>
       request.operation === 'translate'
@@ -216,8 +361,9 @@ describe('Writing report language and comparison', () => {
     );
     renderPanel();
 
-    expect(await screen.findByText(/belum bisa diterjemahkan/)).toBeInTheDocument();
-    expect(screen.getByText(feedback.summary)).toBeInTheDocument();
+    expect(await screen.findByText(reportT('id')('translateFailed'))).toBeInTheDocument();
+    expect(screen.queryByText(feedback.summary)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: reportT('id')('viewEnglish') })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Coba lagi' }));
 
     expect(await screen.findByText('Posisi Anda jelas.')).toBeInTheDocument();
@@ -226,19 +372,23 @@ describe('Writing report language and comparison', () => {
   it('lets the learner change the language from the report', async () => {
     renderPanel();
 
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Report language' }), { key: 'Enter' });
+    fireEvent.keyDown(screen.getByRole('combobox', { name: reportT('en')('reportLanguage') }), {
+      key: 'Enter',
+    });
     fireEvent.click(await screen.findByRole('option', { name: 'বাংলা' }));
 
-    expect(saveLanguage).toHaveBeenCalledWith('bn');
+    expect(saveLanguage).not.toHaveBeenCalled();
     expect(await screen.findByText('আপনার অবস্থান স্পষ্ট।')).toBeInTheDocument();
   });
 
   it('says so when the new language could not be saved', async () => {
+    profile.settings = {};
     saveLanguage.mockRejectedValue(new Error('denied'));
     renderPanel();
-    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Report language' }), { key: 'Enter' });
-    fireEvent.click(await screen.findByRole('option', { name: 'हिन्दी' }));
-    expect(await screen.findByText(/आपकी भाषा सेव नहीं हुई/)).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'বাংলা' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: reportT('bn')('promptSave') }));
+    expect(await screen.findByText(reportT('bn')('languageSaveFailed'))).toBeInTheDocument();
   });
 
   it('shows each score against the learner’s target on one scale', () => {
@@ -309,12 +459,12 @@ describe('Writing report language and comparison', () => {
     }
   });
 
-  it('puts language messages under the score card, not above it', async () => {
-    profile = { id: 'u1', settings: { report_language: 'bn' } };
-    renderPanel();
-    const note = await screen.findByText(/ব্যাখ্যাগুলো বাংলা ভাষায়/);
-    const card = screen.getByRole('region', { name: 'আপনার রাইটিং ফলাফল' });
-    expect(card.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  it('loads a Band example from a saved report only after opening the example', async () => {
+    renderPanel({ archived: true });
+    expect(assist).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Show Band 7 version' }));
+    expect(await screen.findByText('Reason 7.')).toBeInTheDocument();
+    expect(assist.mock.calls.map(([request]) => request.operation)).toEqual(['model']);
   });
 
   it('leaves the target out for a learner who has not set one', () => {
@@ -328,13 +478,14 @@ describe('Writing report language and comparison', () => {
 
   const comparison = () =>
     screen.getByRole('region', { name: 'Your paragraph next to a stronger one' });
-  const askedFor = () => assist.mock.calls.map(([request]) => request.band);
+  const modelCalls = () => assist.mock.calls.filter(([request]) => request.operation === 'model');
+  const askedFor = () => modelCalls().map(([request]) => request.band);
 
   it('shows the target band paragraph without a click, once', async () => {
     renderPanel();
     expect(await within(comparison()).findByText('Reason 7.')).toBeInTheDocument();
-    expect(assist).toHaveBeenCalledTimes(1);
-    expect(assist).toHaveBeenLastCalledWith({
+    expect(modelCalls()).toHaveLength(1);
+    expect(modelCalls()[0][0]).toEqual({
       sessionId: 's-1',
       taskType: 'Task 2',
       operation: 'model',
@@ -375,18 +526,23 @@ describe('Writing report language and comparison', () => {
     first.unmount();
     renderPanel();
     expect(await within(comparison()).findByText('Reason 7.')).toBeInTheDocument();
-    expect(assist).toHaveBeenCalledTimes(1);
+    expect(modelCalls()).toHaveLength(1);
   });
 
   it('explains a failed comparison and waits for the learner to try again', async () => {
-    assist.mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'rate_limited' }));
+    let attempts = 0;
+    assist.mockImplementation(async (request) => {
+      if (request.operation !== 'model') return {};
+      if (++attempts === 1) throw Object.assign(new Error('x'), { code: 'rate_limited' });
+      return modelAnswer(request.band, request.language);
+    });
     const first = renderPanel();
     expect(await within(comparison()).findByRole('alert')).toHaveTextContent(/lot of requests/);
 
     first.unmount();
     renderPanel();
     expect(within(comparison()).getByRole('alert')).toBeInTheDocument();
-    expect(assist).toHaveBeenCalledTimes(1);
+    expect(modelCalls()).toHaveLength(1);
 
     fireEvent.click(within(comparison()).getByRole('button', { name: 'Try again' }));
     expect(await within(comparison()).findByText('Reason 7.')).toBeInTheDocument();
@@ -397,6 +553,7 @@ describe('Writing report language and comparison', () => {
     renderPanel({ reportSessionId: undefined });
     expect(assist).not.toHaveBeenCalled();
     expect(screen.queryByRole('region', { name: /stronger|সংস্করণ/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: reportT('bn')('viewEnglish') }));
     expect(screen.getByText(feedback.summary)).toBeInTheDocument();
   });
 

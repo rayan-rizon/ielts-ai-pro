@@ -33,6 +33,7 @@ export const useWritingTestStore = create(
         // ============ FEEDBACK STATE (persisted) ============
         feedbacks: { 'Task 1': null, 'Task 2': null },
         currentFeedback: null,
+        freshlyEvaluatedFeedbacks: [],
 
         // ============ UI STATE (partially persisted) ============
         activeType: 'Task 1',
@@ -190,9 +191,10 @@ export const useWritingTestStore = create(
         /**
          * Set feedbacks bulk (for restoring from DB)
          */
-        setFeedbacksBulk: (feedbacksObj) =>
+        setFeedbacksBulk: (feedbacksObj, freshlyEvaluatedFeedbacks = []) =>
           set((state) => ({
             feedbacks: { ...state.feedbacks, ...feedbacksObj },
+            freshlyEvaluatedFeedbacks,
           })),
 
         /**
@@ -310,6 +312,7 @@ export const useWritingTestStore = create(
             drafts: { 'Task 1': '', 'Task 2': '' },
             feedbacks: { 'Task 1': null, 'Task 2': null },
             currentFeedback: null,
+            freshlyEvaluatedFeedbacks: [],
             timeRemaining: 3600,
             activeType: 'Task 1',
             wordCount: 0,
@@ -338,6 +341,7 @@ export const useWritingTestStore = create(
             drafts: { 'Task 1': '', 'Task 2': '' },
             feedbacks: { 'Task 1': null, 'Task 2': null },
             currentFeedback: null,
+            freshlyEvaluatedFeedbacks: [],
             timeRemaining: 3600,
             activeType: 'Task 1',
             isLoading: true,

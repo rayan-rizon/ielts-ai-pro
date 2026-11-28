@@ -1,8 +1,7 @@
 /**
  * Interface text of the Writing report, shared by the web report and its PDF.
  * Explanations written by the examiner are translated separately.
- * IELTS terms stay in English on purpose: Task 1/Task 2, Band and the four
- * criterion names are what the learner meets in the exam.
+ * Task identifiers and Band scores use the IELTS format.
  * Wording for languages other than English should be checked by a native speaker.
  */
 import {

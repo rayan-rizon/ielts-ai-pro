@@ -181,6 +181,18 @@ describe('checking a translation before a learner sees it', () => {
     });
   });
 
+  it.each(['bn', 'hi', 'id', 'uz', 'ru', 'ur', 'fa'])(
+    'rejects English echoes in %s while keeping quote-only items and scores',
+    (language) => {
+      const original = { a: 'Well done.', b: 'Good point!', c: '“give more people”…', d: '7.0' };
+      const reply = { ...original, a: 'Well done!', b: 'Good point.' };
+      expect(keepSafeTranslations(original, reply, language)).toEqual({
+        c: original.c,
+        d: original.d,
+      });
+    }
+  );
+
   it('drops empty, non-text, runaway and unrequested fields', () => {
     const safe = keepSafeTranslations(
       source,

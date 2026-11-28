@@ -293,6 +293,30 @@ describe('writing-report-assist: translating the explanations', () => {
     expect(deps.allow).not.toHaveBeenCalled();
   });
 
+  it('repairs an older partial cache without charging again', async () => {
+    const { db, deps, ask } = setup();
+    await ask(translate);
+    const [cached] = db.cache.values();
+    delete cached.feedback_json.result['strengths.0'];
+
+    const repaired = await ask({ ...translate, useCredit: false });
+    expect(repaired.status).toBe(200);
+    expect(repaired.body.data.translations['strengths.0']).toBe('বাংলা অনুবাদ t3');
+    expect(deps.generate).toHaveBeenCalledTimes(2);
+    expect(deps.credits.reserve).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a partial provider response, returns the credit, and leaves the cache empty', async () => {
+    const { db, deps, ask } = setup({}, [
+      () => ({
+        items: { t0: 'বাংলা সারাংশ', t1: 'একটি সমস্যা', t2: 'এটি ঠিক করুন' },
+      }),
+    ]);
+    expect((await ask(translate)).body.code).toBe('provider_failed');
+    expect(deps.credits.charged()).toBe(0);
+    expect(db.cache.size).toBe(0);
+  });
+
   it('keeps one cache entry per language', async () => {
     const { db, ask } = setup();
     await ask(translate);
@@ -615,7 +639,7 @@ const answering = (reply: (request: any) => any) =>
     };
   });
 
-describe('a translation costs one writing task review', () => {
+describe('Writing report translation credits', () => {
   const ask = (deps: any, extra: Record<string, unknown> = {}) =>
     handleReportAssist(
       { sessionId: SESSION, taskType: 'Task 2', operation: 'translate', language: 'bn', ...extra },
@@ -628,6 +652,26 @@ describe('a translation costs one writing task review', () => {
     const generate = answering(translation);
     return { db, credits, generate, deps: { db, allow: async () => true, generate, credits } };
   };
+
+  it('quotes 0.15 credits for a new language version of an existing report', async () => {
+    const { deps } = setup();
+    const reply = await ask(deps);
+    expect(reply.body.creditCost).toBe(0.15);
+  });
+
+  it('includes the report’s assigned language without consuming a Writing credit', async () => {
+    const { deps, credits } = setup();
+    const reply = await ask({
+      ...deps,
+      reportLanguage: vi.fn(async () => 'bn'),
+    });
+    expect(reply.status).toBe(200);
+    expect(credits.reserve).toHaveBeenCalledWith(
+      'auth-1',
+      expect.any(String),
+      expect.objectContaining({ writingCreditHundredths: 0 })
+    );
+  });
 
   it('asks first, and neither charges nor calls the AI until the learner agrees', async () => {
     const { deps, credits, generate } = setup();
@@ -642,7 +686,11 @@ describe('a translation costs one writing task review', () => {
     expect((await ask(deps, { useCredit: true })).status).toBe(200);
     expect((await ask(deps)).status).toBe(200);
     expect((await ask(deps, { useCredit: true })).status).toBe(200);
-    expect(credits.reserve).toHaveBeenCalledTimes(1);
+    expect(credits.reserve).toHaveBeenCalledExactlyOnceWith(
+      'auth-1',
+      expect.any(String),
+      expect.objectContaining({ writingCreditHundredths: 15 })
+    );
     expect(credits.charged()).toBe(1);
     expect(generate).toHaveBeenCalledTimes(1);
   });
@@ -674,6 +722,12 @@ describe('a translation costs one writing task review', () => {
     expect((await ask(deps, { useCredit: true })).body.code).toBe('provider_failed');
     expect(credits.finalize).toHaveBeenCalledWith(expect.any(String), false, expect.anything());
     expect(credits.charged()).toBe(0);
+  });
+
+  it('does not confirm a paid translation when the credit settlement fails', async () => {
+    const { deps, credits } = setup();
+    credits.finalize.mockResolvedValueOnce(false as never);
+    expect((await ask(deps, { useCredit: true })).status).toBe(500);
   });
 
   it('refuses an oversized report before spending anything', async () => {

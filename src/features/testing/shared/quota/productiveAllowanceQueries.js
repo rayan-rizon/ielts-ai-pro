@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { getWritingQuotaUsage } from '@/lib/tierLimitsUtils';
+import { fetchWritingQuota } from './writingCreditStatus';
 
 const UNLIMITED_WRITING_PARTS = 2147483647;
 const LIBRARY_LIMIT_COLUMNS = {
@@ -11,7 +12,7 @@ const LIBRARY_LIMIT_COLUMNS = {
 function describeProductiveQuota(skill, status) {
   const { monthly_used: used, monthly_remaining: remaining, daily_remaining: daily } = status;
   const convert = skill === 'writing' ? getWritingQuotaUsage : Number;
-  const total = used + remaining;
+  const total = Math.round((used + remaining) * 100) / 100;
   const unlimited = skill === 'writing' && total === UNLIMITED_WRITING_PARTS;
   return {
     used: convert(used),
@@ -22,15 +23,21 @@ function describeProductiveQuota(skill, status) {
   };
 }
 
-async function fetchProductiveUsage(skill, user) {
-  if (!user?.id) return null;
+async function fetchSpeakingQuota(user) {
   const { data, error } = await supabase.rpc('check_user_rate_limit', {
     p_user_id: user.id,
     p_tier: user.subscription_tier || 'free',
-    p_feature_type: skill,
+    p_feature_type: 'speaking',
   });
   if (error) throw error;
-  const status = Array.isArray(data) ? data[0] : data;
+  return Array.isArray(data) ? data[0] : data;
+}
+
+async function fetchProductiveUsage(skill, user) {
+  if (!user?.id) return null;
+  const status = await (skill === 'writing'
+    ? fetchWritingQuota(user.id)
+    : fetchSpeakingQuota(user));
   return status ? describeProductiveQuota(skill, status) : null;
 }
 

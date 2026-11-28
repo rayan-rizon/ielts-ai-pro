@@ -396,6 +396,19 @@ function QuestionViewPane({ task, showSample, setShowSample }) {
   );
 }
 
+function WritingPaneMotion({ animated, direction, children }) {
+  return (
+    <motion.div
+      initial={animated ? { opacity: 0, x: direction * 12, y: direction === 0 ? 4 : 0 } : false}
+      animate={animated ? { opacity: 1, x: 0, y: 0 } : undefined}
+      transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      {children}
+    </motion.div>
+  );
+}
+
 function WritingPaneBody({
   hasFeedback,
   viewMode,
@@ -536,25 +549,13 @@ function WritingPaneBody({
         !isReportMode && 'px-3 pt-2.5 pb-5 sm:px-4 sm:pt-3 sm:pb-6'
       )}
     >
-      {/* The new pane eases in directionally at once; waiting for the old one to leave left a blank gap. */}
-      <motion.div
+      <WritingPaneMotion
         key={contentKey}
-        initial={
-          reducedMotion
-            ? false
-            : {
-                opacity: 0,
-                x: tabNav.dir * 12,
-                y: tabNav.dir === 0 ? 4 : 0,
-                filter: 'blur(1.5px)',
-              }
-        }
-        animate={{ opacity: 1, x: 0, y: 0, filter: 'blur(0px)' }}
-        transition={{ duration: reducedMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
-        className="flex min-h-0 flex-1 flex-col"
+        animated={[isReportMode, reducedMotion].every((disabled) => !disabled)}
+        direction={tabNav.dir}
       >
         {content}
-      </motion.div>
+      </WritingPaneMotion>
     </div>
   );
 }

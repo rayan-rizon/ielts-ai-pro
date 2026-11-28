@@ -1,23 +1,38 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useWritingTestStore } from '@/features/testing/writing/store/useWritingTestStore';
-import { translateReport } from './useTranslatedReport';
+import { hasReportText, translateReport } from './useTranslatedReport';
 
-/** Each task's report in the chosen language; English for any that cannot be translated. */
-async function translatedFeedbacks(feedbacks, sessionId, language) {
+/** Collects each task's actual feedback language for its PDF notice. */
+async function pdfFeedback(feedbacks, sessionId, language) {
   const entries = await Promise.all(
-    Object.entries(feedbacks || {}).map(async ([task, feedback]) => [
-      task,
-      feedback
-        ? await translateReport(feedback, sessionId, language).catch(() => feedback)
-        : feedback,
-    ])
+    Object.entries(feedbacks || {}).map(async ([task, original]) => {
+      if (!hasReportText(original, language)) return { task, feedback: original };
+      const feedback = await translateReport(original, sessionId, language).catch(() => original);
+      return { task, feedback, language: feedback === original ? 'en' : language };
+    })
   );
-  return Object.fromEntries(entries);
+  return {
+    feedbacks: Object.fromEntries(entries.map(({ task, feedback }) => [task, feedback])),
+    feedbackLanguages: Object.fromEntries(entries.map((entry) => [entry.task, entry.language])),
+  };
+}
+
+function archivedPdfFeedback(feedbacks, opened, language) {
+  const visibleFeedbacks = { ...feedbacks, [opened.taskType]: opened.feedback };
+  return {
+    feedbacks: visibleFeedbacks,
+    feedbackLanguages: Object.fromEntries(
+      Object.keys(visibleFeedbacks).map((task) => [
+        task,
+        task === opened.taskType ? language : 'en',
+      ])
+    ),
+  };
 }
 
 /** Builds the PDF in the report's language, with any comparisons already opened. */
-export function useReportDownload({ t, sessionId, targetBand, comparisons }) {
+export function useReportDownload({ t, sessionId, targetBand, comparisons, archivedFeedback }) {
   const allFeedbacks = useWritingTestStore((state) => state.feedbacks);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
@@ -26,8 +41,11 @@ export function useReportDownload({ t, sessionId, targetBand, comparisons }) {
     setIsDownloadingPdf(true);
     try {
       const { downloadWritingReportPdf } = await import('../utils/writingReportPdf');
+      const report = archivedFeedback
+        ? archivedPdfFeedback(allFeedbacks, archivedFeedback, t.language)
+        : await pdfFeedback(allFeedbacks, sessionId, t.language);
       await downloadWritingReportPdf({
-        feedbacks: await translatedFeedbacks(allFeedbacks, sessionId, t.language),
+        ...report,
         drafts: useWritingTestStore.getState().drafts,
         language: t.language,
         targetBand,
