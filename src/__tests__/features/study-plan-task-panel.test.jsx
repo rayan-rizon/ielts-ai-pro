@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import TaskPanel from '@/features/learning/components/dashboard/TaskPanel';
 
@@ -16,12 +16,24 @@ const base = {
   completion_policy: 'verified',
   success_criterion: 'Complete the set at 80%+ accuracy with steady timing.',
 };
+const availability = {
+  days: {
+    monday: 60,
+    tuesday: 60,
+    wednesday: 60,
+    thursday: 60,
+    friday: 60,
+    saturday: 60,
+    sunday: 0,
+  },
+};
 const renderPanel = (task, overrides = {}) =>
   render(
     <TaskPanel
       task={task}
       day={days[2]}
       days={days}
+      availability={availability}
       todayKey="2026-10-06"
       canReschedule
       onStart={vi.fn()}
@@ -50,9 +62,22 @@ describe('TaskPanel session checklist', () => {
   it('offers a date picker for any day of a longer plan, not just the next seven', () => {
     const onReschedule = vi.fn();
     renderPanel(base, { onReschedule });
-    const picker = screen.getByLabelText('Move to another day in your plan');
-    expect(picker).toHaveAttribute('max', '2026-10-19');
-    fireEvent.change(picker, { target: { value: '2026-10-15' } });
+    fireEvent.click(screen.getByRole('button', { name: /pick a date/i }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Choose a day to move this task to' });
+    expect(within(dialog).getByRole('button', { name: '5' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+    expect(within(dialog).getByRole('button', { name: '11' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
+
+    const day15 = within(dialog).getByRole('button', { name: '15' });
+    expect(day15).toHaveAttribute('aria-disabled', 'false');
+    fireEvent.click(day15);
+
     expect(onReschedule).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'row-1' }),
       '2026-10-15'

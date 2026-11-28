@@ -63,7 +63,7 @@ describe('Learning Path main page composition', () => {
     expect(dashboard.indexOf('<FocusSkillsCard')).toBeGreaterThan(dashboard.indexOf('<TaskPanel'));
     expect(dashboard).toContain('onStart={startTask}');
     expect(calendar).toContain('md:grid-cols-7');
-    expect(practiceCards).toContain('Recent practice');
+    expect(practiceCards).toContain('Practice consistency');
   });
 
   it('keeps the retired preview route redirecting to the study plan', () => {

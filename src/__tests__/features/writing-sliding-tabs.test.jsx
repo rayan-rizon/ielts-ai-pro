@@ -85,8 +85,13 @@ describe('the writing page’s tabs', () => {
   });
 
   it('swap panes at once, without waiting for the old one to fade out', () => {
+    const motionWrapper = page.slice(
+      page.indexOf('function WritingPaneMotion('),
+      page.indexOf('function WritingPaneBody(')
+    );
     const body = page.slice(page.indexOf('function WritingPaneBody('));
     expect(body.slice(0, body.indexOf('\nfunction '))).not.toContain('mode="wait"');
-    expect(body).toContain('motion.div');
+    expect(body).toContain('<WritingPaneMotion');
+    expect(motionWrapper).toContain('motion.div');
   });
 });
