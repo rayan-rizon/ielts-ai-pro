@@ -131,7 +131,7 @@ function PromptFooter({ selected, saving, t, onConfirm }) {
 /**
  * Asked before the first report. The wording follows the language being considered.
  */
-export function LanguagePromptDialog({ onChoose, saveFailed }) {
+export function LanguagePromptDialog({ onChoose, saveFailed, open = true }) {
   const [selected, setSelected] = useState('en');
   const [saving, setSaving] = useState(false);
   const t = reportT(selected);
@@ -147,7 +147,7 @@ export function LanguagePromptDialog({ onChoose, saveFailed }) {
   };
 
   return (
-    <Dialog open>
+    <Dialog open={open}>
       <DialogContent
         className={cn(
           PANEL,

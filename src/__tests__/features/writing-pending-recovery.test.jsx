@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CURRENT_EVALUATION_VERSION } from '@/features/testing/shared/evaluationVersion';
 import { useWritingTestStore } from '@/features/testing/writing/store/useWritingTestStore';
@@ -17,6 +17,14 @@ const recovery = vi.hoisted(() => ({
   onCompletionWrite: null,
   onClaimWrite: null,
   quotaAllowed: false,
+}));
+const language = vi.hoisted(() => ({ profile: null, read: vi.fn(), save: vi.fn() }));
+vi.mock('@/features/auth/context/AuthContext', () => ({
+  useAuth: () => ({ userProfile: language.profile }),
+}));
+vi.mock('@/features/testing/writing/report/reportLanguagePreference', () => ({
+  readSavedReportLanguage: () => language.read(),
+  saveReportLanguage: (code) => language.save(code),
 }));
 vi.mock('@/features/testing/writing/components/WritingTest/context/WritingTestContext', () => ({
   useWritingTestDispatch: () => ({ saveNow: recovery.saveNow }),
@@ -121,6 +129,9 @@ vi.mock('@/lib/supabase', () => {
 
 import { useWritingFeedback } from '@/features/testing/writing/components/WritingTest/hooks/useWritingFeedback';
 
+import { useWritingEvaluationLanguage } from '@/features/testing/writing/components/WritingTest/hooks/useWritingEvaluationLanguage';
+import { resetReportLanguageForTests } from '@/features/testing/writing/report/useReportLanguage';
+
 describe('main Writing pending recovery', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -168,6 +179,45 @@ describe('main Writing pending recovery', () => {
         },
       },
     }));
+  });
+
+  it.each(['bn', 'en'])('chooses %s before the first evaluation starts', async (code) => {
+    resetReportLanguageForTests();
+    language.profile = { id: 'learner-1', settings: {} };
+    language.read.mockResolvedValue(null);
+    recovery.session.evaluation_status = 'not_requested';
+    recovery.quotaAllowed = true;
+    const { result } = renderHook(() =>
+      useWritingEvaluationLanguage(vi.fn(), recovery.session, 'Task 2')
+    );
+    expect(result.current.languagePrompt).toBeNull();
+    await act(async () => result.current.handleGetFeedback());
+    expect(result.current.languagePrompt).not.toBeNull();
+    expect(recovery.evaluate).not.toHaveBeenCalled();
+    expect(recovery.writes).toEqual([]);
+    language.save.mockRejectedValueOnce(new Error('denied')).mockResolvedValueOnce(undefined);
+    await act(async () => result.current.languagePrompt.onChoose(code));
+    expect(result.current.languagePrompt.saveFailed).toBe(true);
+    expect(recovery.evaluate).not.toHaveBeenCalled();
+    await act(async () => result.current.languagePrompt.onChoose(code));
+    await waitFor(() => expect(recovery.evaluate).toHaveBeenCalledTimes(2));
+    expect(language.save).toHaveBeenLastCalledWith(code);
+    expect(result.current.languagePrompt).toBeNull();
+  });
+
+  it('uses the saved report language and starts evaluation without a prompt', async () => {
+    resetReportLanguageForTests();
+    language.profile = { id: 'learner-1', settings: {} };
+    language.read.mockResolvedValue('bn');
+    recovery.session.evaluation_status = 'not_requested';
+    recovery.quotaAllowed = true;
+    const { result } = renderHook(() =>
+      useWritingEvaluationLanguage(vi.fn(), recovery.session, 'Task 2')
+    );
+    await act(async () => result.current.handleGetFeedback());
+    await waitFor(() => expect(recovery.evaluate).toHaveBeenCalledTimes(2));
+    expect(result.current.languagePrompt).toBeNull();
+    expect(language.save).not.toHaveBeenCalled();
   });
 
   it('rejoins both jobs with their original generation and saves weighted completion despite exhausted quota', async () => {

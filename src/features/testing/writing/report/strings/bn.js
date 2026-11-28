@@ -195,6 +195,7 @@ export const bn = {
   planPro: 'স্টাডি প্ল্যান Pro-এর অংশ',
   planFailed: 'যোগ করা যায়নি। আবার চেষ্টা করুন।',
   aboutMinutes: 'প্রায় {n} মিনিট',
+  pickerCreditNote: 'নতুন অনুবাদে {cost} রাইটিং ক্রেডিট লাগতে পারে।',
   creditOffer: 'এই রিপোর্টটি {language} ভাষায় তৈরি করতে {cost} রাইটিং ক্রেডিট লাগবে।',
   creditButton: '{cost} ক্রেডিটে অনুবাদ করুন',
   noCredit: 'এই অনুবাদ তৈরি করতে {cost} রাইটিং ক্রেডিট লাগবে।',

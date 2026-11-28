@@ -196,6 +196,7 @@ export const ru = {
   planPro: 'Учебный план входит в Pro',
   planFailed: 'Не удалось добавить. Попробуйте ещё раз.',
   aboutMinutes: 'Около {n} мин',
+  pickerCreditNote: 'Новый перевод может стоить {cost} кредита Writing.',
   creditOffer: 'Перевод этого отчёта на язык {language} стоит {cost} кредитов Writing.',
   creditButton: 'Перевести за {cost} кредитов',
   noCredit: 'Для перевода нужно {cost} кредитов Writing.',

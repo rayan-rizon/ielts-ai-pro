@@ -20,7 +20,7 @@ import {
 
 // Modular Hooks
 import { useWritingInitialization } from './useWritingInitialization';
-import { useWritingFeedback } from './useWritingFeedback';
+import { useWritingEvaluationLanguage } from './useWritingEvaluationLanguage';
 import { useWritingGamification } from './useWritingGamification';
 import { useWritingStatus } from './useWritingStatus';
 import { flushPendingWritingDrafts } from '@/features/testing/writing/writingDraftFlush';
@@ -82,7 +82,11 @@ export function useWritingTaskLogic(passedUser = null) {
     setShowXPNotification,
   } = useWritingGamification();
 
-  const { handleGetFeedback } = useWritingFeedback(awardXP);
+  const { handleGetFeedback, languagePrompt } = useWritingEvaluationLanguage(
+    awardXP,
+    session,
+    activeType
+  );
   const { loadingMessage } = useWritingStatus();
   const recoveredGenerationRef = useRef(null);
 
@@ -300,6 +304,7 @@ export function useWritingTaskLogic(passedUser = null) {
     // Methods
     initialize: useCallback(() => initialize(passedUser), [initialize, passedUser]),
     handleGetFeedback,
+    languagePrompt,
     handleSubmit,
     handleStartTest,
     handleSwitchTask,

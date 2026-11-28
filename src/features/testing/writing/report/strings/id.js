@@ -201,6 +201,7 @@ export const id = {
   planPro: 'Rencana belajar termasuk dalam Pro',
   planFailed: 'Gagal menambahkan. Silakan coba lagi.',
   aboutMinutes: 'Sekitar {n} menit',
+  pickerCreditNote: 'Terjemahan baru dapat menggunakan {cost} kredit Writing.',
   creditOffer: 'Membuat laporan ini dalam {language} memakai {cost} kredit Writing.',
   creditButton: 'Terjemahkan dengan {cost} kredit',
   noCredit: 'Anda memerlukan {cost} kredit Writing untuk membuat terjemahan ini.',

@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, renderHook, screen, waitFor, act } from '@testing-library/react';
+import { render, renderHook, screen, waitFor, act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const assist = vi.hoisted(() => ({ request: null }));
@@ -8,10 +8,7 @@ vi.mock('@/features/testing/writing/report/reportAssistClient', () => ({
   forgetReportAssistAnswer: vi.fn(),
 }));
 
-import {
-  resetTranslationAgreementsForTests,
-  useTranslatedReport,
-} from '@/features/testing/writing/report/useTranslatedReport';
+import { useTranslatedReport } from '@/features/testing/writing/report/useTranslatedReport';
 import { bandsAbove } from '@/features/testing/writing/report/useReportContent';
 import { reportedWords } from '@/features/testing/writing/report/reportViewModel';
 import { LanguageNotice } from '@/features/testing/writing/report/components/ReportToolbar';
@@ -20,10 +17,10 @@ import EssayWords from '@/components/writing/EssayWords';
 
 const feedback = { taskType: 'Task 2', summary: 'Your position is clear.', generatedAt: 'g1' };
 const refuse = (code) => Object.assign(new Error(code), { code, creditCost: 0.15 });
-const useBanglaFeedback = () => useTranslatedReport({ feedback, sessionId: 's1', language: 'bn' });
-const use = () => renderHook(useBanglaFeedback);
-
-beforeEach(() => resetTranslationAgreementsForTests());
+const use = (allowCredit = false) =>
+  renderHook(function useBanglaFeedback() {
+    return useTranslatedReport({ feedback, sessionId: 's1', language: 'bn', allowCredit });
+  });
 
 describe('spending a review on a translation', () => {
   beforeEach(() => {
@@ -33,30 +30,37 @@ describe('spending a review on a translation', () => {
     });
   });
 
-  it('never sends a charge on its own, and keeps English while offering', async () => {
+  it('never sends a charge on its own, and keeps English when credit is required', async () => {
     const { result } = use();
-    await waitFor(() => expect(result.current.status).toBe('offer'));
+    await waitFor(() => expect(result.current.status).toBe('price_unavailable'));
     expect(result.current.shown.summary).toBe(feedback.summary);
     expect(assist.request.mock.calls.every(([request]) => !request.useCredit)).toBe(true);
   });
 
-  it('translates both panes after one tap', async () => {
-    const report = use();
-    const essay = use();
-    await waitFor(() => expect(report.result.current.status).toBe('offer'));
-    act(() => report.result.current.translate());
-    await waitFor(() => expect(report.result.current.status).toBe('ready'));
-    await waitFor(() => expect(essay.result.current.status).toBe('ready'));
-    expect(essay.result.current.shown.summary).toBe('অনুবাদ');
+  it('retries a confirmed price automatically after the learner selects a language', async () => {
+    const { result } = use(true);
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.shown.summary).toBe('অনুবাদ');
+    expect(assist.request.mock.calls.map(([request]) => request.useCredit)).toEqual([
+      undefined,
+      true,
+    ]);
+  });
+
+  it('does not spend credit if the reported price is different', async () => {
+    assist.request = vi.fn(async () => {
+      throw Object.assign(refuse('credit_required'), { creditCost: 0.5 });
+    });
+    const { result } = use(true);
+    await waitFor(() => expect(result.current.status).toBe('price_unavailable'));
+    expect(assist.request).toHaveBeenCalledTimes(1);
   });
 
   it('says when no review is left', async () => {
     assist.request = vi.fn(async (request) => {
       throw refuse(request.useCredit ? 'no_credit' : 'credit_required');
     });
-    const { result } = use();
-    await waitFor(() => expect(result.current.status).toBe('offer'));
-    act(() => result.current.translate());
+    const { result } = use(true);
     await waitFor(() => expect(result.current.status).toBe('no_credit'));
   });
 
@@ -78,20 +82,12 @@ describe('spending a review on a translation', () => {
     expect(assist.request).not.toHaveBeenCalled();
   });
 
-  it('shows the cost on the button', () => {
-    const onTranslate = vi.fn();
-    render(
-      <LanguageNotice
-        t={reportT('bn')}
-        status="offer"
-        creditCost={0.15}
-        onTranslate={onTranslate}
-      />
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: reportT('bn')('creditButton', { cost: '০.১৫' }) })
-    );
-    expect(onTranslate).toHaveBeenCalled();
+  it('removes the small progress message when the translation is ready', () => {
+    const t = reportT('bn');
+    const { rerender } = render(<LanguageNotice t={t} status="loading" />);
+    expect(screen.getByRole('status')).toHaveTextContent(t('translating', { language: 'বাংলা' }));
+    rerender(<LanguageNotice t={t} status="ready" />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });
 

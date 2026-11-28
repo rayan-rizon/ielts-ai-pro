@@ -191,6 +191,7 @@ export const fa = {
   planPro: 'برنامه مطالعه بخشی از Pro است',
   planFailed: 'افزوده نشد. دوباره تلاش کنید.',
   aboutMinutes: 'حدود {n} دقیقه',
+  pickerCreditNote: 'ترجمهٔ جدید ممکن است {cost} اعتبار رایتینگ مصرف کند.',
   creditOffer: 'آماده کردن این گزارش به زبان {language} به {cost} اعتبار رایتینگ نیاز دارد.',
   creditButton: 'ترجمه با {cost} اعتبار',
   noCredit: 'برای این ترجمه به {cost} اعتبار رایتینگ نیاز دارید.',

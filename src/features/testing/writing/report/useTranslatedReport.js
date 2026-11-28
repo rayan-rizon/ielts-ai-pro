@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   applyReportText,
   collectReportText,
@@ -6,22 +6,6 @@ import {
 } from '../../../../../supabase/functions/_shared/writingReportText';
 import { taskTypeOf } from '../utils/writingReportModel';
 import { forgetReportAssistAnswer, requestReportAssist } from './reportAssistClient';
-
-/*
- * Translations the learner agreed to spend credits on. Shared, so the report
- * and the essay beside it both update after one tap.
- */
-const agreed = new Set();
-const listeners = new Set();
-const subscribe = (listener) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-const agree = (key) => {
-  agreed.add(key);
-  listeners.forEach((listener) => listener());
-};
-export const resetTranslationAgreementsForTests = () => agreed.clear();
 
 export const hasReportText = (feedback, language) =>
   language !== 'en' && Object.keys(collectReportText(feedback)).length > 0;
@@ -70,9 +54,8 @@ export function useAssignEnglishReport(feedback, sessionId, language) {
 
 export const TRANSLATION_CREDIT_COST = 0.15;
 
-function translationFailure({ code, creditCost }) {
-  if (code === 'credit_required')
-    return creditCost === TRANSLATION_CREDIT_COST ? 'offer' : 'price_unavailable';
+function translationFailure({ code }) {
+  if (code === 'credit_required') return 'price_unavailable';
   return code === 'no_credit' ? 'no_credit' : 'failed';
 }
 
@@ -91,7 +74,7 @@ function useKeyedResult(key, paying, load) {
     if (!key) return undefined;
     let current = true;
     setResult({ key });
-    load()
+    load(() => current)
       .then((feedback) => current && setResult({ key, feedback }))
       .catch((error) => current && setResult({ key, error }));
     return () => {
@@ -106,20 +89,23 @@ function useKeyedResult(key, paying, load) {
   return [mine, retry];
 }
 
-/**
- * Tracks one language version, including its price if a new translation needs approval.
- */
-export function useTranslatedReport({ feedback, sessionId, language }) {
+async function loadTranslation(feedback, sessionId, language, maySpendCredit) {
+  try {
+    return await translateReport(feedback, sessionId, language);
+  } catch (error) {
+    const matchesPrice =
+      error.code === 'credit_required' && error.creditCost === TRANSLATION_CREDIT_COST;
+    if (!matchesPrice || !maySpendCredit()) throw error;
+    return translateReport(feedback, sessionId, language, true);
+  }
+}
+
+export function useTranslatedReport({ feedback, sessionId, language, allowCredit = false }) {
   const key = translationKey(translationRequest(feedback, sessionId, language), feedback);
-  const paying = useSyncExternalStore(subscribe, () => agreed.has(key));
-  const [mine, retry] = useKeyedResult(key, paying, () =>
-    translateReport(feedback, sessionId, language, paying)
+  const [mine, retry] = useKeyedResult(key, allowCredit, (isCurrent) =>
+    loadTranslation(feedback, sessionId, language, () => allowCredit && isCurrent())
   );
   const shown = mine?.feedback || feedback;
-  const { creditCost, creditBalance } = mine?.error ?? {};
   const status = statusOf(key, mine, hasReportText(feedback, language));
-  return useMemo(
-    () => ({ shown, status, creditCost, creditBalance, retry, translate: () => agree(key) }),
-    [shown, status, creditCost, creditBalance, key, retry]
-  );
+  return useMemo(() => ({ shown, status, retry }), [shown, status, retry]);
 }

@@ -198,6 +198,7 @@ export const en = {
   planPro: 'Study plan is part of Pro',
   planFailed: 'Could not add it. Please try again.',
   aboutMinutes: 'About {n} min',
+  pickerCreditNote: 'A new translation may use {cost} Writing credits.',
   creditOffer: 'Creating this report in {language} uses {cost} Writing credits.',
   creditButton: 'Translate for {cost} credits',
   noCredit: 'You need {cost} Writing credits to create this translation.',

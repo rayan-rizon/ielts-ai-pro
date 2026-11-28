@@ -193,6 +193,7 @@ export const hi = {
   planPro: 'स्टडी प्लान Pro का हिस्सा है',
   planFailed: 'जोड़ा नहीं जा सका। फिर कोशिश करें।',
   aboutMinutes: 'लगभग {n} मिनट',
+  pickerCreditNote: 'नए अनुवाद में {cost} राइटिंग क्रेडिट लग सकते हैं।',
   creditOffer: 'यह रिपोर्ट {language} में बनाने के लिए {cost} राइटिंग क्रेडिट लगेंगे।',
   creditButton: '{cost} क्रेडिट में अनुवाद करें',
   noCredit: 'यह अनुवाद बनाने के लिए {cost} राइटिंग क्रेडिट चाहिए।',

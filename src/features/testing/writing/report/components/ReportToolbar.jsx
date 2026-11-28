@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { PANEL, TITLE } from '@/features/dashboard/components/primitives.jsx';
+import { PANEL } from '@/features/dashboard/components/primitives.jsx';
 import { cn } from '@/lib/cn';
 import {
   REPORT_LANGUAGES,
@@ -51,6 +51,9 @@ export function ReportToolbar({
             align="end"
             className="min-w-[12rem] rounded-xl border border-[#e4e2f0] bg-white p-1 shadow-[0_10px_28px_-8px_rgba(23,24,61,0.14)] dark:border-white/[0.1] dark:bg-[#141319] dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.5)]"
           >
+            <p className="max-w-60 px-2.5 py-1.5 text-xs text-slate-600 dark:text-slate-300">
+              {t('pickerCreditNote', { cost: creditLabel(t.language, TRANSLATION_CREDIT_COST) })}
+            </p>
             {REPORT_LANGUAGES.map((language) => (
               <SelectItem
                 key={language.code}
@@ -91,25 +94,7 @@ function creditLabel(language, value) {
   }).format(value);
 }
 
-function TranslationOffer({ t, name, creditCost, creditBalance, onTranslate }) {
-  const cost = creditLabel(t.language, creditCost);
-  const hasBalance = Number.isFinite(creditBalance);
-  const canTranslate = !hasBalance || creditBalance >= creditCost;
-  return (
-    <>
-      <h2 className={TITLE}>{t('creditTitle')}</h2>
-      <p>{t('creditOffer', { language: name, cost })}</p>
-      {hasBalance && (
-        <p>{t('creditBalance', { balance: creditLabel(t.language, creditBalance) })}</p>
-      )}
-      <button type="button" className={QUIET_BUTTON} onClick={onTranslate} disabled={!canTranslate}>
-        {t('creditButton', { cost })}
-      </button>
-    </>
-  );
-}
-
-function TranslationMessage({ t, status, onRetry, ...offer }) {
+function TranslationMessage({ t, status, onRetry }) {
   const name = reportLanguage(t.language).name;
   switch (status) {
     case 'loading':
@@ -119,8 +104,6 @@ function TranslationMessage({ t, status, onRetry, ...offer }) {
           {t('translating', { language: name })}
         </p>
       );
-    case 'offer':
-      return <TranslationOffer t={t} name={name} {...offer} />;
     case 'no_credit':
       return <p>{t('noCredit', { cost: creditLabel(t.language, TRANSLATION_CREDIT_COST) })}</p>;
     case 'price_unavailable':
@@ -148,7 +131,23 @@ function TranslationMessage({ t, status, onRetry, ...offer }) {
 
 export function LanguageNotice({ t, status, onViewEnglish, saveFailed, ...message }) {
   if (['none', 'ready'].includes(status) && !saveFailed) return null;
-  const showEnglish = ['offer', 'no_credit', 'failed', 'unavailable'].includes(status);
+  if (status === 'loading' && !saveFailed) {
+    return (
+      <div className="pointer-events-none sticky top-2 z-10 h-0">
+        <div
+          className={cn(
+            PANEL,
+            'mx-auto w-fit px-3 py-2 text-xs text-slate-700 dark:text-slate-200'
+          )}
+          lang={t.language}
+          dir={t.rtl ? 'rtl' : 'ltr'}
+        >
+          <TranslationMessage t={t} status={status} />
+        </div>
+      </div>
+    );
+  }
+  const showEnglish = ['no_credit', 'failed', 'unavailable'].includes(status);
   return (
     <section
       className={cn(PANEL, 'space-y-2 p-3 text-[12.5px] text-slate-700 dark:text-slate-200')}

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useWritingTestStore } from '../../../store/useWritingTestStore';
 import { AnimatePresence } from 'framer-motion';
-import { LanguagePromptDialog } from '../../../report/components/LanguagePromptDialog';
 import { ReportErrorState } from '../../../report/components/ReportErrorState';
 import { WritingReportBody } from '../../../report/components/WritingReportBody';
 import { reportT } from '../../../report/reportStrings';
@@ -29,19 +28,16 @@ function usePanelLanguage(feedback, sessionId, showsReport, archived) {
   const language = override?.scope === scope ? override.language : defaultLanguage;
   const t = reportT(showsReport ? language : 'en');
   useReportFonts(t.language);
-  return { preference, t, change: (language) => setOverride({ scope, language }) };
+  return {
+    preference,
+    t,
+    explicitLanguage: override?.scope === scope,
+    change: (language) => setOverride({ scope, language }),
+  };
 }
 
 function ReportLanguageGate({ preference, t, archived, ...props }) {
-  const [pendingChoice, setPendingChoice] = useState(false);
-  const choose = async (language) => {
-    setPendingChoice(true);
-    if (await preference.choose(language)) setPendingChoice(false);
-  };
-
   if (archived) return <WritingReportBody t={t} archived {...props} />;
-  if (preference.needsChoice || pendingChoice)
-    return <LanguagePromptDialog saveFailed={preference.saveFailed} onChoose={choose} />;
   if (preference.preparing)
     return (
       <p role="status" className="p-4 text-sm">
@@ -68,7 +64,7 @@ export function FeedbackPanel({
 }) {
   const showsReport = Boolean(feedback && !isAnalyzing && !feedbackError);
   const archived = useArchivedReport(feedback);
-  const { preference, t, change } = usePanelLanguage(
+  const { preference, t, explicitLanguage, change } = usePanelLanguage(
     feedback,
     reportSessionId,
     showsReport,
@@ -97,6 +93,7 @@ export function FeedbackPanel({
             sessionId={reportSessionId}
             preference={preference}
             archived={archived}
+            explicitLanguage={explicitLanguage}
             onLanguageChange={change}
             onShowInEssay={onShowInEssay}
             onRevise={onRevise}

@@ -22,6 +22,7 @@ import { useWritingVocabularySave } from '../hooks/useWritingVocabularySave';
 import { useOpenWritingTask, useTaskLocked } from '@/features/testing/writing/useOpenWritingTask';
 import { OpenTaskNote } from '../components/WritingTest/components/OpenTaskNote';
 import { TAB_THEME } from '../report/components/reportStyles';
+import { LanguagePromptDialog } from '../report/components/LanguagePromptDialog';
 import { SlidingTabs } from '../report/components/SlidingTabs';
 
 const MemoizedWritingHeader = React.memo(WritingHeader);
@@ -208,6 +209,7 @@ function WritingTaskContent() {
       className="flex min-h-0 h-full w-full flex-col overflow-hidden bg-[#f7f6fd] relative dark:bg-[#08080a]"
       data-oid="ypz5..c"
     >
+      <LanguagePromptDialog {...logic.languagePrompt} open={Boolean(logic.languagePrompt)} />
       <MemoizedWritingHeader
         task={task}
         handleGetFeedback={handleGetFeedback}

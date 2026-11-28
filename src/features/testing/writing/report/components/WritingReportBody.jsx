@@ -24,6 +24,7 @@ export function WritingReportBody({
   feedback,
   sessionId,
   archived = false,
+  explicitLanguage = false,
   essay = NO_ESSAY_ACTIONS,
   ...props
 }) {
@@ -32,10 +33,15 @@ export function WritingReportBody({
   const { userProfile } = useAuth();
   const targetBand = userProfile?.target_band_score;
   const allFeedbacks = useWritingTestStore((state) => state.feedbacks);
-  const translation = useTranslatedReport({ feedback, sessionId, language: t.language });
+  const translation = useTranslatedReport({
+    feedback,
+    sessionId,
+    language: t.language,
+    allowCredit: explicitLanguage,
+  });
   useAssignEnglishReport(feedback, archived ? null : sessionId, t.language);
   const inRequestedLanguage = ['none', 'ready'].includes(translation.status);
-  const showSaved = archived || translation.status === 'price_unavailable';
+  const showSaved = archived || explicitLanguage || translation.status === 'price_unavailable';
   const ready = inRequestedLanguage || showSaved;
   const feedbackT = inRequestedLanguage ? t : reportT('en');
   const content = useReportContent({
@@ -92,11 +98,8 @@ export function WritingReportBody({
         <LanguageNotice
           t={t}
           status={translation.status}
-          creditCost={translation.creditCost}
-          creditBalance={translation.creditBalance}
           onViewEnglish={() => onLanguageChange('en')}
           onRetry={translation.retry}
-          onTranslate={translation.translate}
           saveFailed={saveFailed}
         />
         {ready && (

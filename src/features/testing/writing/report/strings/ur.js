@@ -191,6 +191,7 @@ export const ur = {
   planPro: 'اسٹڈی پلان Pro کا حصہ ہے',
   planFailed: 'شامل نہیں ہو سکا۔ دوبارہ کوشش کریں۔',
   aboutMinutes: 'تقریباً {n} منٹ',
+  pickerCreditNote: 'نئے ترجمے پر {cost} رائٹنگ کریڈٹس خرچ ہو سکتے ہیں۔',
   creditOffer: 'یہ رپورٹ {language} میں بنانے کے لیے {cost} رائٹنگ کریڈٹ درکار ہیں۔',
   creditButton: '{cost} کریڈٹ میں ترجمہ کریں',
   noCredit: 'اس ترجمے کے لیے {cost} رائٹنگ کریڈٹ درکار ہیں۔',

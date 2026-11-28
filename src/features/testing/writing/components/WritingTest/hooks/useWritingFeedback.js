@@ -77,7 +77,7 @@ const reusedReview = (store, type) => ({ type, cached: true, feedback: store.fee
  * - Session Updates
  * - XP Awarding integration
  */
-export function useWritingFeedback(awardXP) {
+export function useWritingFeedback(awardXP, canStartEvaluation) {
   const { saveNow } = useWritingTestDispatch();
   const queryClient = useQueryClient();
 
@@ -257,6 +257,9 @@ export function useWritingFeedback(awardXP) {
     const requiredPartReviews = analysisPlan.filter((item) => !item.cached).length;
     const isRetryingFailedEvaluation = store.session?.evaluation_status === 'failed';
     const isRecoveringPendingEvaluation = store.session?.evaluation_status === 'pending';
+
+    if (requiredPartReviews && !isRecoveringPendingEvaluation && canStartEvaluation?.() === false)
+      return;
 
     // Claim the in-memory mutex before the asynchronous quota preflight. The
     // database claim below remains the cross-tab/process safeguard, while this
@@ -554,7 +557,7 @@ export function useWritingFeedback(awardXP) {
       store.setAnalyzing(false);
       analyzingRef.current = false;
     }
-  }, [saveNow, awardXP, claimEvaluation, queryClient]);
+  }, [saveNow, awardXP, claimEvaluation, queryClient, canStartEvaluation]);
 
   return { handleGetFeedback };
 }

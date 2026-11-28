@@ -198,6 +198,7 @@ export const uz = {
   planPro: 'O‘quv rejasi Pro tarkibida',
   planFailed: 'Qo‘shib bo‘lmadi. Qayta urinib ko‘ring.',
   aboutMinutes: 'Taxminan {n} daqiqa',
+  pickerCreditNote: 'Yangi tarjima uchun {cost} Writing krediti sarflanishi mumkin.',
   creditOffer: 'Bu hisobotni {language} tilida tayyorlash {cost} Writing kreditini talab qiladi.',
   creditButton: '{cost} kreditga tarjima qilish',
   noCredit: 'Tarjima uchun {cost} Writing krediti kerak.',
