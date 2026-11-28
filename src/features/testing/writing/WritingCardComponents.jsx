@@ -142,10 +142,10 @@ export function WritingMetaBar({
 }
 
 const PRIMARY_BTN =
-  'inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg text-xs font-bold transition-all duration-200 ease-smooth-out active:scale-[0.98] cursor-pointer';
+  'inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-bold transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer';
 const OUTLINE_ICON_BTN = cn(
   TILE,
-  'flex h-9 w-9 shrink-0 items-center justify-center text-slate-500 transition-all duration-200 hover:border-[#5a63df]/30 hover:text-[#5a63df] active:scale-[0.98] dark:text-slate-400 dark:hover:border-[#5a63df]/40 dark:hover:text-[#a9afff] cursor-pointer'
+  'group flex h-9 w-9 shrink-0 items-center justify-center text-slate-500 transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[#5a63df]/35 hover:text-[#5a63df] active:scale-[0.97] dark:text-slate-400 dark:hover:border-[#5a63df]/40 dark:hover:text-[#a9afff] cursor-pointer'
 );
 
 function WritingAllowanceActions({ test, compact = false }) {
@@ -173,13 +173,11 @@ function WriteMissingTask({ sessionId, task, compact }) {
       aria-label={`Write ${task}`}
       title={`Write ${task}`}
       className={cn(
-        compact
-          ? ROW_ICON_BTN
-          : cn(PRIMARY_BTN, 'w-full flex-none bg-[#5a63df] text-white hover:bg-[#484FB2]')
+        compact ? ROW_ICON_BTN : cn(PRIMARY_BTN, 'bg-[#5a63df] text-white hover:bg-[#484FB2]')
       )}
     >
-      <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
-      {!compact && `Write ${task}`}
+      <PenLine className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      {!compact && <span className="truncate">{`Write ${task}`}</span>}
     </Link>
   );
 }
@@ -309,10 +307,10 @@ function StartWritingAction({ test, compact }) {
   );
 }
 
-function savedWritingLabel(isResuming, feedbackReady, compact) {
-  if (isResuming) return compact ? 'Resume' : 'Resume Task';
-  if (feedbackReady) return compact ? 'Results' : 'View Feedback';
-  return compact ? 'Analyze' : 'Analyze Response';
+function savedWritingLabel(isResuming, feedbackReady, compact, short = false) {
+  if (isResuming) return compact || short ? 'Resume' : 'Resume Task';
+  if (feedbackReady) return compact ? 'Results' : short ? 'Feedback' : 'View Feedback';
+  return compact || short ? 'Analyze' : 'Analyze Response';
 }
 
 /** Adds "Write Task N" to a card's buttons while that task is still open. */
@@ -322,7 +320,7 @@ function WithMissingTask({ taskProgress, sessionId, compact, children }) {
     <WriteMissingTask sessionId={sessionId} task={taskProgress.missing} compact={compact} />
   );
   return (
-    <div className={compact ? 'flex items-center gap-1.5' : 'grid gap-2'}>
+    <div className="flex items-center gap-1.5">
       {button}
       {children}
     </div>
@@ -330,24 +328,42 @@ function WithMissingTask({ taskProgress, sessionId, compact, children }) {
 }
 
 function SavedWritingActions(props) {
-  const { test, sessionId, isResuming, feedbackReady, compact } = props;
-  const label = savedWritingLabel(isResuming, feedbackReady, compact);
+  const { test, sessionId, isResuming, feedbackReady, compact, taskProgress } = props;
+  const hasMissingTask = Boolean(taskProgress?.canWrite);
+  const label = savedWritingLabel(isResuming, feedbackReady, compact, hasMissingTask);
   const actionClass = cn(
     compact ? ROW_PRIMARY_BTN : PRIMARY_BTN,
     isResuming
       ? 'bg-[#5a63df] text-white hover:bg-[#484FB2]'
-      : cn(TILE, 'text-slate-700 dark:text-slate-200')
+      : cn(
+          TILE,
+          'group text-slate-700 hover:border-[#5a63df]/35 hover:text-[#12142b] dark:text-slate-200 dark:hover:text-white'
+        )
   );
   const Icon = isResuming ? Play : ArrowRight;
 
   const row = (
-    <div className="flex items-center gap-2">
+    <div className={hasMissingTask && !compact ? 'contents' : 'flex items-center gap-1.5'}>
       <Link
         to={`/writing-task?sessionId=${sessionId}${isResuming ? '' : '&view=true'}`}
-        className="flex-1"
+        aria-label={
+          hasMissingTask && !compact
+            ? savedWritingLabel(isResuming, feedbackReady, false)
+            : undefined
+        }
+        className={hasMissingTask && !compact ? 'shrink-0' : 'min-w-0 flex-1'}
       >
-        <button type="button" className={cn(actionClass, !compact && 'w-full')}>
-          {label} <Icon className="h-3.5 w-3.5" />
+        <button
+          type="button"
+          className={cn(actionClass, !compact && (hasMissingTask ? 'px-3' : 'w-full'))}
+        >
+          <span className="truncate">{label}</span>
+          <Icon
+            className={cn(
+              'h-3.5 w-3.5 shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]',
+              !isResuming && 'group-hover:translate-x-0.5'
+            )}
+          />
         </button>
       </Link>
       <Link to={withLearningActivity(`/writing-task?taskId=${test.id}&new_attempt=true`)}>
@@ -355,8 +371,9 @@ function SavedWritingActions(props) {
           type="button"
           className={compact ? ROW_ICON_BTN : OUTLINE_ICON_BTN}
           aria-label="Restart test"
+          title="Restart test"
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          <RotateCcw className="h-3.5 w-3.5 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-rotate-45" />
         </button>
       </Link>
     </div>

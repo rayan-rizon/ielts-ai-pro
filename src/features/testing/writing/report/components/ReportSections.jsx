@@ -84,8 +84,10 @@ export function ReportSections({
           </div>
         )}
       </FocusCard>
-      <ChartCheckCard t={t} check={content.chartCheck} />
-      <AlsoWorkOn t={t} priorities={nextStep?.rest || []} onShowInEssay={onShowInEssay} />
+      <div className="grid gap-3.5 @4xl:grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] @4xl:items-stretch">
+        <ChartCheckCard t={t} check={content.chartCheck} />
+        <AlsoWorkOn t={t} priorities={nextStep?.rest || []} onShowInEssay={onShowInEssay} />
+      </div>
       <EssayMapCard t={t} essayMap={content.essayMap} />
       <div className="grid gap-3.5 @4xl:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] @4xl:items-stretch">
         <div className="min-w-0">
