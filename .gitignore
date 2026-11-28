@@ -50,6 +50,7 @@ supabase/.temp/
 
 # --- CI and Tooling ---
 .vercel
+.eslintcache
 .smart-coding-cache/
 .mcp.json
 tsconfig.tsbuildinfo
