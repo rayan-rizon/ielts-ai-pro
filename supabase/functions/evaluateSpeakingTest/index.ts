@@ -74,6 +74,10 @@ export function buildAuthoritativeV2Conversation(
   const completedParts = new Set<number>();
   const nonAnswers: Array<{ part: number; classification: string; transcript: string }> = [];
   const pronunciation: Record<string, any[]> = {};
+  // A learner can be cut off or told to continue, then say "let's move on". The real
+  // attempt is marked invalid for length, so keep it when the part has no valid answer.
+  const attempts: Record<number, { turn: (typeof turns)[number]; text: string }> = {};
+  const countWords = (value: string) => value.split(/\s+/).filter(Boolean).length;
 
   for (const turn of turns) {
     const part = Number(turn.part_number);
@@ -87,6 +91,15 @@ export function buildAuthoritativeV2Conversation(
     }
     if (!transcript) continue;
     if (!turn.is_valid_answer) {
+      const full = String(turn.response_payload?.userTranscript || transcript).trim();
+      const onTopic = ['relevant', 'partial'].includes(String(turn.classification));
+      if (
+        onTopic &&
+        countWords(full) >= 12 &&
+        countWords(full) > countWords(attempts[part]?.text || '')
+      ) {
+        attempts[part] = { turn, text: full };
+      }
       nonAnswers.push({
         part,
         classification: String(turn.classification || 'invalid'),
@@ -104,6 +117,24 @@ export function buildAuthoritativeV2Conversation(
     });
     const examinerText = String(turn.response_payload?.examinerText || '').trim();
     if (examinerText) parts[part].push({ speaker: 'ai', text: examinerText });
+  }
+
+  for (const [key, attempt] of Object.entries(attempts)) {
+    const part = Number(key);
+    if (scorableParts.has(part)) continue;
+    scorableParts.add(part);
+    parts[part] = [
+      {
+        speaker: 'user',
+        text: attempt.text,
+        ...(attempt.turn.id ? { turnId: attempt.turn.id } : {}),
+        ...(attempt.turn.audio_duration_ms ? { durationMs: attempt.turn.audio_duration_ms } : {}),
+      },
+    ];
+    const index = nonAnswers.findIndex(
+      (item) => item.part === part && attempt.text.startsWith(item.transcript.slice(0, 40))
+    );
+    if (index >= 0) nonAnswers.splice(index, 1);
   }
 
   return { parts, scorableParts, completedParts, nonAnswers, pronunciation };
@@ -656,7 +687,7 @@ serve(async (req: Request) => {
     }
 
     await assignIncludedSpeakingLanguage(supabase, {
-      profileId: userProfile.id,
+      profileId: userProfile?.id,
       sessionId: speakingSessionId,
       marking: evaluation.generatedAt ?? evaluatedAt,
     }).catch(() => console.warn('Speaking report language could not be assigned'));

@@ -4,23 +4,29 @@ import { Check, ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 import { MUTED, NUM, Panel } from '@/features/dashboard/components/primitives';
-import { SKILL_LAB_ENABLED, skillLabUrl } from '@/features/skill-lab/skills';
 import { localDayKey } from '../../utils/speakingReportPractice';
 import { AddToPlan } from '@/features/testing/writing/report/components/AddToPlan';
 import { reportT } from '@/features/testing/writing/report/reportStrings';
 import { describeSound } from '../../utils/speakingDrillLibrary';
-import { FOCUS_RING, QUIET_BUTTON, SECTION_HEADING, TEXT_BUTTON } from './reportStyles';
+import {
+  FOCUS_RING,
+  PRIMARY_BUTTON,
+  QUIET_BUTTON,
+  SECTION_HEADING,
+  TEXT_BUTTON,
+} from './reportStyles';
 
-function drillLink(drill, sourceId) {
+function drillLink(drill) {
   if (drill.route === '/grammar') return { to: '/grammar', label: 'Open Grammar Lab' };
   if (drill.route === '/vocabulary') return { to: '/vocabulary', label: 'Open Vocabulary' };
-  if (drill.skill && SKILL_LAB_ENABLED) {
-    return {
-      to: skillLabUrl({ module: 'speaking', skill: drill.skill, sourceId }),
-      label: 'Practise in Practice Lab',
-    };
-  }
   return null;
+}
+
+/** The answer a drill is best practised on: its own part, else the shortest answer. */
+function drillAnswer(drill, answers) {
+  const part = { part2_full_turn: 2, part3_opinion_turn: 3 }[drill.id];
+  const inPart = part ? answers.find((answer) => answer.part === part) : null;
+  return inPart || [...answers].sort((first, second) => first.words - second.words)[0] || null;
 }
 
 function DayTicks({ drill, week, done, onToggle }) {
@@ -65,9 +71,11 @@ export default function PracticePlanPanel({
   week,
   days,
   onToggleDay,
-  sourceId,
+  sourceId: _sourceId,
   sessionId,
   language,
+  answers = [],
+  onRehearse,
 }) {
   const t = speakingReportT(language);
   const totalDone = drills.reduce((sum, drill) => sum + (days[drill.id]?.length || 0), 0);
@@ -83,7 +91,8 @@ export default function PracticePlanPanel({
 
       <ol className="mt-3 space-y-2">
         {drills.map((drill, index) => {
-          const link = drillLink(drill, sourceId);
+          const link = drillLink(drill);
+          const target = link || !onRehearse ? null : drillAnswer(drill, answers);
           const done = days[drill.id] || [];
           return (
             <li
@@ -115,6 +124,15 @@ export default function PracticePlanPanel({
                     </h3>
                     <div className="flex shrink-0 items-center gap-2.5">
                       <span className={cn(NUM, 'text-[11px]', MUTED)}>{drill.minutes} min</span>
+                      {target && (
+                        <button
+                          type="button"
+                          className={cn(PRIMARY_BUTTON, 'min-h-8 px-3 text-[12px]')}
+                          onClick={() => onRehearse(target.id)}
+                        >
+                          Answer it again
+                        </button>
+                      )}
                       {link && (
                         <Link to={link.to} className={cn(QUIET_BUTTON, 'min-h-8 px-3 text-[12px]')}>
                           {link.label}

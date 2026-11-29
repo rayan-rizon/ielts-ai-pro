@@ -758,6 +758,7 @@ export default function SpeakingTest() {
           sessionId: session?.id,
           savedPractice: session?.content_data?.reportPractice,
           partTwoTopic: allParts?.[2]?.title,
+          partQuestions: { 1: allParts?.[1]?.questions, 3: allParts?.[3]?.questions },
           allPartsConversation:
             savedConversation ||
             session?.content_data?.allPartsConversation ||

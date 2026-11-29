@@ -118,6 +118,8 @@ export default function SpeakingReportBody({
           sourceId={testId}
           sessionId={sessionId}
           language={language}
+          answers={report.answers}
+          onRehearse={rehearse}
         />
       </div>
     </>

@@ -120,7 +120,16 @@ function recordingTurnIds(entry) {
   return typeof entry.turnId === 'string' ? [entry.turnId] : [];
 }
 
-export function extractAnswers(allPartsConversation = {}, { partTwoTopic } = {}) {
+/** Exam mode never saves the examiner's lines, so the test's own question list fills the gap. */
+function savedQuestion(partQuestions, part, number) {
+  const lines = String(partQuestions?.[part] || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return lines[number - 1] ? questionFromExaminer(lines[number - 1]) : '';
+}
+
+export function extractAnswers(allPartsConversation = {}, { partTwoTopic, partQuestions } = {}) {
   const answers = [];
 
   for (const part of [1, 2, 3]) {
@@ -156,7 +165,11 @@ export function extractAnswers(allPartsConversation = {}, { partTwoTopic } = {})
           part,
           number,
           isLongTurn,
-          question: question || (isLongTurn ? partTwoTopic || 'Your Part 2 talk' : ''),
+          question:
+            question ||
+            (isLongTurn
+              ? partTwoTopic || 'Your Part 2 talk'
+              : savedQuestion(partQuestions, part, number)),
           text,
           words: countWords(text),
           durationMs,

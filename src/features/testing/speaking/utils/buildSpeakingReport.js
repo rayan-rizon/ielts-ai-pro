@@ -23,12 +23,13 @@ export function buildSpeakingReport({
   allPartsPronunciation,
   detailedFeedback,
   partTwoTopic,
+  partQuestions,
 }) {
   if (!finalEvaluation) return null;
   const summary = buildSpeakingReportSummary(finalEvaluation);
   const pronunciationBreakdown = buildPronunciationBreakdown(allPartsPronunciation);
   const answers = attachFeedback(
-    extractAnswers(allPartsConversation, { partTwoTopic }),
+    extractAnswers(allPartsConversation, { partTwoTopic, partQuestions }),
     normalizeSpeakingDeepDive(detailedFeedback)
   );
   const basis = lengthBasis(answers);

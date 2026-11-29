@@ -87,6 +87,7 @@ export default function SpeakingReport({
   sessionId,
   savedPractice,
   partTwoTopic,
+  partQuestions,
   allPartsConversation,
   allPartsPronunciation,
   detailedFeedback,
@@ -107,6 +108,7 @@ export default function SpeakingReport({
   const pendingScrollRef = useRef(null);
 
   const isGeneratingDetailed = isGeneratingDetailedProp;
+  const questionsKey = JSON.stringify(partQuestions || null);
   const reportDate = useReportDate(testDate, finalEvaluation?.generatedAt);
 
   const reportLanguageEnabled =
@@ -138,6 +140,7 @@ export default function SpeakingReport({
         allPartsPronunciation,
         detailedFeedback: translated.detailedFeedback,
         partTwoTopic,
+        partQuestions,
       }),
     [
       translated.finalEvaluation,
@@ -145,6 +148,7 @@ export default function SpeakingReport({
       allPartsPronunciation,
       translated.detailedFeedback,
       partTwoTopic,
+      questionsKey,
     ]
   );
 
@@ -227,6 +231,7 @@ export default function SpeakingReport({
             allPartsPronunciation,
             detailedFeedback: normalizedDetailed,
             partTwoTopic,
+            partQuestions,
           });
       await downloadSpeakingReportPdf({
         finalEvaluation: hasTranslation ? translated.finalEvaluation : finalEvaluation,
