@@ -3,13 +3,21 @@ import useXPRewards from './useXPRewards';
 import useDeepDive from './useDeepDive';
 import useFinalEvaluation from './useFinalEvaluation';
 
+const AUTOMATIC_FEEDBACK_WINDOW_MS = 7 * 24 * 3_600_000;
+
+/** Answer feedback is written automatically for a marking from the last week. */
+function isRecentMarking(generatedAt) {
+  const marked = Date.parse(generatedAt || '');
+  return Number.isFinite(marked) && Date.now() - marked <= AUTOMATIC_FEEDBACK_WINDOW_MS;
+}
+
 function useAutomaticAnswerFeedback({ sessionId, evaluation, savedConversation, feedback, mark }) {
   const requested = useRef(null);
   const marking = `${sessionId}:${evaluation?.generatedAt}`;
   useEffect(() => {
     const eligible = [
       sessionId,
-      evaluation?.autoAnswerFeedback,
+      isRecentMarking(evaluation?.generatedAt),
       !feedback,
       evaluation?.assessmentStatus !== 'insufficient_evidence',
       requested.current !== marking,

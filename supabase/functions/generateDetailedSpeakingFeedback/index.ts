@@ -138,6 +138,14 @@ async function requestGeminiWithRetry(
   });
 }
 
+const AUTOMATIC_FEEDBACK_WINDOW_MS = 7 * 24 * 3_600_000;
+
+/** Automatic feedback runs once for a recent marking; older reports keep the manual button. */
+function isRecentMarking(generatedAt: unknown) {
+  const marked = Date.parse(String(generatedAt ?? ''));
+  return Number.isFinite(marked) && Date.now() - marked <= AUTOMATIC_FEEDBACK_WINDOW_MS;
+}
+
 serve(async (req: Request) => {
   const corsHeaders = getCorsHeaders(req);
 
@@ -251,7 +259,7 @@ serve(async (req: Request) => {
     if (
       automaticRequest &&
       (!marked ||
-        evaluation.autoAnswerFeedback !== true ||
+        !isRecentMarking(evaluation.generatedAt) ||
         Deno.env.get('SPEAKING_AUTO_FEEDBACK') !== 'on')
     ) {
       return Response.json(
@@ -594,7 +602,7 @@ Return an empty grammaticalErrors array [] if no errors are found. Return the st
     if (marked) {
       const result = await supabase.rpc('save_speaking_answer_feedback', {
         p_session_id: speakingSessionId,
-        p_user_id: userProfile.id,
+        p_user_id: userProfile?.id,
         p_marking: marking,
         p_feedback: detailedAnalysis,
       });
