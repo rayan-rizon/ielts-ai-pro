@@ -122,7 +122,7 @@ export default function AnswersSection({
               ),
             }))}
             className={cn(
-              'grid w-full grid-cols-3 gap-0.5 rounded-[11px] p-[3px] sm:w-[420px]',
+              'grid w-full grid-cols-3 gap-0.5 rounded-[11px] p-[3px] sm:w-auto sm:min-w-[300px] sm:max-w-[420px]',
               TAB_THEME.track
             )}
             indicatorClassName={cn('rounded-lg', TAB_THEME.indicator)}
@@ -174,6 +174,7 @@ export default function AnswersSection({
               basis={basis}
               issues={answerIssues(answer, basis)}
               flaggedWords={flaggedWords[answer.part] || []}
+              isGenerating={isGenerating}
               isActive={activeId === answer.id}
               isRehearsing={rehearsingId === answer.id}
               saved={reanswers[answer.id]}

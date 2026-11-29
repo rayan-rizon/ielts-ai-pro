@@ -270,7 +270,7 @@ export default function SpeakingReport({
   return (
     <div
       data-testid="speaking-report-scroll"
-      className="custom-scrollbar relative isolate h-full min-h-0 overflow-y-auto overscroll-contain bg-[#f8f8fb] px-3 py-3 dark:bg-[#08080a] sm:px-4 sm:py-4 lg:px-6 lg:py-5"
+      className="custom-scrollbar relative isolate h-full min-h-0 overflow-x-hidden overflow-y-auto overscroll-contain bg-[#f8f8fb] px-3 py-3 dark:bg-[#08080a] sm:px-4 sm:py-4 lg:px-6 lg:py-5"
     >
       {showConfetti && (
         <Confetti
@@ -298,7 +298,7 @@ export default function SpeakingReport({
           dir={reportT(shownLanguage).rtl ? 'rtl' : 'ltr'}
           className="mx-auto grid w-full max-w-[1180px] grid-cols-12 gap-3"
         >
-          <div className="col-span-12">
+          <div className="col-span-12 min-w-0">
             <ReportHeader
               testTitle={testTitle}
               language={shownLanguage}

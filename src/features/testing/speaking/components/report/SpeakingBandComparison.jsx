@@ -70,8 +70,8 @@ export function SpeakingBandComparison({ sessionId, feedback, language, score })
   const shown = sample ? { sample, notes: active?.data?.notes || [] } : lastShown.current;
   const loading = !active && !own;
   return (
-    <figure className={cn('rounded-lg p-3', GOAL_BOX)}>
-      <div className="flex items-center justify-between gap-2">
+    <figure className={cn('min-w-0 rounded-lg p-3', GOAL_BOX)}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Segmented
           label={t('bandLabel')}
           value={band}
@@ -86,22 +86,36 @@ export function SpeakingBandComparison({ sessionId, feedback, language, score })
       </div>
       <div
         className={cn(
-          'min-h-[11rem] transition-opacity duration-200',
-          loading && 'opacity-50',
-          !shown.sample && !active?.failed && 'min-h-[11rem]'
+          'min-h-[11rem] transition-opacity duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]',
+          loading && shown.sample && 'opacity-50'
         )}
         aria-busy={loading}
       >
-        {shown.sample && (
-          <blockquote
-            dir="ltr"
-            lang="en"
-            className="mt-2.5 text-[13.5px] leading-[1.7] text-slate-800 dark:text-slate-100"
-          >
-            {shown.sample}
-          </blockquote>
+        {loading && !shown.sample && !active?.failed ? (
+          <div className="mt-3 space-y-2.5" aria-hidden="true">
+            <div className="h-3.5 w-full animate-pulse rounded bg-[#16966c]/15 dark:bg-[#7fe0bb]/15" />
+            <div className="h-3.5 w-11/12 animate-pulse rounded bg-[#16966c]/15 dark:bg-[#7fe0bb]/15" />
+            <div className="h-3.5 w-4/5 animate-pulse rounded bg-[#16966c]/15 dark:bg-[#7fe0bb]/15" />
+            <div className="mt-4 space-y-2 border-t border-[#e4e2f0] pt-2.5 dark:border-white/[0.07]">
+              <div className="h-3 w-32 animate-pulse rounded bg-[#e4e2f0] dark:bg-white/10" />
+              <div className="h-3 w-full animate-pulse rounded bg-[#e4e2f0]/80 dark:bg-white/[0.07]" />
+              <div className="h-3 w-10/12 animate-pulse rounded bg-[#e4e2f0]/80 dark:bg-white/[0.07]" />
+            </div>
+          </div>
+        ) : (
+          <>
+            {shown.sample && (
+              <blockquote
+                dir="ltr"
+                lang="en"
+                className="mt-2.5 break-words text-[13.5px] leading-[1.7] text-slate-800 dark:text-slate-100"
+              >
+                {shown.sample}
+              </blockquote>
+            )}
+            <BandNotes notes={shown.notes} band={band} t={t} />
+          </>
         )}
-        <BandNotes notes={shown.notes} band={band} t={t} />
       </div>
       {active?.failed && (
         <button className={cn(QUIET_BUTTON, 'mt-2')} type="button" onClick={retry}>

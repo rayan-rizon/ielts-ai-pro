@@ -54,11 +54,13 @@ export default function CriteriaDetailPanel({
   criteria,
   strengths,
   pronunciationBreakdown,
+  showPronunciationDetails = true,
   language = 'en',
 }) {
   const t = speakingReportT(language);
+  const showEqualWeights = criteria.length === 4 && criteria.every((item) => item.value != null);
   return (
-    <Panel className="p-4" aria-labelledby="speaking-criteria-title">
+    <Panel className="overflow-hidden p-4" aria-labelledby="speaking-criteria-title">
       <PanelTitle label={<span id="speaking-criteria-title">{t('scoreDetails')}</span>} />
 
       {strengths.length > 0 && (
@@ -88,7 +90,9 @@ export default function CriteriaDetailPanel({
         {criteria.map((criterion) => {
           const note = criterion.note;
           const isPronunciation = criterion.key === 'pronunciation';
-          const hasDetail = note || (isPronunciation && pronunciationBreakdown);
+          const showBreakdown =
+            isPronunciation && showPronunciationDetails && pronunciationBreakdown;
+          const hasDetail = note || showBreakdown;
           return (
             <details key={criterion.key} className="group">
               <summary
@@ -99,8 +103,11 @@ export default function CriteriaDetailPanel({
                 )}
               >
                 <span className="flex-1">
-                  <span className="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-200">
+                  <span className="flex items-baseline gap-1.5 text-[12.5px] font-semibold text-slate-700 dark:text-slate-200">
                     {speakingCriterionT(t, criterion.key, criterion.label)}
+                    {showEqualWeights && (
+                      <span className={cn(NUM, 'text-[10.5px] font-medium', MUTED)}>25%</span>
+                    )}
                   </span>
                   {CRITERION_HELP[criterion.key] && (
                     <span className={cn('block text-[11.5px]', MUTED)}>
@@ -124,7 +131,7 @@ export default function CriteriaDetailPanel({
                         {note}
                       </p>
                     )}
-                    {isPronunciation && <PronunciationDetail breakdown={pronunciationBreakdown} />}
+                    {showBreakdown && <PronunciationDetail breakdown={pronunciationBreakdown} />}
                   </>
                 ) : (
                   <p className={cn('text-[12.5px]', MUTED)}>No examiner note was saved for this.</p>

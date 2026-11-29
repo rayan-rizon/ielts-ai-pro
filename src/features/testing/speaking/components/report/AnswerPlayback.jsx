@@ -29,6 +29,19 @@ function Waveform({ peaks, progress }) {
   );
 }
 
+export function AnswerPlaybackSkeleton() {
+  return (
+    <div
+      className="mb-3 flex h-[50px] items-center gap-3 rounded-full border border-[#e4e2f0] bg-white/80 py-1.5 pl-1.5 pr-4 dark:border-white/10 dark:bg-white/[0.03]"
+      aria-hidden="true"
+    >
+      <span className="size-9 shrink-0 animate-pulse rounded-full bg-[#5a63df]/20 dark:bg-[#8f97ff]/20" />
+      <span className="h-1.5 min-w-0 flex-1 animate-pulse rounded-full bg-[#e4e2f0] dark:bg-white/10" />
+      <span className="h-3 w-12 shrink-0 animate-pulse rounded bg-[#e4e2f0] dark:bg-white/10" />
+    </div>
+  );
+}
+
 export function AnswerPlayback({ clip, audio }) {
   const current = audio.playing?.turnId === clip.turnId;
   const seconds = current ? audio.playing.seconds : 0;

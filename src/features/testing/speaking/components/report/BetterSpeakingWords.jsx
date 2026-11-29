@@ -29,7 +29,7 @@ export default function BetterSpeakingWords({ words, language }) {
   const saver = useWritingVocabularySave(userProfile, 'Speaking');
   if (!words.length) return null;
   return (
-    <Panel className="col-span-12 p-4">
+    <Panel className="col-span-12 min-w-0 overflow-hidden p-4">
       <h2 className={TITLE}>{t('betterWords')}</h2>
       <ul className="mt-2 grid gap-2 sm:grid-cols-2">
         {words.map(({ original, better, reason }) => {
@@ -37,8 +37,8 @@ export default function BetterSpeakingWords({ words, language }) {
           const saved = saver.savedVocabularyTerms.has(key);
           const saving = saver.savingVocabularyTerms.has(key);
           return (
-            <li className={cn(WELL, 'rounded-lg p-3')} key={original}>
-              <p className="text-sm font-semibold" lang="en" dir="ltr">
+            <li className={cn(WELL, 'min-w-0 rounded-lg p-3')} key={original}>
+              <p className="break-words text-sm font-semibold" lang="en" dir="ltr">
                 {original} → {better}
               </p>
               <p className={cn(MUTED, 'mb-2 text-xs')}>{reason}</p>

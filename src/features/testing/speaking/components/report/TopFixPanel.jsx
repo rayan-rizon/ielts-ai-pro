@@ -1,6 +1,6 @@
 import { speakingReportT } from '../../utils/speakingReportStrings';
 import { SpeakingBandComparison } from './SpeakingBandComparison';
-import { AnswerPlayback } from './AnswerPlayback';
+import { AnswerPlayback, AnswerPlaybackSkeleton } from './AnswerPlayback';
 import React from 'react';
 import { Mic } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -70,26 +70,26 @@ export default function TopFixPanel({
         <p className={cn('mt-2 text-[12px] font-semibold', MUTED)}>{fix.evidence}</p>
       )}
 
-      {isGenerating && (
-        <p className={cn(MUTED, 'mt-3 text-xs')} role="status">
-          Preparing answer feedback…
-        </p>
-      )}
-      {answer && !isGenerating && (
+      {answer && (
         <div className="mt-4">
           <p className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">
             {answerReference(answer)}
             {answer.question && (
-              <span className="block text-[13px] text-slate-800 dark:text-slate-100">
+              <span className="block break-words text-[13px] text-slate-800 dark:text-slate-100">
                 {answer.question}
               </span>
             )}
           </p>
-          <div className={cn('mt-2 grid gap-2', (compare || stronger) && 'md:grid-cols-2')}>
-            <figure className={cn('rounded-lg p-3', NOW_BOX)}>
+          <div
+            className={cn(
+              'mt-2 grid gap-2',
+              (compare || stronger || isGenerating) && 'md:grid-cols-2'
+            )}
+          >
+            <figure className={cn('min-w-0 rounded-lg p-3', NOW_BOX)}>
               <figcaption
                 className={cn(
-                  'flex items-center justify-between gap-2 text-[12px] font-extrabold',
+                  'flex flex-wrap items-center justify-between gap-2 text-[12px] font-extrabold',
                   NOW_TITLE
                 )}
               >
@@ -99,17 +99,41 @@ export default function TopFixPanel({
               <blockquote
                 dir="ltr"
                 lang="en"
-                className="mt-1 text-[13px] leading-relaxed text-slate-800 dark:text-slate-100"
+                className="mt-1 break-words text-[13px] leading-relaxed text-slate-800 dark:text-slate-100"
               >
                 {answer.text}
               </blockquote>
-              {audio?.clips
-                .filter((clip) => answer.turnIds?.includes(clip.turnId))
-                .map((clip) => (
-                  <AnswerPlayback key={clip.turnId} clip={clip} audio={audio} />
-                ))}
+              {audio?.loading && answer.turnIds?.length > 0 ? (
+                <div className="mt-2">
+                  <AnswerPlaybackSkeleton />
+                </div>
+              ) : (
+                audio?.clips
+                  .filter((clip) => answer.turnIds?.includes(clip.turnId))
+                  .map((clip) => (
+                    <div key={clip.turnId} className="mt-2">
+                      <AnswerPlayback clip={clip} audio={audio} />
+                    </div>
+                  ))
+              )}
             </figure>
-            {compare && (
+            {isGenerating && !compare && !stronger && (
+              <figure
+                className={cn('min-w-0 rounded-lg p-3', GOAL_BOX)}
+                role="status"
+                aria-busy="true"
+              >
+                <figcaption className={cn('text-[12px] font-extrabold', GOAL_TITLE)}>
+                  Preparing answer feedback…
+                </figcaption>
+                <div className="mt-2.5 space-y-2" aria-hidden="true">
+                  <div className="h-3.5 w-full animate-pulse rounded bg-[#16966c]/15 dark:bg-[#7fe0bb]/15" />
+                  <div className="h-3.5 w-11/12 animate-pulse rounded bg-[#16966c]/15 dark:bg-[#7fe0bb]/15" />
+                  <div className="h-3.5 w-4/5 animate-pulse rounded bg-[#16966c]/15 dark:bg-[#7fe0bb]/15" />
+                </div>
+              </figure>
+            )}
+            {!isGenerating && compare && (
               <SpeakingBandComparison
                 key={answer.id}
                 sessionId={comparison.sessionId}
@@ -118,8 +142,8 @@ export default function TopFixPanel({
                 score={comparison.score}
               />
             )}
-            {!compare && stronger && (
-              <figure className={cn('rounded-lg p-3', GOAL_BOX)}>
+            {!isGenerating && !compare && stronger && (
+              <figure className={cn('min-w-0 rounded-lg p-3', GOAL_BOX)}>
                 <figcaption className={cn('text-[12px] font-extrabold', GOAL_TITLE)}>
                   {answer.feedback?.sampleBand
                     ? `Band ${answer.feedback.sampleBand}`
@@ -128,7 +152,7 @@ export default function TopFixPanel({
                 <blockquote
                   dir="ltr"
                   lang="en"
-                  className="mt-1 text-[13px] leading-relaxed text-slate-800 dark:text-slate-100"
+                  className="mt-1 break-words text-[13px] leading-relaxed text-slate-800 dark:text-slate-100"
                 >
                   {stronger}
                 </blockquote>

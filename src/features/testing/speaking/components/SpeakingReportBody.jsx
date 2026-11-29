@@ -75,10 +75,13 @@ export default function SpeakingReportBody({
             criteria={report.summary.criteria}
             strengths={report.summary.strengths}
             pronunciationBreakdown={report.pronunciationBreakdown}
+            showPronunciationDetails={false}
+            language={language}
           />
           <PronunciationCard
             band={report.criteria.find((item) => item.key === 'pronunciation')?.value}
             clarity={report.delivery?.clarity}
+            prosody={report.delivery?.prosody}
             breakdown={report.pronunciationBreakdown}
           />
           <AnswerLengthMap

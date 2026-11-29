@@ -46,7 +46,7 @@ function DayTicks({ drill, week, done, onToggle }) {
             disabled={future}
             onClick={() => onToggle(drill.id, day.key)}
             className={cn(
-              'grid h-7 flex-1 place-items-center rounded-md border text-[10.5px] font-bold transition-[background-color,border-color,color] duration-150',
+              'grid h-7 flex-1 place-items-center rounded-md border text-[10.5px] font-bold transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.95] disabled:active:scale-100',
               FOCUS_RING,
               'focus-visible:ring-offset-1',
               checked
@@ -81,7 +81,7 @@ export default function PracticePlanPanel({
   const totalDone = drills.reduce((sum, drill) => sum + (days[drill.id]?.length || 0), 0);
 
   return (
-    <Panel className="p-4" aria-labelledby="speaking-plan-title">
+    <Panel className="overflow-hidden p-4" aria-labelledby="speaking-plan-title">
       <h2 id="speaking-plan-title" className={SECTION_HEADING}>
         {t('practice')}
       </h2>
@@ -113,16 +113,16 @@ export default function PracticePlanPanel({
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="min-w-0 text-[13.5px] font-bold text-slate-900 dark:text-white">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <h3 className="min-w-0 break-words text-[13.5px] font-bold text-slate-900 dark:text-white">
                       {drill.title}
                       {index === 0 && (
-                        <span className="ml-2 rounded-full bg-[#5a63df]/10 px-2 py-0.5 align-middle text-[10.5px] font-bold text-[#5a63df] dark:bg-[#8f97ff]/15 dark:text-[#afb5ff]">
+                        <span className="ml-2 inline-block rounded-full bg-[#5a63df]/10 px-2 py-0.5 align-middle text-[10.5px] font-bold text-[#5a63df] dark:bg-[#8f97ff]/15 dark:text-[#afb5ff]">
                           Start here
                         </span>
                       )}
                     </h3>
-                    <div className="flex shrink-0 items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className={cn(NUM, 'text-[11px]', MUTED)}>{drill.minutes} min</span>
                       {target && (
                         <button

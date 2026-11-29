@@ -439,6 +439,7 @@ export async function assessPronunciationWithAzure(params: {
     Granularity: 'Phoneme',
     Dimension: 'Comprehensive',
     EnableMiscue: 'False',
+    EnableProsodyAssessment: true,
   };
   const configBytes = new TextEncoder().encode(JSON.stringify(config));
   const pronunciationHeader = btoa(String.fromCharCode(...configBytes));
@@ -471,6 +472,13 @@ export async function assessPronunciationWithAzure(params: {
   const assessment = resolveAzurePronunciationAssessment(best);
   const accuracyScore = Number(assessment?.AccuracyScore);
   const fluencyScore = Number(assessment?.FluencyScore);
+  const rawProsodyScore = assessment?.ProsodyScore;
+  const prosodyScore =
+    rawProsodyScore !== undefined &&
+    rawProsodyScore !== null &&
+    Number.isFinite(Number(rawProsodyScore))
+      ? Number(rawProsodyScore)
+      : null;
   const pronunciationScore = Number(assessment?.PronScore ?? assessment?.PronunciationScore);
   if (![accuracyScore, fluencyScore, pronunciationScore].every(Number.isFinite)) {
     const status = String(payload?.RecognitionStatus || payload?.recognitionStatus || 'unknown');
@@ -482,24 +490,29 @@ export async function assessPronunciationWithAzure(params: {
     );
   }
 
-  const conservativeScore = Math.min(
-    pronunciationScore,
-    accuracyScore * 0.65 + fluencyScore * 0.35
-  );
+  const weightedAcousticScore =
+    prosodyScore !== null
+      ? accuracyScore * 0.5 + fluencyScore * 0.25 + prosodyScore * 0.25
+      : accuracyScore * 0.65 + fluencyScore * 0.35;
+  const conservativeScore = Math.min(pronunciationScore, weightedAcousticScore);
   const words = Array.isArray(best?.Words) ? best.Words : [];
   const durationMinutes = Math.max(0, params.durationMs) / 60000;
 
   return {
     provider: 'azure-speech',
     locale: 'en-GB',
-    calibrationVersion: 'azure-hundred-v1-provisional',
+    calibrationVersion: 'azure-hundred-v2-prosody',
     pronunciationScore: mapAzureScoreToProvisionalIeltsBand(conservativeScore),
     providerScores: {
       accuracy: Math.round(accuracyScore * 10) / 10,
       fluency: Math.round(fluencyScore * 10) / 10,
       pronunciation: Math.round(pronunciationScore * 10) / 10,
+      ...(prosodyScore !== null ? { prosody: Math.round(prosodyScore * 10) / 10 } : {}),
     },
-    fluencyNotes: `Acoustic clarity ${Math.round(accuracyScore)}/100 and fluency ${Math.round(fluencyScore)}/100 in this sample.`,
+    fluencyNotes:
+      prosodyScore !== null
+        ? `Acoustic clarity ${Math.round(accuracyScore)}/100, fluency ${Math.round(fluencyScore)}/100, and intonation/rhythm ${Math.round(prosodyScore)}/100 in this sample.`
+        : `Acoustic clarity ${Math.round(accuracyScore)}/100 and fluency ${Math.round(fluencyScore)}/100 in this sample.`,
     wordLevelFeedback: buildAzureWordFeedback(words),
     problematicSounds: buildAzureSoundFeedback(words),
     overallClarity: `Provisional acoustic estimate from a ${Math.round(params.durationMs / 1000)}-second sample.`,

@@ -74,6 +74,7 @@ export type SpeakingPartStats = {
 
 export type PronunciationEvidence = {
   score: number | null;
+  prosodyScore?: number | null;
   sampleCount: number;
   partCount: number;
   summary: string;
@@ -365,6 +366,16 @@ function compactFeedbackText(value: unknown, maxSentences = 1, maxChars = 160): 
     .join(' ');
 
   if (selected.length <= maxChars) return selected;
+  // Prefer ending on a whole sentence over cutting one off mid-way.
+  const whole: string[] = [];
+  for (const sentence of sentences
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, maxSentences)) {
+    if ([...whole, sentence].join(' ').length > maxChars) break;
+    whole.push(sentence);
+  }
+  if (whole.length > 0) return whole.join(' ');
   const clipped = selected.slice(0, maxChars - 3);
   const lastSpace = clipped.lastIndexOf(' ');
   return `${clipped.slice(0, lastSpace > 80 ? lastSpace : clipped.length).trim()}...`;
@@ -807,6 +818,7 @@ function processAudioSample(
   part: string,
   state: {
     scores: number[];
+    prosodyScores: number[];
     coveredParts: Set<string>;
     partScores: number[];
     fluencyNotes: string[];
@@ -820,6 +832,10 @@ function processAudioSample(
     state.scores.push(score);
     state.partScores.push(score);
     state.coveredParts.add(part);
+  }
+  const rawProsody = sample?.providerScores?.prosody;
+  if (rawProsody !== undefined && rawProsody !== null && Number.isFinite(Number(rawProsody))) {
+    state.prosodyScores.push(Number(rawProsody));
   }
   if (typeof sample?.fluencyNotes === 'string' && sample.fluencyNotes.trim()) {
     state.fluencyNotes.push(sample.fluencyNotes.trim());
@@ -847,6 +863,7 @@ function processPronunciationPart(
   samples: any[],
   state: {
     scores: number[];
+    prosodyScores: number[];
     coveredParts: Set<string>;
     summaryLines: string[];
     problematicSounds: Set<string>;
@@ -855,6 +872,7 @@ function processPronunciationPart(
 ) {
   const partState = {
     scores: state.scores,
+    prosodyScores: state.prosodyScores,
     coveredParts: state.coveredParts,
     partScores: [] as number[],
     fluencyNotes: [] as string[],
@@ -883,6 +901,7 @@ export function aggregatePronunciationEvidence(
 ): PronunciationEvidence {
   const state = {
     scores: [] as number[],
+    prosodyScores: [] as number[],
     coveredParts: new Set<string>(),
     summaryLines: [] as string[],
     problematicSounds: new Set<string>(),
@@ -897,16 +916,23 @@ export function aggregatePronunciationEvidence(
     }
   }
 
-  const hasRepresentativeCoverage =
-    state.scores.length >= 2 && state.coveredParts.has('1') && state.coveredParts.has('3');
+  const hasRepresentativeCoverage = state.scores.length >= 2 && state.coveredParts.size >= 2;
   if (state.scores.length > 0 && !hasRepresentativeCoverage) {
     state.summaryLines.push(
-      'Pronunciation remains unscored until valid audio samples cover both Part 1 and Part 3.'
+      'Pronunciation remains unscored until valid audio samples cover at least two parts.'
     );
   }
 
+  const prosodyScore =
+    state.prosodyScores.length > 0
+      ? Math.round(
+          state.prosodyScores.reduce((sum, value) => sum + value, 0) / state.prosodyScores.length
+        )
+      : null;
+
   return {
     score: hasRepresentativeCoverage ? averageBandScores(state.scores) : null,
+    prosodyScore,
     sampleCount: state.scores.length,
     partCount: state.coveredParts.size,
     summary: state.summaryLines.join('\n'),
@@ -957,10 +983,13 @@ function calculateOverallBand(
 }
 
 function buildPronunciationNote(
+  rawPronunciationNote: unknown,
   pronunciationEvidence: PronunciationEvidence,
   hasPronunciationEvidence: boolean
 ): string {
   if (!hasPronunciationEvidence) return '';
+  const modelNote = compactFeedbackText(rawPronunciationNote, 1, 155);
+  if (modelNote) return modelNote;
   return `${pronunciationEvidence.sampleCount} short audio samples across ${pronunciationEvidence.partCount} parts were available. This is a provisional acoustic estimate, not an official IELTS mark.`;
 }
 
@@ -979,7 +1008,7 @@ function buildCriterionNotes(
 
 function buildFeedbackText(rawFeedback: unknown, hasPronunciationEvidence: boolean): string {
   const cleaned = removeUnsupportedAudioSentences(rawFeedback, hasPronunciationEvidence);
-  return compactFeedbackText(cleaned, 2, 220) || 'Speaking evaluation completed.';
+  return compactFeedbackText(cleaned, 3, 420) || 'Speaking evaluation completed.';
 }
 
 export function normalizeSpeakingEvaluation(
@@ -1006,7 +1035,11 @@ export function normalizeSpeakingEvaluation(
   );
 
   const criterionNotes = raw.criterionNotes || {};
-  const pronunciationNote = buildPronunciationNote(pronunciationEvidence, hasPronunciationEvidence);
+  const pronunciationNote = buildPronunciationNote(
+    criterionNotes.pronunciation,
+    pronunciationEvidence,
+    hasPronunciationEvidence
+  );
   const fluencyNote = buildFluencyNote(criterionNotes.fluency, partStats, hasPronunciationEvidence);
 
   return {

@@ -45,7 +45,7 @@ function PartGroup({ part, answers, basis, grown, onSelect, activeId }) {
 
   return (
     <div
-      className="flex min-w-[5rem] flex-col"
+      className="flex min-w-0 flex-col"
       style={{ flexGrow: Math.max(answers.length, 1.5), flexBasis: 0 }}
     >
       <div className="relative h-28 sm:h-32">
@@ -77,14 +77,14 @@ function PartGroup({ part, answers, basis, grown, onSelect, activeId }) {
                 >
                   <span
                     className={cn(
-                      'absolute inset-x-0 bottom-0 origin-bottom rounded-t-[3px] transition-[transform,opacity] duration-500 ease-smooth-out group-hover:opacity-80 motion-reduce:transition-none',
+                      'absolute inset-x-0 bottom-0 origin-bottom rounded-t-[3px] transition-[transform,opacity] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:opacity-80 motion-reduce:transition-none',
                       LENGTH_TONE[status],
                       activeId === answer.id && 'ring-2 ring-slate-900/70 dark:ring-white/80'
                     )}
                     style={{
                       height: `${height}%`,
                       transform: grown ? 'scaleY(1)' : 'scaleY(0)',
-                      transitionDelay: grown ? `${index * 40}ms` : '0ms',
+                      transitionDelay: grown ? `${Math.min(index * 25, 150)}ms` : '0ms',
                     }}
                   />
                 </button>
@@ -129,7 +129,7 @@ export default function AnswerLengthMap({ answers, basis, delivery, onSelect, ac
   }));
 
   return (
-    <Panel className="p-4" aria-labelledby="speaking-length-title">
+    <Panel className="overflow-hidden p-4" aria-labelledby="speaking-length-title">
       <PanelTitle
         label={<span id="speaking-length-title">How much you said</span>}
         accent
@@ -166,8 +166,8 @@ export default function AnswerLengthMap({ answers, basis, delivery, onSelect, ac
         />
       ) : (
         <>
-          <div className="flex gap-3 sm:gap-6" role="group" aria-label="Answer lengths by part">
-            <div className="relative h-28 w-8 shrink-0 sm:h-32" aria-hidden="true">
+          <div className="flex gap-2 sm:gap-3" role="group" aria-label="Answer lengths by part">
+            <div className="relative h-28 w-7 shrink-0 sm:h-32 sm:w-8" aria-hidden="true">
               <span
                 className="absolute right-0 translate-y-1/2 text-[10px] font-semibold text-slate-500 dark:text-slate-400"
                 style={{ bottom: `${TARGET_LINE}%` }}
@@ -207,6 +207,16 @@ export default function AnswerLengthMap({ answers, basis, delivery, onSelect, ac
               <span>Measured in words, because answer times weren’t saved for this test.</span>
             )}
           </div>
+          {delivery.linkingWords?.length > 0 && (
+            <div className="mt-3 border-t border-[#eceafa] pt-2.5 dark:border-white/[0.07]">
+              <p className={cn('text-[11px] font-semibold', MUTED)}>
+                Linking words used:{' '}
+                <span className="font-medium text-slate-700 dark:text-slate-200">
+                  {delivery.linkingWords.slice(0, 6).join(', ')}
+                </span>
+              </p>
+            </div>
+          )}
         </>
       )}
     </Panel>

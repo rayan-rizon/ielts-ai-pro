@@ -13,19 +13,19 @@ const SEVERITY_TONE = {
  * Pronunciation, in the open. The band and clarity always show; sounds and words appear when the
  * checked audio sample found any, and an honest note covers the case where no sample was checked.
  */
-export default function PronunciationCard({ band, clarity, breakdown }) {
-  if (!Number.isFinite(Number(band)) && clarity == null) return null;
+export default function PronunciationCard({ band, clarity, prosody, breakdown }) {
+  if (!Number.isFinite(Number(band)) && clarity == null && prosody == null) return null;
   const sounds = breakdown?.problematicSounds || [];
   const words = breakdown?.wordIssues || [];
-  const checked = clarity != null || sounds.length > 0 || words.length > 0;
+  const checked = clarity != null || prosody != null || sounds.length > 0 || words.length > 0;
   return (
-    <Panel className="p-4" aria-labelledby="speaking-pronunciation-title">
+    <Panel className="overflow-hidden p-4" aria-labelledby="speaking-pronunciation-title">
       <PanelTitle
         label={<span id="speaking-pronunciation-title">Pronunciation</span>}
         accent
-        tip="Checked on a short part of your recording in each part, so use it as a guide."
+        tip="Checked on a short part of your recording in each part, so use it as a guide. Regional accents do not lower your score when speech is clear."
       />
-      <div className="flex items-end gap-5">
+      <div className="flex flex-wrap items-end gap-5">
         {Number.isFinite(Number(band)) && (
           <div>
             <p
@@ -51,6 +51,20 @@ export default function PronunciationCard({ band, clarity, breakdown }) {
               <span className={cn('ml-0.5 text-sm font-semibold', MUTED)}>/100</span>
             </p>
             <p className={cn('mt-1 text-[11.5px]', MUTED)}>clarity</p>
+          </div>
+        )}
+        {prosody != null && (
+          <div>
+            <p
+              className={cn(
+                NUM,
+                'text-3xl font-extrabold leading-none text-slate-900 dark:text-white'
+              )}
+            >
+              {prosody}
+              <span className={cn('ml-0.5 text-sm font-semibold', MUTED)}>/100</span>
+            </p>
+            <p className={cn('mt-1 text-[11.5px]', MUTED)}>intonation &amp; rhythm</p>
           </div>
         )}
       </div>

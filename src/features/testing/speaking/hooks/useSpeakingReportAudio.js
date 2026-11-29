@@ -131,6 +131,7 @@ export function useSpeakingReportAudio(sessionId, enabled) {
 
   return {
     ...data,
+    loading: Boolean(enabled && sessionId && recordings?.sessionId !== sessionId),
     play,
     seek,
     playing: playing?.sessionId === sessionId ? playing : null,

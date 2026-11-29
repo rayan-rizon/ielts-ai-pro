@@ -513,6 +513,12 @@ serve(async (req: Request) => {
       pronunciationSummary = `\n\n<audio_evidence>${escapePromptXml(
         pronunciationEvidence.summary
       )}`;
+      if (
+        pronunciationEvidence.prosodyScore !== undefined &&
+        pronunciationEvidence.prosodyScore !== null
+      ) {
+        pronunciationSummary += `\nAverage intonation & rhythm (prosody): ${pronunciationEvidence.prosodyScore}/100`;
+      }
       if (pronunciationEvidence.problematicSounds.length > 0) {
         pronunciationSummary += `\nRecurring problematic sounds: ${escapePromptXml(
           pronunciationEvidence.problematicSounds.join(', ')

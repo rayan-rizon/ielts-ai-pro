@@ -1,5 +1,5 @@
 import { speakingReportT } from '../../utils/speakingReportStrings';
-import { AnswerPlayback } from './AnswerPlayback';
+import { AnswerPlayback, AnswerPlaybackSkeleton } from './AnswerPlayback';
 import React, { forwardRef } from 'react';
 import { AlertTriangle, ArrowRight, Mic } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -15,7 +15,7 @@ function MarkedAnswer({ text, errors, flaggedWords }) {
     <p
       dir="ltr"
       lang="en"
-      className="text-[13.5px] leading-[1.7] text-slate-800 dark:text-slate-100"
+      className="break-words text-[13.5px] leading-[1.7] text-slate-800 dark:text-slate-100"
     >
       {segments.map((segment, index) => {
         if (segment.kind === 'error') {
@@ -61,6 +61,7 @@ const AnswerCard = forwardRef(function AnswerCard(
     basis,
     issues,
     flaggedWords,
+    isGenerating = false,
     isActive,
     isRehearsing,
     saved,
@@ -120,14 +121,19 @@ const AnswerCard = forwardRef(function AnswerCard(
         </div>
       </header>
 
-      <div className={cn('mt-3 grid gap-2.5', showStronger && 'lg:grid-cols-2')}>
-        <section className={cn('flex flex-col rounded-lg p-3', NOW_BOX)} aria-label={t('youSaid')}>
+      <div className={cn('mt-3 grid gap-2.5', (showStronger || isGenerating) && 'lg:grid-cols-2')}>
+        <section
+          className={cn('flex min-w-0 flex-col rounded-lg p-3', NOW_BOX)}
+          aria-label={t('youSaid')}
+        >
           <p className={cn('mb-1.5 text-[12px] font-extrabold', NOW_TITLE)}>{t('youSaid')}</p>
-          {audio?.clips
-            .filter((clip) => answer.turnIds?.includes(clip.turnId))
-            .map((clip) => (
-              <AnswerPlayback key={clip.turnId} clip={clip} audio={audio} />
-            ))}
+          {audio?.loading && answer.turnIds?.length > 0 ? (
+            <AnswerPlaybackSkeleton />
+          ) : (
+            audio?.clips
+              .filter((clip) => answer.turnIds?.includes(clip.turnId))
+              .map((clip) => <AnswerPlayback key={clip.turnId} clip={clip} audio={audio} />)
+          )}
           <MarkedAnswer text={answer.text} errors={errors} flaggedWords={flaggedWords} />
           {errors.length > 0 && (
             <ul
@@ -163,9 +169,25 @@ const AnswerCard = forwardRef(function AnswerCard(
           )}
         </section>
 
+        {!showStronger && isGenerating && (
+          <section
+            className={cn('flex min-w-0 flex-col rounded-lg p-3', GOAL_BOX)}
+            aria-hidden="true"
+          >
+            <p className={cn('mb-2 text-[12px] font-extrabold', GOAL_TITLE)}>
+              {t('strongerAnswer')}
+            </p>
+            <div className="space-y-2">
+              <div className="h-3.5 w-full animate-pulse rounded bg-[#16966c]/15 dark:bg-[#7fe0bb]/15" />
+              <div className="h-3.5 w-11/12 animate-pulse rounded bg-[#16966c]/15 dark:bg-[#7fe0bb]/15" />
+              <div className="h-3.5 w-3/4 animate-pulse rounded bg-[#16966c]/15 dark:bg-[#7fe0bb]/15" />
+            </div>
+          </section>
+        )}
+
         {showStronger && (
           <section
-            className={cn('flex flex-col rounded-lg p-3', GOAL_BOX)}
+            className={cn('flex min-w-0 flex-col rounded-lg p-3', GOAL_BOX)}
             aria-label={
               feedback.sampleBand
                 ? t('bandVersion', { band: feedback.sampleBand })

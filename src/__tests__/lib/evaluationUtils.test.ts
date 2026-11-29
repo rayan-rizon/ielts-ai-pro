@@ -69,11 +69,16 @@ describe('evaluationUtils', () => {
     expect(() => parseStructuredJson('{"overallBand":"unterminated}')).toThrow();
   });
 
-  it('does not ask the speaking model to invent pronunciation from text', () => {
+  it('does not ask the speaking model to invent pronunciation from text and aligns audio tag with rubric', () => {
     const prompt = generateEvaluationPrompt('=== PART 1 ===\nCandidate: I live in Dhaka.', 'full');
 
+    expect(prompt).toContain('<audio_evidence>');
     expect(prompt).toContain('set pronunciation to null');
     expect(prompt).toContain('must not claim evidence about speech rate');
+    expect(prompt).toContain('4 equal criteria, 25% each');
+    expect(prompt).toContain('collocations');
+    expect(prompt).toContain('tense control');
+    expect(prompt).toContain('intonation & rhythm');
     expect(prompt).not.toContain('Native-like');
   });
 
@@ -375,6 +380,40 @@ describe('evaluationUtils', () => {
     expect(result.overallBand).toBe(6.5);
     expect(result.assessmentStatus).toBe('complete');
     expect(result.evaluationVersion).toBe('2026-07-29-v5');
+  });
+
+  it('scores pronunciation when any two parts have audio and preserves model pronunciation note', () => {
+    const transcript = buildSpeakingTranscript({
+      1: [{ speaker: 'user', text: 'I live in Dhaka and enjoy its busy atmosphere.' }],
+      2: [{ speaker: 'user', text: 'I would like to describe a memorable family journey.' }],
+      3: [{ speaker: 'user', text: 'Public transport can reduce congestion in large cities.' }],
+    });
+    const pronunciation = aggregatePronunciationEvidence({
+      1: [{ provider: 'azure-speech', pronunciationScore: 6.5, providerScores: { prosody: 78 } }],
+      2: [{ provider: 'azure-speech', pronunciationScore: 7.0, providerScores: { prosody: 84 } }],
+    });
+    expect(pronunciation.score).toBe(7);
+    expect(pronunciation.prosodyScore).toBe(81);
+
+    const result = normalizeSpeakingEvaluation(
+      {
+        fluency: 6.5,
+        lexical: 6.5,
+        grammar: 6.5,
+        pronunciation: 7,
+        criterionNotes: {
+          pronunciation: 'Clear consonant sounds overall, with slightly flat intonation in Part 2.',
+        },
+        partScores: {},
+      },
+      transcript.partStats,
+      pronunciation
+    );
+
+    expect(result.pronunciation).toBe(7);
+    expect(result.criterionNotes.pronunciation).toBe(
+      'Clear consonant sounds overall, with slightly flat intonation in Part 2.'
+    );
   });
 
   it('filters procedural messages and includes task context in speaking evidence', () => {

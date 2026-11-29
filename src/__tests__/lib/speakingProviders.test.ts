@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  assessPronunciationWithAzure,
   buildBrowserTranscriptHint,
   buildAzurePronunciationUrl,
   buildDeterministicExaminerResponse,
@@ -251,5 +252,78 @@ describe('speaking provider helpers', () => {
     const retryBody = JSON.parse(fetchMock.mock.calls[1][1].body);
     expect(firstBody.vad_filter).toBe(true);
     expect(retryBody).toMatchObject({ vad_filter: false, no_speech_threshold: 0.8 });
+  });
+
+  it('requests Azure prosody assessment and records intonation/rhythm score when returned', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          RecognitionStatus: 'Success',
+          NBest: [
+            {
+              AccuracyScore: 86,
+              FluencyScore: 82,
+              ProsodyScore: 74,
+              PronScore: 84,
+              Words: [],
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await assessPronunciationWithAzure({
+      endpoint: 'https://southeastasia.stt.speech.microsoft.com',
+      apiKey: 'test-key',
+      wavBase64: btoa('RIFFtest'),
+      transcript: 'I live in Dhaka with my family.',
+      durationMs: 12000,
+    });
+
+    const header = fetchMock.mock.calls[0][1].headers['Pronunciation-Assessment'];
+    const decodedConfig = JSON.parse(atob(header));
+    expect(decodedConfig.EnableProsodyAssessment).toBe(true);
+    expect(result.providerScores).toMatchObject({
+      accuracy: 86,
+      fluency: 82,
+      prosody: 74,
+      pronunciation: 84,
+    });
+    expect(result.fluencyNotes).toContain('intonation/rhythm 74/100');
+    // Weighted score: 86*0.5 + 82*0.25 + 74*0.25 = 82 -> 1 + 82*0.08 = 7.56 -> 7.5
+    expect(result.pronunciationScore).toBe(7.5);
+  });
+
+  it('falls back cleanly when Azure omits ProsodyScore', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          RecognitionStatus: 'Success',
+          NBest: [
+            {
+              AccuracyScore: 80,
+              FluencyScore: 80,
+              PronScore: 80,
+              Words: [],
+            },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await assessPronunciationWithAzure({
+      endpoint: 'https://southeastasia.stt.speech.microsoft.com',
+      apiKey: 'test-key',
+      wavBase64: btoa('RIFFtest'),
+      transcript: 'I live in Dhaka.',
+      durationMs: 8000,
+    });
+
+    expect(result.providerScores.prosody).toBeUndefined();
+    expect(result.pronunciationScore).toBe(7.5);
   });
 });

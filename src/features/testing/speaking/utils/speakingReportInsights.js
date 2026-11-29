@@ -271,15 +271,48 @@ function collectAzureSamples(allPartsPronunciation) {
     .filter((sample) => sample?.provider === 'azure-speech');
 }
 
+const LINKING_MARKERS = [
+  'on the other hand',
+  'for instance',
+  'for example',
+  'as a result',
+  'in addition',
+  'in contrast',
+  'in particular',
+  'in general',
+  'even though',
+  'however',
+  'although',
+  'whereas',
+  'therefore',
+  'furthermore',
+  'moreover',
+  'consequently',
+  'meanwhile',
+  'besides',
+  'instead',
+  'otherwise',
+];
+
+export function extractLinkingWords(answers) {
+  const combined = ` ${(answers || []).map((answer) => normalize(answer.text)).join(' ')} `;
+  return LINKING_MARKERS.filter((marker) => combined.includes(` ${marker} `));
+}
+
 export function buildDelivery(answers, allPartsPronunciation) {
   const timed = answers.filter((answer) => answer.durationMs != null);
   const allTimed = answers.length > 0 && timed.length === answers.length;
   const timedMs = timed.reduce((sum, answer) => sum + answer.durationMs, 0);
   const timedWords = timed.reduce((sum, answer) => sum + answer.words, 0);
   const rawPace = timedMs >= 30_000 ? timedWords / (timedMs / 60_000) : null;
-  const accuracy = collectAzureSamples(allPartsPronunciation)
+  const azureSamples = collectAzureSamples(allPartsPronunciation);
+  const accuracy = azureSamples
     .map((sample) => Number(sample?.providerScores?.accuracy))
     .filter(Number.isFinite);
+  const prosodyScores = azureSamples
+    .map((sample) => sample?.providerScores?.prosody)
+    .filter((value) => value !== undefined && value !== null && Number.isFinite(Number(value)))
+    .map(Number);
 
   return {
     answerCount: answers.length,
@@ -290,6 +323,11 @@ export function buildDelivery(answers, allPartsPronunciation) {
       accuracy.length > 0
         ? Math.round(accuracy.reduce((sum, value) => sum + value, 0) / accuracy.length)
         : null,
+    prosody:
+      prosodyScores.length > 0
+        ? Math.round(prosodyScores.reduce((sum, value) => sum + value, 0) / prosodyScores.length)
+        : null,
+    linkingWords: extractLinkingWords(answers),
   };
 }
 

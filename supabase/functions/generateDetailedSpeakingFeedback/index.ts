@@ -395,7 +395,7 @@ You are a senior IELTS examiner and speaking coach. Analyse the following speaki
 4. Stronger spoken responses:
    - ${sampleBand ? `Write a natural Band ${sampleBand} sample for each answer. Preserve the learner's opinion and every fact. Never invent a personal history or replace their position.` : 'Return an empty suggestedAnswer for every answer.'}
    - Use natural speech with contractions and simple transitions.
-   - Give up to two betterWords per answer. Each has original, better and reason. The original must occur verbatim in that answer; improve word choice without changing meaning.
+   - Give up to two betterWords per answer. Each has original, better and reason. The original must occur verbatim in that answer; improve repetitive words, unnatural word pairings (collocations), or copied question wording without changing meaning.
 
 5. Improvement advice calibration:
    - Match advice to the candidate's ACTUAL observed performance level.

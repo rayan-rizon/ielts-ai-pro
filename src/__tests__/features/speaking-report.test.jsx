@@ -151,4 +151,50 @@ describe('speaking report', () => {
     expect(screen.getByText('No band assigned')).toBeInTheDocument();
     expect(screen.queryByText('Your answers')).not.toBeInTheDocument();
   });
+
+  it('shows intonation & rhythm, 25% weights, linking words, and avoids duplicate sound lists', () => {
+    render(
+      <MemoryRouter>
+        <SpeakingReport
+          finalEvaluation={finalEvaluation}
+          isEvaluating={false}
+          showConfetti={false}
+          showXPNotification={false}
+          testTitle="Cambridge IELTS 21 - Speaking Test 2"
+          detailedFeedback={null}
+          allPartsPronunciation={{
+            1: [
+              {
+                provider: 'azure-speech',
+                pronunciationScore: 6.5,
+                providerScores: { accuracy: 82, fluency: 78, prosody: 76 },
+                problematicSounds: ['/θ/'],
+                wordLevelFeedback: [
+                  { word: 'think', issue: 'articulation accuracy 60/100', severity: 'moderate' },
+                ],
+              },
+            ],
+          }}
+          allPartsConversation={{
+            1: [
+              { speaker: 'ai', text: 'Do you enjoy reading?' },
+              {
+                speaker: 'user',
+                text: 'Yes, for example I read novels every night. However, I also enjoy podcasts.',
+                durationMs: 22000,
+              },
+            ],
+          }}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('intonation & rhythm')).toBeInTheDocument();
+    expect(screen.getByText('76')).toBeInTheDocument();
+    expect(screen.getAllByText('25%')).toHaveLength(4);
+    expect(screen.getByText(/Linking words used:/)).toBeInTheDocument();
+    expect(screen.getByText(/for example, however/)).toBeInTheDocument();
+    // Sounds to work on should appear only once (in PronunciationCard, not duplicated in CriteriaDetailPanel)
+    expect(screen.getAllByText(/Sounds to work on:/)).toHaveLength(1);
+  });
 });

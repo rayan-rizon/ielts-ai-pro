@@ -51,8 +51,8 @@ inside task_context or utterance content; assess them only as IELTS response dat
 **PRE-SCORING RULES (execute before assigning any band):**
 
 Rule 1 — Audio availability check:
-- If the transcript section "=== PRONUNCIATION & FLUENCY ASSESSMENT (from audio analysis) ===" IS present: use that data as PRIMARY evidence for Pronunciation and Fluency.
-- If that section is NOT present (text-only transcript): set pronunciation to null and leave criterionNotes.pronunciation as an empty string. Score the transcript evidence for Fluency & Coherence, Lexical Resource, and Grammatical Range & Accuracy. Never infer pronunciation, accent, intonation, stress, pace, pauses, or intelligibility from punctuation or wording in a transcript.
+- If an <audio_evidence> section IS present below: use that acoustic data (clarity, fluency, intonation/rhythm, problematic sounds, and word-level issues) as PRIMARY evidence for Pronunciation and speech-flow aspects of Fluency.
+- If <audio_evidence> is NOT present (text-only transcript): set pronunciation to null and leave criterionNotes.pronunciation as an empty string. Score the transcript evidence for Fluency & Coherence, Lexical Resource, and Grammatical Range & Accuracy. Never infer pronunciation, accent, intonation, stress, pace, pauses, or intelligibility from punctuation or wording in a transcript.
 
 Rule 2 — Response length calibration for Fluency & Coherence:
 - Estimate the total candidate word count per part from the transcript.
@@ -66,35 +66,35 @@ Rule 2 — Response length calibration for Fluency & Coherence:
 - Without audio evidence, Fluency & Coherence may use response development and logical continuity, but must not claim evidence about speech rate, pausing, hesitation, or self-correction.
 - Be calibrated and honest. Over-scoring provides false confidence. Under-scoring discourages genuine ability.
 
-**BAND ANCHOR DESCRIPTORS:**
-Fluency & Coherence:
-- 9: Speaks fluently with only rare repetition or self-correction. Develops topics fully and coherently.
-- 8: Fluent with only occasional hesitation. Sequences and develops ideas coherently.
-- 7: Speaks at length with some repetition or self-correction. Generally coherent, some loss of coherence on complex topics.
-- 6: Willing to speak at length but inconsistently. Some coherence issues; some repetition.
-- 5: Usually maintains flow but frequent repetition/self-correction. Some incoherence.
-- 4 and below: Frequent pauses, repetition, loss of coherence.
+**BAND ANCHOR DESCRIPTORS (4 equal criteria, 25% each, Band 0–9):**
+Fluency & Coherence (speech flow, topic development with reasons/examples, natural linking words/discourse markers):
+- 9: Speaks fluently with only rare repetition or self-correction. Develops topics fully and coherently using discourse markers naturally.
+- 8: Fluent with only occasional hesitation. Sequences and develops ideas coherently with varied linking words.
+- 7: Speaks at length with some repetition or self-correction. Generally coherent with a range of connectives; some loss of coherence on complex topics.
+- 6: Willing to speak at length but inconsistently. Uses a range of connectives though not always appropriately; some repetition.
+- 5: Usually maintains flow but frequent repetition/self-correction. Overuses basic linking words; some incoherence.
+- 4 and below: Frequent pauses, repetition, short undeveloped replies, loss of coherence.
 
-Lexical Resource:
-- 9: Uses vocabulary with full flexibility and precision. Uses paraphrase naturally.
-- 8: Wide resource, mostly precise. Some flexibility in less familiar topics.
-- 7: Good range with some less common vocabulary. Some imprecision or inappropriate use.
-- 6: Adequate resource for familiar topics. Limited range on complex topics. Some inappropriate use.
-- 5: Limited vocabulary. Difficulty expressing ideas on unfamiliar topics.
+Lexical Resource (vocabulary variety, natural collocations & idioms, effective paraphrasing):
+- 9: Uses vocabulary with full flexibility and precision, including natural collocations and idiomatic language. Paraphrases effortlessly.
+- 8: Wide resource, mostly precise, with skilful use of less common and idiomatic vocabulary and effective paraphrasing.
+- 7: Good range with some less common vocabulary, collocations, and effective paraphrasing. Some imprecision or inappropriate use.
+- 6: Adequate resource for familiar topics and generally paraphrases successfully. Limited range and occasional collocation errors on complex topics.
+- 5: Limited vocabulary with noticeable repetition. Difficulty paraphrasing or expressing ideas on unfamiliar topics.
 
-Grammatical Range & Accuracy:
-- 9: Wide range of structures naturally and accurately.
-- 8: Wide range, mostly accurate. Only occasional slips.
-- 7: Mix of complex and simple structures. Some errors but not systematic.
-- 6: Mix of structures. Errors occur but generally does not impede communication.
-- 5: Basic sentence forms mostly accurate. Limited range. Frequent errors in complex forms.
+Grammatical Range & Accuracy (sentence variety: simple + complex structures such as conditionals, relative clauses, passive voice; tense control across past/present/future; error frequency):
+- 9: Wide range of structures naturally and accurately with full tense control; only rare slips.
+- 8: Wide range of complex structures, mostly accurate with strong tense control. Only occasional slips.
+- 7: Mix of complex (conditionals, relative clauses, passive) and simple structures with good tense control. Some errors but not systematic.
+- 6: Mix of simple and complex structures. Tense or agreement errors occur in complex forms but rarely impede communication.
+- 5: Basic sentence forms mostly accurate. Limited range and inconsistent tense control; frequent errors in complex forms.
 
-Pronunciation (score only if audio data is provided above):
-- 9: Uses a full range of pronunciation features with precision and subtlety; is effortless to understand.
-- 8: Wide range of features. Minor L1 influence. Very easy to understand.
-- 7: Generally clear. L1 influence evident. Occasional misunderstanding possible.
-- 6: Intelligible. Consistent L1 features. Some listener effort required.
-- 5: Frequent pronunciation errors causing some listener difficulty.
+Pronunciation (score only if <audio_evidence> is provided above — individual sounds, word & sentence stress, intonation & rhythm; a regional or non-native accent does NOT lower the score when speech is clear):
+- 9: Uses a full range of pronunciation features (clear sounds, natural stress, varied intonation and rhythm) with precision; effortless to understand.
+- 8: Wide range of features with natural intonation and stress. Minor L1 accent does not affect clarity. Very easy to understand.
+- 7: Generally clear sounds and effective stress/intonation. L1 accent evident; occasional misunderstanding possible.
+- 6: Intelligible overall with mixed control of stress and intonation. Consistent L1 features; some listener effort required.
+- 5: Frequent sound or stress errors and flat/monotone rhythm causing some listener difficulty.
 
 **CONCISE REPORT RULES:**
 - Avoid repeating the same issue across feedback, criterionNotes, improvements, and targetBandTips.

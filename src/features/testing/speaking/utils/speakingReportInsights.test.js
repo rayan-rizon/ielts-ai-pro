@@ -87,12 +87,14 @@ describe('speaking report insights', () => {
     expect(delivery.clarity).toBeNull();
 
     const measured = buildDelivery(extractAnswers(conversation), {
-      1: [{ provider: 'azure-speech', providerScores: { accuracy: 70 } }],
-      2: [{ provider: 'azure-speech', providerScores: { accuracy: 80 } }],
+      1: [{ provider: 'azure-speech', providerScores: { accuracy: 70, prosody: 72 } }],
+      2: [{ provider: 'azure-speech', providerScores: { accuracy: 80, prosody: 82 } }],
     });
     expect(measured.speakingMs).toBe(78000);
     expect(measured.clarity).toBe(75);
+    expect(measured.prosody).toBe(77);
     expect(measured.wordsPerMinute).toBeGreaterThan(40);
+    expect(measured.linkingWords).toContain('for example');
   });
 
   it('attaches deep-dive feedback to the answer it quotes, not by position', () => {
