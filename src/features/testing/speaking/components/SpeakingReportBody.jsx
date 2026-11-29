@@ -5,6 +5,7 @@ import AnswerLengthMap from './report/AnswerLengthMap';
 import AnswersSection from './report/AnswersSection';
 import PracticePlanPanel from './report/PracticePlanPanel';
 import CriteriaDetailPanel from './report/CriteriaDetailPanel';
+import PronunciationCard from './report/PronunciationCard';
 import BetterSpeakingWords, { betterSpeakingWords } from './report/BetterSpeakingWords';
 
 export default function SpeakingReportBody({
@@ -74,6 +75,11 @@ export default function SpeakingReportBody({
             criteria={report.summary.criteria}
             strengths={report.summary.strengths}
             pronunciationBreakdown={report.pronunciationBreakdown}
+          />
+          <PronunciationCard
+            band={report.criteria.find((item) => item.key === 'pronunciation')?.value}
+            clarity={report.delivery?.clarity}
+            breakdown={report.pronunciationBreakdown}
           />
           <AnswerLengthMap
             answers={report.answers}

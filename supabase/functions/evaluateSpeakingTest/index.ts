@@ -658,6 +658,8 @@ serve(async (req: Request) => {
             speakingSessionId,
           },
           allPartsConversation: authoritativeConversation.parts,
+          // The report shows sound and word detail from these samples.
+          allPartsAcousticMetrics: persistedPronunciation,
           criteriaScores,
           evaluationVersion: CURRENT_EVALUATION_VERSION,
           evaluatedAt,
