@@ -8,6 +8,13 @@ const migration = read('supabase/migrations/20260928180000_speaking_sessions_hea
 const turnFunction = read('supabase/functions/processSpeakingSessionV2/index.ts');
 const voiceFunction = read('supabase/functions/synthesizePracticeSpeech/index.ts');
 
+describe('Speaking release flags', () => {
+  it('keeps local credentials out of the CLI configuration used by hosted secret updates', () => {
+    const config = read('supabase/config.toml');
+    expect(config).not.toMatch(/^\s*\[[^\]\n]*\bedge_runtime\.secrets\b[^\]\n]*\]/m);
+  });
+});
+
 describe('Speaking sessions health telemetry', () => {
   it('adds an admin-only speaking_sessions service on top of the previous wrapper', () => {
     expect(migration).toContain('RENAME TO get_platform_health_core_v15');

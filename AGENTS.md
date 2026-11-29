@@ -41,6 +41,14 @@ place changes it everywhere.
 When a route's model, fallback order or output budget changes, update the registry
 in the same commit.
 
+## Supabase Edge secrets
+
+Keep provider credentials out of `[edge_runtime.secrets]` in this repository.
+The Supabase CLI merges that section into hosted `secrets set` calls, including
+single-flag updates. Load local credentials with the ignored
+`supabase/functions/.env` file. For hosted updates, pass only the intended values
+from a clean work directory and specify the target project ref.
+
 ## Meta measurement and the Content-Security-Policy
 
 `docs/meta-conversions-api.md` is the reference for how the Pixel and the

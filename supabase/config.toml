@@ -357,9 +357,6 @@ inspector_port = 8083
 # The Deno major version to use.
 deno_version = 1
 
-[edge_runtime.secrets]
-GEMINI_API_KEY = "env(GEMINI_API_KEY)"
-
 [analytics]
 enabled = true
 port = 54327

@@ -12,6 +12,7 @@
 declare const Deno: any;
 
 const env = Deno.env;
+env.set('IELTS_LOCAL_EDGE_RUNTIME', 'true');
 const setDefault = (name: string, value: string | undefined) => {
   if (!env.get(name) && value) env.set(name, value);
 };
@@ -34,6 +35,12 @@ const missing = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'].filter((name) => !
 if (missing.length) {
   console.error(`Missing ${missing.join(', ')}. Add them to .env or supabase/functions/.env.`);
   Deno.exit(1);
+}
+
+if (names.includes('generateDetailedSpeakingFeedback') && !env.get('OPENROUTER_API_KEY')) {
+  console.warn(
+    'Local Speaking answer feedback will use Gemini fallback. Set OPENROUTER_API_KEY in supabase/functions/.env to test Luna.'
+  );
 }
 
 type Handler = (request: Request) => Response | Promise<Response>;

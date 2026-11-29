@@ -16,6 +16,11 @@ Support can expire all retained recordings for a verified user with the service-
 
 ## Language and answer feedback
 
+Apply hosted flag changes from a clean working directory with an explicit
+`--project-ref`. The Supabase CLI also uploads any secrets resolved from
+`[edge_runtime.secrets]`, so keep provider credentials in the ignored local
+Edge environment file and manage the hosted credentials separately.
+
 Apply `20261128223126_speaking_report_translation_credits.sql` before turning on the new marking and translation code. Deploy `evaluateSpeakingTest`, `generateDetailedSpeakingFeedback` and `speaking-report-assist`. Set `SPEAKING_REPORT_LANGUAGE=on` on the Edge Functions and `VITE_SPEAKING_REPORT_TRANSLATION=on` in the staging web build. Set `SPEAKING_AUTO_FEEDBACK=on` to generate answer feedback once for new reports.
 
 With synthetic learners, verify that the first language prompt appears before marking and that a newly marked report uses its saved language. Check a historical report, a language already translated, a new translation at 0.15 credits, concurrent requests, a failed translation and a PDF export. Verify that new answer feedback can arrive without a second charge. Measure one approved representative provider translation before rollout.

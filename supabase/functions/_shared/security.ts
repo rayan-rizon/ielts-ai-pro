@@ -266,6 +266,13 @@ export interface QuotaReservationResult extends QuotaCheckResult {
   alreadyReserved?: boolean;
 }
 
+function usageReservationMetadata(metadata: Record<string, unknown>) {
+  if (typeof Deno !== 'undefined' && Deno.env.get('IELTS_LOCAL_EDGE_RUNTIME') === 'true') {
+    return { ...metadata, usageRuntime: 'local-edge' };
+  }
+  return metadata;
+}
+
 /**
  * Atomically checks quota and records usage before provider work begins.
  * Subscription tier is resolved in the database from the authenticated user.
@@ -285,7 +292,7 @@ export async function reserveDatabaseQuota(
       p_endpoint: endpoint,
       p_feature_type: featureType,
       p_idempotency_key: idempotencyKey,
-      p_metadata: metadata,
+      p_metadata: usageReservationMetadata(metadata),
     });
 
     if (error) {
