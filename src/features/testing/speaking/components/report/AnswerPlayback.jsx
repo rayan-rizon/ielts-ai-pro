@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pause, Play } from 'lucide-react';
-import { MUTED, NUM, WELL } from '@/features/dashboard/components/primitives.jsx';
+import { MUTED, NUM } from '@/features/dashboard/components/primitives.jsx';
 import { cn } from '@/lib/cn';
 
 const time = (seconds) => {
@@ -8,36 +8,58 @@ const time = (seconds) => {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 };
 
+function Waveform({ peaks, progress }) {
+  const filled = Math.round(progress * peaks.length);
+  return (
+    <span
+      className="pointer-events-none absolute inset-0 flex items-center gap-[2px]"
+      aria-hidden="true"
+    >
+      {peaks.map((peak, index) => (
+        <span
+          key={index}
+          className={cn(
+            'min-w-[2px] flex-1 rounded-full transition-colors duration-150',
+            index < filled ? 'bg-[#5a63df] dark:bg-[#8f97ff]' : 'bg-[#5a63df]/25 dark:bg-white/20'
+          )}
+          style={{ height: `${Math.max(14, peak)}%` }}
+        />
+      ))}
+    </span>
+  );
+}
+
 export function AnswerPlayback({ clip, audio }) {
   const current = audio.playing?.turnId === clip.turnId;
   const seconds = current ? audio.playing.seconds : 0;
-  const duration = clip.durationMs / 1000;
+  const duration = Math.max(0.1, clip.durationMs / 1000);
   const playing = current && !audio.playing.paused;
   const Icon = playing ? Pause : Play;
+  const progress = Math.min(1, seconds / duration);
+  const hasPeaks = clip.peaks?.length === 48;
   return (
-    <div className="mb-2">
-      <div className={cn(WELL, 'flex items-center gap-2 rounded-lg p-2')}>
+    <div className="mb-3">
+      <div className="flex items-center gap-3 rounded-full border border-[#e4e2f0] bg-white py-1.5 pl-1.5 pr-4 dark:border-white/10 dark:bg-white/[0.04]">
         <button
           type="button"
           aria-label={playing ? 'Pause recording' : 'Play my answer'}
           onClick={() => void audio.play(clip.turnId)}
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-[#5a63df] text-white"
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-[#5a63df] text-white transition-[background-color,scale] duration-150 hover:bg-[#4b53c9] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] focus-visible:ring-offset-2"
         >
-          <Icon size={15} aria-hidden="true" />
+          <Icon size={15} className={playing ? '' : 'translate-x-px'} aria-hidden="true" />
         </button>
-        <div className="relative min-w-0 flex-1">
-          {clip.peaks?.length === 48 && (
+        <div className="relative h-8 min-w-0 flex-1">
+          {hasPeaks ? (
+            <Waveform peaks={clip.peaks} progress={progress} />
+          ) : (
             <span
-              className="pointer-events-none absolute inset-x-0 top-1/2 flex h-5 -translate-y-1/2 items-center justify-between gap-px"
+              className="pointer-events-none absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-[#5a63df]/20"
               aria-hidden="true"
             >
-              {clip.peaks.map((peak, index) => (
-                <span
-                  key={index}
-                  className="w-full rounded-sm bg-[#5a63df]/35"
-                  style={{ height: `${Math.max(10, peak)}%` }}
-                />
-              ))}
+              <span
+                className="block h-full rounded-full bg-[#5a63df]"
+                style={{ width: `${progress * 100}%` }}
+              />
             </span>
           )}
           <input
@@ -49,11 +71,11 @@ export function AnswerPlayback({ clip, audio }) {
             disabled={!current}
             value={Math.min(duration, seconds)}
             onChange={(event) => audio.seek(clip.turnId, Number(event.target.value))}
-            className="relative w-full accent-[#5a63df]"
+            className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
           />
         </div>
-        <span className={cn(NUM, MUTED, 'text-xs')}>
-          {time(seconds)} / {time(duration)}
+        <span className={cn(NUM, MUTED, 'shrink-0 text-[11.5px] tabular-nums')}>
+          {time(seconds)} <span aria-hidden="true">/</span> {time(duration)}
         </span>
       </div>
       {audio.problem?.turnId === clip.turnId && (

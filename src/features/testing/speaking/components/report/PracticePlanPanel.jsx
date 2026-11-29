@@ -78,17 +78,17 @@ export default function PracticePlanPanel({
         {t('practice')}
       </h2>
       <p className={cn('mt-0.5 text-[12.5px] leading-relaxed', MUTED)}>
-        Three exercises based on your answers.
+        Short exercises picked from your answers.
       </p>
 
-      <ol className="mt-3 space-y-3">
+      <ol className="mt-3 space-y-2">
         {drills.map((drill, index) => {
           const link = drillLink(drill, sourceId);
           const done = days[drill.id] || [];
           return (
             <li
               key={drill.id}
-              className="rounded-lg border border-[#ebeaf7] p-3 dark:border-white/10"
+              className="rounded-lg border border-[#ebeaf7] px-3 py-2.5 dark:border-white/10"
             >
               <div className="flex items-start gap-2.5">
                 <span
@@ -104,18 +104,23 @@ export default function PracticePlanPanel({
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-[13.5px] font-bold text-slate-900 dark:text-white">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="min-w-0 text-[13.5px] font-bold text-slate-900 dark:text-white">
                       {drill.title}
                       {index === 0 && (
-                        <span className="ml-2 rounded-full bg-[#5a63df]/10 px-2 py-0.5 text-[10.5px] font-bold text-[#5a63df] dark:bg-[#8f97ff]/15 dark:text-[#afb5ff]">
+                        <span className="ml-2 rounded-full bg-[#5a63df]/10 px-2 py-0.5 align-middle text-[10.5px] font-bold text-[#5a63df] dark:bg-[#8f97ff]/15 dark:text-[#afb5ff]">
                           Start here
                         </span>
                       )}
                     </h3>
-                    <span className={cn(NUM, 'shrink-0 text-[11px]', MUTED)}>
-                      {drill.minutes} min
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2.5">
+                      <span className={cn(NUM, 'text-[11px]', MUTED)}>{drill.minutes} min</span>
+                      {link && (
+                        <Link to={link.to} className={cn(QUIET_BUTTON, 'min-h-8 px-3 text-[12px]')}>
+                          {link.label}
+                        </Link>
+                      )}
+                    </div>
                   </div>
                   {drill.reason && (
                     <p className={cn('mt-0.5 text-[12px] leading-snug', MUTED)}>{drill.reason}</p>
@@ -123,7 +128,7 @@ export default function PracticePlanPanel({
                 </div>
               </div>
 
-              <div className="mt-2.5 flex flex-wrap items-start gap-x-4 gap-y-2">
+              <div className="mt-1.5 flex flex-wrap items-start gap-x-4 gap-y-1.5 pl-[30px]">
                 <details className="group open:basis-full">
                   <summary
                     className={cn(
@@ -168,12 +173,6 @@ export default function PracticePlanPanel({
                   </summary>
                   <DayTicks drill={drill} week={week} done={done} onToggle={onToggleDay} />
                 </details>
-
-                {link && (
-                  <Link to={link.to} className={cn(QUIET_BUTTON, 'ml-auto')}>
-                    {link.label}
-                  </Link>
-                )}
               </div>
             </li>
           );

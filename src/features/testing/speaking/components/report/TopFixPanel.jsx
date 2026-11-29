@@ -132,9 +132,11 @@ export default function TopFixPanel({
             <Mic className="h-3.5 w-3.5" aria-hidden="true" />
             {t('tryAgainAnswer')}
           </button>
-          <button type="button" className={TEXT_BUTTON} onClick={() => onShowAnswer(answer.id)}>
-            {t('fullAnswer')}
-          </button>
+          {answer.feedback && (
+            <button type="button" className={TEXT_BUTTON} onClick={() => onShowAnswer(answer.id)}>
+              {t('fullAnswer')}
+            </button>
+          )}
         </div>
       )}
     </Panel>

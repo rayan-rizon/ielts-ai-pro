@@ -79,7 +79,7 @@ const AnswerCard = forwardRef(function AnswerCard(
     feedback?.topicDrift && feedback.topicDrift.trim().toLowerCase() !== 'null'
       ? compactText(feedback.topicDrift, { maxSentences: 2, maxChars: 240 })
       : '';
-  const label = answer.isLongTurn ? 'Talk' : `Q${answer.number}`;
+  const label = answer.isLongTurn ? 'Talk' : answer.question ? `Q${answer.number}` : '';
   const showStronger = Boolean(feedback?.suggestedAnswer);
 
   return (
@@ -94,16 +94,19 @@ const AnswerCard = forwardRef(function AnswerCard(
       )}
     >
       <header className="flex flex-wrap items-start gap-x-3 gap-y-1.5">
-        <span className="mt-0.5 shrink-0 text-[12px] font-bold text-slate-400 dark:text-slate-500">
-          {label}
-        </span>
+        {label && (
+          <span className="mt-0.5 shrink-0 text-[12px] font-bold text-slate-400 dark:text-slate-500">
+            {label}
+          </span>
+        )}
         <h3
           dir="ltr"
           lang="en"
           id={`answer-${answer.id}-question`}
           className="min-w-0 flex-1 basis-56 text-[14px] font-bold leading-snug text-slate-900 dark:text-white"
         >
-          {answer.question || 'Question not saved'}
+          {answer.question ||
+            (answer.isLongTurn ? 'Part 2 talk' : `Part ${answer.part} answer ${answer.number}`)}
         </h3>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className={cn(NUM, 'text-[11.5px]', MUTED)}>

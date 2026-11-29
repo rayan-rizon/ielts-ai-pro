@@ -93,7 +93,7 @@ describe('speaking report', () => {
 
     expect(screen.getByText('No answers were saved for this test')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Part 2/ }));
-    expect(screen.getByText('No answers saved for Part 2')).toBeInTheDocument();
+    expect(screen.getByText('No answer recorded in Part 2')).toBeInTheDocument();
   });
 
   it('renders a historical deep dive saved as an object with numeric question keys', () => {

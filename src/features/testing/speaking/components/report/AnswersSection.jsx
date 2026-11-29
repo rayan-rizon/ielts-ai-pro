@@ -16,16 +16,16 @@ function FeedbackStatus({ isGenerating, hasFeedback, error, onRetry }) {
     return (
       <p className={cn('flex items-center gap-2 px-4 pb-3 text-[12.5px]', MUTED)} role="status">
         <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-        Writing a stronger version of each answer. This takes about 20 seconds.
+        Writing your stronger versions. About 20 seconds.
       </p>
     );
   }
   return (
-    <div className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-[#e4e2f0] px-3 py-2.5 dark:border-white/10">
+    <div className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg bg-[#f7f6fd] px-3 py-2 dark:bg-white/[0.04]">
       <p className="text-[12.5px] text-slate-600 dark:text-slate-300">
         {error
-          ? 'Feedback on each answer could not be generated.'
-          : 'Get a stronger version of each answer and corrections for your mistakes.'}
+          ? 'Answer feedback could not be generated.'
+          : 'Each answer gets a stronger version and corrections.'}
       </p>
       <button type="button" className={QUIET_BUTTON} onClick={onRetry}>
         {error ? (
@@ -33,7 +33,7 @@ function FeedbackStatus({ isGenerating, hasFeedback, error, onRetry }) {
         ) : (
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
         )}
-        {error ? 'Try again' : 'Get answer feedback'}
+        {error ? 'Try again' : 'Get feedback'}
       </button>
     </div>
   );
@@ -79,9 +79,9 @@ export default function AnswersSection({
               {t('answers')}
             </h2>
             <p className={cn('mt-0.5 text-[12.5px]', MUTED)}>
-              {answers.length} {answers.length === 1 ? 'answer' : 'answers'} across{' '}
-              {partsWithAnswers.length} parts. Your words are marked; the stronger version sits
-              beside them.
+              {answers.length} {answers.length === 1 ? 'answer' : 'answers'} from{' '}
+              {partsWithAnswers.filter((part) => part.count > 0).length} of{' '}
+              {partsWithAnswers.length} parts
             </p>
           </div>
           <SlidingTabs
@@ -101,7 +101,9 @@ export default function AnswersSection({
                   >
                     {part.band != null
                       ? `band ${formatBandScore(part.band)}`
-                      : `${part.count} answers`}
+                      : part.count > 0
+                        ? `${part.count} ${part.count === 1 ? 'answer' : 'answers'}`
+                        : 'no answer'}
                   </span>
                 </>
               ),
@@ -117,10 +119,8 @@ export default function AnswersSection({
           />
         </div>
         {current.observation && (
-          <p className="mt-3 rounded-lg bg-[#f7f6fd] px-3 py-2 text-[12.5px] leading-relaxed text-slate-600 dark:bg-white/[0.04] dark:text-slate-300">
-            <span className="font-bold text-slate-800 dark:text-slate-100">
-              {current.subtitle}:{' '}
-            </span>
+          <p className="mt-3 border-l-2 border-[#5a63df]/40 py-0.5 pl-3 text-[12.5px] leading-relaxed text-slate-600 dark:border-[#8f97ff]/40 dark:text-slate-300">
+            <span className="font-bold text-slate-800 dark:text-slate-100">Examiner view. </span>
             {current.observation}
           </p>
         )}
@@ -146,8 +146,8 @@ export default function AnswersSection({
         {visible.length === 0 ? (
           <Empty
             icon={MessageSquareText}
-            title={`No answers saved for Part ${current.number}`}
-            message="Parts you skipped or that could not be transcribed don’t appear here."
+            title={`No answer recorded in Part ${current.number}`}
+            message="Skipped parts, or answers that could not be transcribed, don’t appear here."
           />
         ) : (
           visible.map((answer) => (
