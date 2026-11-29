@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { callEdgeFunction } from '@/utils/api';
-import { MUTED, TILE } from '@/features/dashboard/components/primitives';
+import { MUTED } from '@/features/dashboard/components/primitives';
 import { reportT } from '@/features/testing/writing/report/reportStrings';
 import { cn } from '@/lib/cn';
 import { Segmented } from '@/features/testing/writing/report/components/reportUi';
-import { QUIET_BUTTON } from './reportStyles';
+import { GOAL_BOX, GOAL_TITLE, QUIET_BUTTON } from './reportStyles';
 
 function BandNotes({ notes, band, t }) {
   if (!notes?.length) return null;
@@ -61,36 +61,53 @@ export function SpeakingBandComparison({ sessionId, feedback, language, score })
   const t = reportT(language);
   const bands = [7, 8].filter((value) => value > score);
   const { active, retry } = useComparison({ sessionId, band, index: feedback.index, language });
-  const sample =
-    active?.data?.sample || (band === feedback.sampleBand ? feedback.suggestedAnswer : '');
+  const own = band === feedback.sampleBand ? feedback.suggestedAnswer : '';
+  const sample = active?.data?.sample || own;
+  // Keep the last sample on screen while the next band loads, so the card never collapses
+  // and the page below does not jump.
+  const lastShown = useRef({ sample: '', notes: [] });
+  if (sample) lastShown.current = { sample, notes: active?.data?.notes || [] };
+  const shown = sample ? { sample, notes: active?.data?.notes || [] } : lastShown.current;
+  const loading = !active && !own;
   return (
-    <figure className={cn(TILE, 'p-3')}>
-      <Segmented
-        label={t('bandLabel')}
-        value={band}
-        onChange={setSelected}
-        options={bands.map((value) => ({ value, label: `${t('bandLabel')} ${value}` }))}
-      />
-      {sample && (
-        <blockquote
-          dir="ltr"
-          lang="en"
-          className="mt-2 text-[13px] leading-relaxed text-slate-800 dark:text-slate-100"
-        >
-          {sample}
-        </blockquote>
-      )}
-      {!active && (
-        <p role="status" className={cn('mt-2 text-xs', MUTED)}>
-          {t('writingBand', { band })}
-        </p>
-      )}
+    <figure className={cn('rounded-lg p-3', GOAL_BOX)}>
+      <div className="flex items-center justify-between gap-2">
+        <Segmented
+          label={t('bandLabel')}
+          value={band}
+          onChange={setSelected}
+          options={bands.map((value) => ({ value, label: `${t('bandLabel')} ${value}` }))}
+        />
+        {loading && (
+          <span role="status" className={cn('text-[11.5px] font-semibold', GOAL_TITLE)}>
+            {t('writingBand', { band })}
+          </span>
+        )}
+      </div>
+      <div
+        className={cn(
+          'min-h-[11rem] transition-opacity duration-200',
+          loading && 'opacity-50',
+          !shown.sample && !active?.failed && 'min-h-[11rem]'
+        )}
+        aria-busy={loading}
+      >
+        {shown.sample && (
+          <blockquote
+            dir="ltr"
+            lang="en"
+            className="mt-2.5 text-[13.5px] leading-[1.7] text-slate-800 dark:text-slate-100"
+          >
+            {shown.sample}
+          </blockquote>
+        )}
+        <BandNotes notes={shown.notes} band={band} t={t} />
+      </div>
       {active?.failed && (
         <button className={cn(QUIET_BUTTON, 'mt-2')} type="button" onClick={retry}>
           {t('tryAgain')}
         </button>
       )}
-      <BandNotes notes={active?.data?.notes} band={band} t={t} />
     </figure>
   );
 }

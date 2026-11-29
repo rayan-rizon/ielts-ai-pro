@@ -1,5 +1,5 @@
 import { speakingReportT } from '../../utils/speakingReportStrings';
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { LoaderCircle, MessageSquareText, RotateCcw, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Empty, MUTED, NUM, Panel } from '@/features/dashboard/components/primitives';
@@ -60,6 +60,19 @@ export default function AnswersSection({
   language,
 }) {
   const t = speakingReportT(language);
+  const panelRef = useRef(null);
+  const [panelMin, setPanelMin] = useState(0);
+  // The tallest part sets the panel's height, so switching tabs does not shift the page.
+  useEffect(() => {
+    const node = panelRef.current;
+    if (!node || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => {
+      const height = node.getBoundingClientRect().height;
+      setPanelMin((current) => (height > current ? Math.ceil(height) : current));
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [answers.length]);
   const partsWithAnswers = parts.map((part) => ({
     ...part,
     number: Number(part.key.replace('part', '')),
@@ -138,6 +151,8 @@ export default function AnswersSection({
       </div>
 
       <div
+        ref={panelRef}
+        style={{ minHeight: panelMin || undefined }}
         id="speaking-answers-panel"
         role="tabpanel"
         aria-label={`Part ${current.number} answers`}

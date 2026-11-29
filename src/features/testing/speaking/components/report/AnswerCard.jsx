@@ -3,11 +3,11 @@ import { AnswerPlayback } from './AnswerPlayback';
 import React, { forwardRef } from 'react';
 import { AlertTriangle, ArrowRight, Mic } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { MUTED, NUM, Pill, TILE, Tip, WELL } from '@/features/dashboard/components/primitives';
+import { MUTED, NUM, Pill, Tip } from '@/features/dashboard/components/primitives';
 import { ISSUE_LABELS, formatSeconds, markAnswer } from '../../utils/speakingReportInsights';
 import { compactText } from '../../utils/speakingReportHelpers';
 import RehearsalPanel from './RehearsalPanel';
-import { QUIET_BUTTON } from './reportStyles';
+import { GOAL_BOX, GOAL_TITLE, NOW_BOX, NOW_TITLE, QUIET_BUTTON } from './reportStyles';
 
 function MarkedAnswer({ text, errors, flaggedWords }) {
   const segments = markAnswer(text, { errors, flaggedWords });
@@ -121,10 +121,8 @@ const AnswerCard = forwardRef(function AnswerCard(
       </header>
 
       <div className={cn('mt-3 grid gap-2.5', showStronger && 'lg:grid-cols-2')}>
-        <section className={cn('flex flex-col rounded-lg p-3', WELL)} aria-label={t('youSaid')}>
-          <p className="mb-1.5 text-[11.5px] font-bold text-slate-500 dark:text-slate-400">
-            {t('youSaid')}
-          </p>
+        <section className={cn('flex flex-col rounded-lg p-3', NOW_BOX)} aria-label={t('youSaid')}>
+          <p className={cn('mb-1.5 text-[12px] font-extrabold', NOW_TITLE)}>{t('youSaid')}</p>
           {audio?.clips
             .filter((clip) => answer.turnIds?.includes(clip.turnId))
             .map((clip) => (
@@ -167,16 +165,21 @@ const AnswerCard = forwardRef(function AnswerCard(
 
         {showStronger && (
           <section
-            className={cn(TILE, 'flex flex-col rounded-lg border-[#5a63df]/25 p-3')}
+            className={cn('flex flex-col rounded-lg p-3', GOAL_BOX)}
             aria-label={
               feedback.sampleBand
                 ? t('bandVersion', { band: feedback.sampleBand })
                 : t('strongerAnswer')
             }
           >
-            <p className="mb-1.5 flex items-center gap-1.5 text-[11.5px] font-bold text-[#5a63df] dark:text-[#afb5ff]">
+            <p
+              className={cn(
+                'mb-1.5 flex items-center gap-1.5 text-[12px] font-extrabold',
+                GOAL_TITLE
+              )}
+            >
               <span
-                className="h-1.5 w-1.5 rounded-full bg-[#5a63df] dark:bg-[#8f97ff]"
+                className="h-1.5 w-1.5 rounded-full bg-[#16966c] dark:bg-[#7fe0bb]"
                 aria-hidden="true"
               />
               {feedback.sampleBand

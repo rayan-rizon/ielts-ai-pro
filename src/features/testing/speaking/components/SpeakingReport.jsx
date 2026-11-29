@@ -149,6 +149,7 @@ export default function SpeakingReport({
       translated.detailedFeedback,
       partTwoTopic,
       questionsKey,
+      // partQuestions is compared by value through questionsKey.
     ]
   );
 

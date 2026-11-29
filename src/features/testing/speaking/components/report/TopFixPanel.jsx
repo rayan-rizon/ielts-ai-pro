@@ -4,9 +4,16 @@ import { AnswerPlayback } from './AnswerPlayback';
 import React from 'react';
 import { Mic } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { MUTED, NUM, Panel, Pill, TILE, WELL } from '@/features/dashboard/components/primitives';
+import { MUTED, NUM, Panel, Pill } from '@/features/dashboard/components/primitives';
 import { CRITERION_LABELS } from '../../utils/speakingReportInsights';
-import { PRIMARY_BUTTON, TEXT_BUTTON } from './reportStyles';
+import {
+  GOAL_BOX,
+  GOAL_TITLE,
+  NOW_BOX,
+  NOW_TITLE,
+  PRIMARY_BUTTON,
+  TEXT_BUTTON,
+} from './reportStyles';
 
 function answerReference(answer) {
   if (answer.isLongTurn) return 'Part 2 talk';
@@ -79,8 +86,13 @@ export default function TopFixPanel({
             )}
           </p>
           <div className={cn('mt-2 grid gap-2', (compare || stronger) && 'md:grid-cols-2')}>
-            <figure className={cn('rounded-lg p-3', WELL)}>
-              <figcaption className="flex items-center justify-between gap-2 text-[11.5px] font-bold text-slate-500 dark:text-slate-400">
+            <figure className={cn('rounded-lg p-3', NOW_BOX)}>
+              <figcaption
+                className={cn(
+                  'flex items-center justify-between gap-2 text-[12px] font-extrabold',
+                  NOW_TITLE
+                )}
+              >
                 {t('youSaid')}
                 <span className={cn(NUM, 'font-semibold')}>{answer.words} words</span>
               </figcaption>
@@ -107,8 +119,8 @@ export default function TopFixPanel({
               />
             )}
             {!compare && stronger && (
-              <figure className={cn(TILE, 'p-3')}>
-                <figcaption className="text-[11.5px] font-bold text-[#5a63df] dark:text-[#afb5ff]">
+              <figure className={cn('rounded-lg p-3', GOAL_BOX)}>
+                <figcaption className={cn('text-[12px] font-extrabold', GOAL_TITLE)}>
                   {answer.feedback?.sampleBand
                     ? `Band ${answer.feedback.sampleBand}`
                     : 'A stronger answer'}
