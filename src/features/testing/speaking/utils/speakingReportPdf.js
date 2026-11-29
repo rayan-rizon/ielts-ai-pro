@@ -1,4 +1,7 @@
 import { jsPDF } from 'jspdf';
+import { createTextWriter, latinText } from '../../writing/utils/pdfTextWriter';
+import { loadReportFont } from '../../writing/report/useReportFonts';
+import { reportT } from '../../writing/report/reportStrings';
 import { buildSpeakingReport } from './buildSpeakingReport';
 import { formatBandScore } from './speakingReportSummary';
 import {
@@ -71,7 +74,8 @@ export const normalizePdfText = (value) =>
     .replace(/[̀-ͯ]/g, '')
     .replace(/[^\x20-\x7E]/g, '');
 
-function createWriter(doc) {
+function createWriter(doc, language) {
+  const sharedText = createTextWriter(doc, { rtl: reportT(language).rtl });
   let y = PAGE.margin;
 
   const font = (size, style = 'normal', color = C.ink) => {
@@ -82,6 +86,10 @@ function createWriter(doc) {
 
   const lines = (text, width, size, style = 'normal') => {
     font(size, style);
+    if (language !== 'en' && latinText(text) === null) {
+      const height = sharedText.heightOf(text, { width, size, style });
+      return Array.from({ length: Math.ceil(height / (size * PT * 1.35)) }, () => '');
+    }
     const safe = normalizePdfText(text);
     return safe ? doc.splitTextToSize(safe, width) : [];
   };
@@ -96,6 +104,9 @@ function createWriter(doc) {
     width,
     { size = 9, style = 'normal', color = C.body, lineHeight = 1.35 } = {}
   ) => {
+    if (language !== 'en' && latinText(text) === null) {
+      return top + sharedText.place(text, top, { x, width, size, style, color });
+    }
     const wrapped = lines(text, width, size, style);
     if (wrapped.length === 0) return top;
     font(size, style, color);
@@ -766,6 +777,7 @@ export const createSpeakingReportPdf = ({
   week,
   practiceDays,
   generatedAt = new Date(),
+  language = 'en',
 }) => {
   const report =
     providedReport ||
@@ -785,7 +797,7 @@ export const createSpeakingReportPdf = ({
     creator: 'IELTS Ai Pro',
   });
 
-  const w = createWriter(doc);
+  const w = createWriter(doc, language);
   drawHeader(w, {
     testTitle,
     dateLabel:
@@ -814,7 +826,8 @@ export const createSpeakingReportPdf = ({
   };
 };
 
-export const downloadSpeakingReportPdf = (options) => {
+export const downloadSpeakingReportPdf = async (options) => {
+  if (options?.language && options.language !== 'en') await loadReportFont(options.language);
   const result = createSpeakingReportPdf(options);
   result.doc.save(result.filename);
   return result.filename;

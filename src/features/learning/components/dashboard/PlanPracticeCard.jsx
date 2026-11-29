@@ -4,6 +4,7 @@ import { ArrowRight, Check, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { MUTED, NUM, PANEL, PanelTitle, WELL } from '@/features/dashboard/components/primitives';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import { SPEAKING_DRILLS } from '@/features/testing/speaking/utils/speakingDrillLibrary';
 import { drillText } from '@/features/testing/writing/report/drillText';
 import {
   DRILL_MINUTES,
@@ -16,7 +17,7 @@ import { usePlanPractice } from '@/features/testing/writing/report/usePlanPracti
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df]';
 
-function PracticeRow({ item, text, onToggle, onRemove }) {
+function PracticeRow({ item, text, minutes, onToggle, onRemove }) {
   const done = Boolean(item.doneAt);
   return (
     <li className={cn('flex items-start gap-2.5 rounded-lg p-2.5', WELL)}>
@@ -42,9 +43,7 @@ function PracticeRow({ item, text, onToggle, onRemove }) {
         </p>
         <p className={cn('text-xs leading-5', MUTED)}>{text.why}</p>
         <div className="mt-1 flex flex-wrap items-center gap-x-3">
-          <span className={cn('text-[11px]', NUM, MUTED)}>
-            About {DRILL_MINUTES[item.drill.id]} min
-          </span>
+          <span className={cn('text-[11px]', NUM, MUTED)}>About {minutes} min</span>
           <Link
             to={planItemLink(item)}
             aria-label={`Start: ${text.title}`}
@@ -91,18 +90,25 @@ export default function PlanPracticeCard() {
   const ref = useScrollWhenLinked(Boolean(plan.items?.length));
   if (!plan.items?.length && !plan.failed) return null;
   const t = reportT('en');
-  const items = plan.items || [];
+  const items = (plan.items || []).filter(
+    (item) =>
+      item.taskType !== 'Speaking' ||
+      Object.prototype.hasOwnProperty.call(SPEAKING_DRILLS, item.drill.id)
+  );
+  const title = items.some((item) => item.taskType === 'Speaking')
+    ? 'From your reports'
+    : 'From your Writing reports';
   const left = items.filter((item) => !item.doneAt).length;
 
   return (
     <section
       ref={ref}
       id="writing-practice"
-      aria-label="From your Writing reports"
+      aria-label={title}
       className={cn(PANEL, 'scroll-mt-3 p-3.5 sm:p-4')}
     >
       <PanelTitle
-        label="From your Writing reports"
+        label={title}
         accent
         action={<span className={cn('text-[11px]', NUM, MUTED)}>{left} to do</span>}
       />
@@ -116,7 +122,19 @@ export default function PlanPracticeCard() {
           <PracticeRow
             key={item.id}
             item={item}
-            text={drillText(t, item.drill)}
+            text={
+              item.taskType === 'Speaking'
+                ? {
+                    title: SPEAKING_DRILLS[item.drill.id].title,
+                    why: SPEAKING_DRILLS[item.drill.id].steps[0],
+                  }
+                : drillText(t, item.drill)
+            }
+            minutes={
+              item.taskType === 'Speaking'
+                ? SPEAKING_DRILLS[item.drill.id].minutes
+                : DRILL_MINUTES[item.drill.id]
+            }
             onToggle={() =>
               plan.change((list) =>
                 setPlanItemDone(list, item.id, item.doneAt ? null : new Date().toISOString())

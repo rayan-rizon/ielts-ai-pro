@@ -15,12 +15,20 @@ function extractDeepDiveError(error) {
   return error?.userMessage || error?.message || 'Deep dive failed';
 }
 
-async function fetchDeepDiveAnalysis({ testId, session, conversationsToEvaluate, allParts }) {
+async function fetchDeepDiveAnalysis({
+  testId,
+  session,
+  conversationsToEvaluate,
+  allParts,
+  automatic,
+}) {
   const response = await callEdgeFunction('generateDetailedSpeakingFeedback', {
-    testId,
+    // A report opened by its session id has no passage id in the URL.
+    testId: session?.passage_id || testId,
     speakingSessionId: session?.id,
     allPartsConversation: conversationsToEvaluate,
     partContexts: buildPartContexts(allParts),
+    ...(automatic ? { automatic: true } : {}),
   });
 
   if (
@@ -32,7 +40,7 @@ async function fetchDeepDiveAnalysis({ testId, session, conversationsToEvaluate,
     throw new Error('Invalid deep dive response format');
   }
 
-  return response.detailedAnalysis;
+  return response;
 }
 
 export async function persistDeepDiveAnalysis(session, analysis) {
@@ -75,6 +83,7 @@ async function executeDeepDive({
   session,
   conversationsToEvaluate,
   allParts,
+  automatic,
   isMountedRef,
   setDetailedFeedback,
   setDeepDiveError,
@@ -83,14 +92,15 @@ async function executeDeepDive({
   setIsGeneratingDetailed(true);
   setDeepDiveError(null);
   try {
-    const analysis = await fetchDeepDiveAnalysis({
+    const { detailedAnalysis: analysis, saved } = await fetchDeepDiveAnalysis({
       testId,
       session,
       conversationsToEvaluate,
       allParts,
+      automatic,
     });
     if (isMountedRef.current) {
-      await persistDeepDiveAnalysis(session, analysis);
+      if (!saved) await persistDeepDiveAnalysis(session, analysis);
       setDetailedFeedback(normalizeSpeakingDeepDive(analysis));
     }
   } catch (error) {
@@ -117,7 +127,7 @@ export default function useDeepDive({ testId, session, allParts, isMountedRef })
   }, [session?.id, session?.content_data?.detailedFeedback]);
 
   const fireDeepDive = useCallback(
-    (conversationsToEvaluate) => {
+    (conversationsToEvaluate, automatic = false) => {
       if (!canFireDeepDive(testId, session?.id, conversationsToEvaluate, isGeneratingDetailed)) {
         return;
       }
@@ -126,6 +136,7 @@ export default function useDeepDive({ testId, session, allParts, isMountedRef })
         session,
         conversationsToEvaluate,
         allParts,
+        automatic,
         isMountedRef,
         setDetailedFeedback,
         setDeepDiveError,

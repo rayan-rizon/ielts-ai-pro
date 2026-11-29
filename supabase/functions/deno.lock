@@ -3,7 +3,8 @@
   "specifiers": {
     "npm:@aws-sdk/client-s3@3.400.0": "3.400.0",
     "npm:@supabase/supabase-js@2": "2.112.3",
-    "npm:@supabase/supabase-js@2.112.3": "2.112.3"
+    "npm:@supabase/supabase-js@2.112.3": "2.112.3",
+    "npm:aws4fetch@1.0.20": "1.0.20"
   },
   "npm": {
     "@aws-crypto/crc32@3.0.0": {
@@ -951,6 +952,9 @@
         "@supabase/realtime-js",
         "@supabase/storage-js"
       ]
+    },
+    "aws4fetch@1.0.20": {
+      "integrity": "sha512-/djoAN709iY65ETD6LKCtyyEI04XIBP5xVvfmNxsEP0uJB5tyaGBztSryRr4HqMStr9R06PisQE7m9zDTXKu6g=="
     },
     "bowser@2.14.1": {
       "integrity": "sha512-tzPjzCxygAKWFOJP011oxFHs57HzIhOEracIgAePE4pqB3LikALKnSzUyU4MGs9/iCEUuHlAJTjTc5M+u7YEGg=="

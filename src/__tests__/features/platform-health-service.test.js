@@ -17,7 +17,10 @@ describe('PlatformHealth service contract', () => {
     });
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
 
   it('validates and severity-sorts the persisted service contract', async () => {
     mocks.rpc.mockResolvedValueOnce({
@@ -50,6 +53,27 @@ describe('PlatformHealth service contract', () => {
       { p_hours: 2160 },
       { get: true }
     );
+  });
+
+  it('shows Speaking recording health when its backend is enabled', async () => {
+    vi.stubEnv('VITE_SPEAKING_AUDIO_HEALTH', 'on');
+    mocks.rpc
+      .mockResolvedValueOnce({ data: { services: [] } })
+      .mockResolvedValueOnce({
+        data: { service: { key: 'ai_text_providers', label: 'Text AI Providers', status: 'idle' } },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          service: {
+            key: 'speaking_audio',
+            label: 'Speaking recordings',
+            status: 'down',
+            metrics: { lateClips: 1 },
+          },
+        },
+      });
+    const result = await PlatformHealth.get();
+    expect(result.services[0]).toMatchObject({ key: 'speaking_audio', metrics: { lateClips: 1 } });
   });
 
   it('rejects malformed health data instead of rendering a false green state', async () => {

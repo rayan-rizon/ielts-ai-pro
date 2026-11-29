@@ -177,7 +177,7 @@ serve(async (req: Request) => {
     // Rate limiting and Tier Checks
     const { data: userProfile } = await supabase
       .rpc('get_institution_learner_profile', { p_auth: user.id })
-      .select('id, subscription_tier, role')
+      .select('id, subscription_tier, role, target_band_score')
       .eq('auth_id', user.id)
       .single();
 
@@ -206,11 +206,12 @@ serve(async (req: Request) => {
     const {
       testId,
       speakingSessionId: requestedSpeakingSessionId,
-      allPartsConversation,
-      partContexts = {},
+      allPartsConversation: requestedConversation,
+      partContexts: requestedPartContexts = {},
+      automatic = false,
     } = await req.json();
 
-    if (!testId || !allPartsConversation) {
+    if (!testId || !requestedConversation) {
       return new Response(
         JSON.stringify({
           error: 'testId and allPartsConversation are required',
@@ -221,7 +222,7 @@ serve(async (req: Request) => {
 
     let sessionQuery = supabase
       .from('test_sessions')
-      .select('id, passage_id, content_data')
+      .select('id, passage_id, content_data, is_completed, evaluation_status')
       .eq('user_id', userProfile?.id)
       .eq('test_type', 'speaking');
     sessionQuery = requestedSpeakingSessionId
@@ -240,13 +241,55 @@ serve(async (req: Request) => {
     }
 
     const speakingSessionId = ownedSession.id;
+    const evaluation = ownedSession.content_data?.finalEvaluation;
+    const automaticRequest = automatic === true;
+    const marked =
+      ownedSession.is_completed &&
+      ownedSession.evaluation_status === 'complete' &&
+      evaluation &&
+      evaluation.assessmentStatus !== 'insufficient_evidence';
+    if (
+      automaticRequest &&
+      (!marked ||
+        evaluation.autoAnswerFeedback !== true ||
+        Deno.env.get('SPEAKING_AUTO_FEEDBACK') !== 'on')
+    ) {
+      return Response.json(
+        { error: 'Automatic feedback is unavailable for this report' },
+        { status: 409, headers: corsHeaders }
+      );
+    }
+    const allPartsConversation =
+      ownedSession.content_data?.allPartsConversation ??
+      (automaticRequest ? null : requestedConversation);
+    if (!allPartsConversation)
+      return Response.json(
+        { error: 'Saved answers not found' },
+        { status: 404, headers: corsHeaders }
+      );
+    const partContexts = ownedSession.content_data?.partContexts ?? requestedPartContexts;
+    const score = Number(evaluation?.overallBand);
+    const sampleBand =
+      score > 0 && score < 8
+        ? score >= 7 || Number(userProfile?.target_band_score) > 7
+          ? 8
+          : 7
+        : null;
+    const marking = typeof evaluation?.generatedAt === 'string' ? evaluation.generatedAt : null;
     const cachedDeepDive = ownedSession.content_data?.detailedFeedback;
     if (
       cachedDeepDive?.evaluationVersion === FEEDBACK_EVALUATOR_VERSION &&
-      cachedDeepDive?.speakingSessionId === speakingSessionId
+      cachedDeepDive?.speakingSessionId === speakingSessionId &&
+      (cachedDeepDive.marking === marking ||
+        (!cachedDeepDive.marking && !evaluation?.autoAnswerFeedback))
     ) {
       return new Response(
-        JSON.stringify({ success: true, detailedAnalysis: cachedDeepDive, cached: true }),
+        JSON.stringify({
+          success: true,
+          detailedAnalysis: cachedDeepDive,
+          cached: true,
+          saved: true,
+        }),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -255,8 +298,8 @@ serve(async (req: Request) => {
       user.id,
       'generateDetailedSpeakingFeedback',
       'speaking',
-      `speaking-deep-dive:${speakingSessionId}:${FEEDBACK_EVALUATOR_VERSION}`,
-      { testId, speakingSessionId }
+      `speaking-deep-dive:${speakingSessionId}:${FEEDBACK_EVALUATOR_VERSION}${marking ? `:${marking}` : ''}`,
+      { testId, speakingSessionId, automatic: automaticRequest }
     );
     if (!quotaReservation.allowed) {
       return quotaExceededResponse(quotaReservation, corsHeaders);
@@ -312,7 +355,7 @@ You are a senior IELTS examiner and speaking coach. Analyse the following speaki
 
 **TONE INSTRUCTION:** Write feedback in a warm, encouraging coaching voice — not a clinical assessment report. Use direct address ('you', 'your'). Acknowledge effort before identifying issues. Frame improvements as achievable next steps, not deficits. Example tone: 'You've got solid foundations here — your grammar holds up well. The main lever to pull now is extending your Part 2 answers to the full 1–2 minutes.'
 
-**PLAIN LANGUAGE (critical):** Most readers are Band 4.5–6.5 learners. Write "feedback" and "why" in simple, clear English (CEFR B1): short sentences, everyday words, one idea per sentence. Avoid examiner jargon such as "lexical resource", "cohesive devices", "discourse markers" or "collocation"; say what the learner should do instead (e.g. "use linking words like 'also' and 'so'"). This rule does not apply to "suggestedAnswer", which stays natural Band 9 speech.
+**PLAIN LANGUAGE (critical):** Most readers are Band 4.5–6.5 learners. Write "feedback" and "why" in simple, clear English (CEFR B1): short sentences, everyday words, one idea per sentence. Avoid examiner jargon such as "lexical resource", "cohesive devices", "discourse markers" or "collocation"; say what the learner should do instead (e.g. "use linking words like 'also' and 'so'"). This rule does not apply to "suggestedAnswer", which should sound like natural speech.
 
 **IELTS SPEAKING TEST STRUCTURE — CONTEXT:**
 - Part 1 (Introduction & Interview): Short, personal questions about familiar topics. Candidates should give 2–3 sentence answers that are natural and conversational, not over-rehearsed.
@@ -341,11 +384,10 @@ You are a senior IELTS examiner and speaking coach. Analyse the following speaki
    - The transcript contains the candidate responses and task context available to the app. If Part 2 is brief, flag the limited development prominently without converting word count directly into a band.
    - A candidate utterance may carry a seconds="N" attribute: how long the candidate actually spoke. Use it as measured evidence of length. Never quote or invent timestamps.
 
-4. Band 9 sample responses — spoken register (critical):
-   - Band 9 samples must sound like NATURAL SPOKEN ENGLISH, not written essays.
-   - USE: contractions (I'd, it's, there's, I've), discourse markers (Well, To be honest, I suppose, I mean, Actually), natural hedging (I think, It seems to me, I'd say, probably), self-correction for naturalness.
-   - DO NOT USE: academic essay collocations ('theatrical landscape', 'demographic gravitating', 'nuanced narrative'), overly formal transitions ('Furthermore', 'Notwithstanding'), or formally written phrases.
-   - A Band 9 speaker sounds articulate and natural — not like a memorised essay being recited.
+4. Stronger spoken responses:
+   - ${sampleBand ? `Write a natural Band ${sampleBand} sample for each answer. Preserve the learner's opinion and every fact. Never invent a personal history or replace their position.` : 'Return an empty suggestedAnswer for every answer.'}
+   - Use natural speech with contractions and simple transitions.
+   - Give up to two betterWords per answer. Each has original, better and reason. The original must occur verbatim in that answer; improve word choice without changing meaning.
 
 5. Improvement advice calibration:
    - Match advice to the candidate's ACTUAL observed performance level.
@@ -384,10 +426,11 @@ Return ONLY a valid JSON array. Do not include markdown code block formatting.
     ],
     "topicDrift": "null or a string describing any topic drift detected",
     "suggestedAnswer": "A stronger sample response in NATURAL SPOKEN ENGLISH with contractions and discourse markers",
-    "feedback": "2–3 sentence examiner note: cite SPECIFIC language from the candidate's answer, identify 1 concrete error or gap, explain what the Band 9 sample does better",
+    "feedback": "2–3 sentence examiner note: cite SPECIFIC language from the candidate's answer, identify 1 concrete error or gap, explain what the stronger sample does better",
     "issue": "too_short | no_reason | no_example | off_topic | grammar | vocabulary | none",
     "focus": "fluency | lexical | grammar | pronunciation",
-    "why": "One sentence: what the stronger answer adds"
+    "why": "One sentence: what the stronger answer adds",
+    "betterWords": [{ "original": "verbatim phrase", "better": "improved phrase", "reason": "why this fits" }]
   }
 ]
 
@@ -430,6 +473,18 @@ Return an empty grammaticalErrors array [] if no errors are found. Return the st
           },
           focus: { type: 'STRING', enum: ['fluency', 'lexical', 'grammar', 'pronunciation'] },
           why: { type: 'STRING' },
+          betterWords: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                original: { type: 'STRING' },
+                better: { type: 'STRING' },
+                reason: { type: 'STRING' },
+              },
+              required: ['original', 'better', 'reason'],
+            },
+          },
         },
         required: [
           'part',
@@ -523,13 +578,31 @@ Return an empty grammaticalErrors array [] if no errors are found. Return the st
     providerLatencyMs = Date.now() - providerStartedAt;
     const totalProviderUsage = addProviderUsage(deliveredProviderUsage, rejectedProviderUsage);
     const detailedAnalysis = {
-      questions: detailedQuestions,
+      questions: detailedQuestions.map((answer) => ({
+        ...answer,
+        suggestedAnswer: sampleBand ? (answer?.suggestedAnswer ?? '') : '',
+        sampleBand,
+      })),
+      answerFeedbackFormat: 2,
+      marking,
       evaluationVersion: FEEDBACK_EVALUATOR_VERSION,
       generatedAt: new Date().toISOString(),
       model: providerResult.model,
       speakingSessionId,
     };
-    const responsePayload = { success: true, detailedAnalysis };
+    let saved = false;
+    if (marked) {
+      const result = await supabase.rpc('save_speaking_answer_feedback', {
+        p_session_id: speakingSessionId,
+        p_user_id: userProfile.id,
+        p_marking: marking,
+        p_feedback: detailedAnalysis,
+      });
+      if (result.error || !result.data)
+        throw new Error('The marking changed before feedback was saved');
+      saved = true;
+    }
+    const responsePayload = { success: true, detailedAnalysis, saved };
 
     // Attribute delivered work to its provider and include any billed Luna
     // attempt that had to be discarded before Gemini returned a valid report.

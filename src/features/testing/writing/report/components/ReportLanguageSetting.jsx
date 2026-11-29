@@ -128,7 +128,8 @@ export function ReportLanguageSetting() {
     <div className={cn(PANEL, 'p-4 sm:p-5')}>
       <PanelTitle label="Report language" accent />
       <p className={cn('-mt-2 mb-3 text-xs font-medium', MUTED)}>
-        Default feedback language for future Writing reports.
+        Default feedback language for future Writing
+        {import.meta.env.VITE_SPEAKING_REPORT_TRANSLATION === 'on' ? ' and Speaking' : ''} reports.
       </p>
       <ReportLanguageControls
         selected={selected}

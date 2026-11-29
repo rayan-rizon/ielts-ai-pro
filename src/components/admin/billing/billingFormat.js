@@ -131,6 +131,7 @@ const ENDPOINT_LABELS = {
   generateDetailedSpeakingFeedback: 'Speaking deep-dive',
   processSpeakingSession: 'Speaking turn',
   processSpeakingSession_start: 'Speaking session start',
+  speakingReportTranslation: 'Speaking report translation',
   synthesizeSpeech: 'Examiner voice',
   transcribeAudio: 'Transcription',
   generateAdaptiveLearningPath: 'Learning path (auto)',

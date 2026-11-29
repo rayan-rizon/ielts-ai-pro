@@ -1,3 +1,4 @@
+import { speakingReportAudioEnabled } from '../utils/speakingReportConfig';
 import { useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
@@ -160,6 +161,7 @@ export default function useSpeakingRecordingProcessor({
         const response = useSpeakingV2
           ? await submitSpeakingV2TurnWithConflictRecovery({
               audioBlob,
+              audioPeaks: metadata.audioPeaks,
               audioDurationMs: Number(metadata.duration) || 0,
               browserTranscript: metadata.liveTranscript,
               sessionId: session?.id,
@@ -325,6 +327,7 @@ function preparePronunciationAudio({
 
 export async function processSpeakingV2Turn({
   audioBlob,
+  audioPeaks,
   audioDurationMs,
   browserTranscript,
   sessionId,
@@ -345,6 +348,10 @@ export async function processSpeakingV2Turn({
   formData.append('audio', audioBlob, `speaking-${Date.now()}.webm`);
   formData.append('mimeType', audioBlob.type || 'audio/webm');
   formData.append('audioDurationMs', String(audioDurationMs));
+  if (speakingReportAudioEnabled) {
+    formData.set('audioKeep', '1');
+    if (audioPeaks?.length === 48) formData.set('audioPeaks', JSON.stringify(audioPeaks));
+  }
   formData.append('speechDetected', String(speechDetected !== false));
   if (browserTranscript) {
     formData.append(

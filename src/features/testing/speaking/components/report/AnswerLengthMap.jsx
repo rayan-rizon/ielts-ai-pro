@@ -8,7 +8,6 @@ import {
   Panel,
   PanelTitle,
   Stat,
-  StatRail,
 } from '@/features/dashboard/components/primitives';
 import {
   LENGTH_TARGETS,
@@ -137,7 +136,7 @@ export default function AnswerLengthMap({ answers, basis, delivery, onSelect, ac
         tip="Each bar is one of your answers. Bars that reach the dashed line were long enough. Shorter answers give the examiner less to score."
       />
 
-      <StatRail className="-mx-1 mb-4 rounded-lg border border-[#eeedf7] dark:border-white/[0.07]">
+      <div className="mb-4 grid grid-cols-2 overflow-hidden rounded-lg border border-[#eeedf7] dark:border-white/[0.07] [&>*]:border-[#eeedf7] dark:[&>*]:border-white/[0.07] [&>*:nth-child(even)]:border-l [&>*:nth-child(n+3)]:border-t">
         <Stat
           bare
           label="Speaking time"
@@ -158,7 +157,7 @@ export default function AnswerLengthMap({ answers, basis, delivery, onSelect, ac
           unit={delivery.clarity == null ? undefined : '/100'}
           tip="How easy your words were to understand, checked on a short part of your recording."
         />
-      </StatRail>
+      </div>
 
       {answers.length === 0 ? (
         <Empty

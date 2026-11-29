@@ -1,3 +1,4 @@
+import { speakingCriterionT, speakingReportT } from '../../utils/speakingReportStrings';
 import React from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -49,15 +50,21 @@ function PronunciationDetail({ breakdown }) {
   );
 }
 
-export default function CriteriaDetailPanel({ criteria, strengths, pronunciationBreakdown }) {
+export default function CriteriaDetailPanel({
+  criteria,
+  strengths,
+  pronunciationBreakdown,
+  language = 'en',
+}) {
+  const t = speakingReportT(language);
   return (
     <Panel className="p-4" aria-labelledby="speaking-criteria-title">
-      <PanelTitle label={<span id="speaking-criteria-title">How you were scored</span>} />
+      <PanelTitle label={<span id="speaking-criteria-title">{t('scoreDetails')}</span>} />
 
       {strengths.length > 0 && (
         <div className="mb-3">
           <p className="text-[12.5px] font-bold text-slate-800 dark:text-slate-100">
-            What’s already working
+            {t('strengthsTitle')}
           </p>
           <ul className="mt-1.5 space-y-1.5">
             {strengths.map((item) => (
@@ -93,7 +100,7 @@ export default function CriteriaDetailPanel({ criteria, strengths, pronunciation
               >
                 <span className="flex-1">
                   <span className="block text-[12.5px] font-semibold text-slate-700 dark:text-slate-200">
-                    {criterion.label}
+                    {speakingCriterionT(t, criterion.key, criterion.label)}
                   </span>
                   {CRITERION_HELP[criterion.key] && (
                     <span className={cn('block text-[11.5px]', MUTED)}>

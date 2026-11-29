@@ -1,3 +1,5 @@
+import { speakingReportT } from '../../utils/speakingReportStrings';
+import { AnswerPlayback } from './AnswerPlayback';
 import React, { forwardRef } from 'react';
 import { AlertTriangle, ArrowRight, Mic } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -10,7 +12,11 @@ import { QUIET_BUTTON } from './reportStyles';
 function MarkedAnswer({ text, errors, flaggedWords }) {
   const segments = markAnswer(text, { errors, flaggedWords });
   return (
-    <p className="text-[13.5px] leading-[1.7] text-slate-800 dark:text-slate-100">
+    <p
+      dir="ltr"
+      lang="en"
+      className="text-[13.5px] leading-[1.7] text-slate-800 dark:text-slate-100"
+    >
       {segments.map((segment, index) => {
         if (segment.kind === 'error') {
           return (
@@ -42,28 +48,30 @@ function MarkedAnswer({ text, errors, flaggedWords }) {
   );
 }
 
-function lengthText(answer, basis) {
+function lengthText(answer, basis, words) {
   return basis === 'time' && answer.durationMs != null
-    ? `${formatSeconds(answer.durationMs)}, ${answer.words} words`
-    : `${answer.words} words`;
+    ? `${formatSeconds(answer.durationMs)}, ${words}`
+    : words;
 }
 
 const AnswerCard = forwardRef(function AnswerCard(
   {
     answer,
+    audio,
     basis,
     issues,
     flaggedWords,
-    isGenerating,
     isActive,
     isRehearsing,
     saved,
     onRehearse,
     onCloseRehearsal,
     onSaveRehearsal,
+    language = 'en',
   },
   ref
 ) {
+  const t = speakingReportT(language);
   const feedback = answer.feedback;
   const errors = feedback?.grammaticalErrors || [];
   const why = compactText(feedback?.why || feedback?.feedback, { maxSentences: 2, maxChars: 260 });
@@ -72,7 +80,7 @@ const AnswerCard = forwardRef(function AnswerCard(
       ? compactText(feedback.topicDrift, { maxSentences: 2, maxChars: 240 })
       : '';
   const label = answer.isLongTurn ? 'Talk' : `Q${answer.number}`;
-  const showStronger = Boolean(feedback?.suggestedAnswer) || isGenerating;
+  const showStronger = Boolean(feedback?.suggestedAnswer);
 
   return (
     <article
@@ -90,13 +98,17 @@ const AnswerCard = forwardRef(function AnswerCard(
           {label}
         </span>
         <h3
+          dir="ltr"
+          lang="en"
           id={`answer-${answer.id}-question`}
           className="min-w-0 flex-1 basis-56 text-[14px] font-bold leading-snug text-slate-900 dark:text-white"
         >
           {answer.question || 'Question not saved'}
         </h3>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className={cn(NUM, 'text-[11.5px]', MUTED)}>{lengthText(answer, basis)}</span>
+          <span className={cn(NUM, 'text-[11.5px]', MUTED)}>
+            {lengthText(answer, basis, t('wordsCount', { count: answer.words }))}
+          </span>
           {issues.slice(0, 3).map((issue) => (
             <Pill key={issue} tone={issue === 'too_short' ? 'warn' : 'neutral'}>
               {ISSUE_LABELS[issue]}
@@ -106,44 +118,91 @@ const AnswerCard = forwardRef(function AnswerCard(
       </header>
 
       <div className={cn('mt-3 grid gap-2.5', showStronger && 'lg:grid-cols-2')}>
-        <section className={cn('rounded-lg p-3', WELL)} aria-label="What you said">
-          <p className="mb-1 text-[11.5px] font-bold text-slate-500 dark:text-slate-400">
-            You said
+        <section className={cn('flex flex-col rounded-lg p-3', WELL)} aria-label={t('youSaid')}>
+          <p className="mb-1.5 text-[11.5px] font-bold text-slate-500 dark:text-slate-400">
+            {t('youSaid')}
           </p>
+          {audio?.clips
+            .filter((clip) => answer.turnIds?.includes(clip.turnId))
+            .map((clip) => (
+              <AnswerPlayback key={clip.turnId} clip={clip} audio={audio} />
+            ))}
           <MarkedAnswer text={answer.text} errors={errors} flaggedWords={flaggedWords} />
+          {errors.length > 0 && (
+            <ul
+              className="mt-3 space-y-1 border-t border-[#e4e2f0] pt-2.5 dark:border-white/[0.07]"
+              aria-label="Corrections"
+            >
+              {errors.map((error, index) => (
+                <li
+                  key={index}
+                  className="text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-300"
+                >
+                  <span
+                    lang="en"
+                    dir="ltr"
+                    className="text-slate-500 line-through decoration-[rgb(var(--signal-fault))] dark:text-slate-400"
+                  >
+                    {error.incorrect}
+                  </span>
+                  <ArrowRight className="mx-1 inline h-3 w-3 text-slate-400" aria-label="becomes" />
+                  <span
+                    lang="en"
+                    dir="ltr"
+                    className="font-semibold text-slate-800 dark:text-slate-100"
+                  >
+                    {error.correct}
+                  </span>
+                  {error.explanation && (
+                    <span className={cn('ml-1.5', MUTED)}>{error.explanation}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         {showStronger && (
           <section
-            className={cn(TILE, 'relative overflow-hidden p-3 pl-3.5')}
-            aria-label="A stronger answer"
+            className={cn(TILE, 'flex flex-col rounded-lg border-[#5a63df]/25 p-3')}
+            aria-label={
+              feedback.sampleBand
+                ? t('bandVersion', { band: feedback.sampleBand })
+                : t('strongerAnswer')
+            }
           >
-            <span
-              className="absolute inset-y-0 left-0 w-[2px] bg-[#5a63df] dark:bg-[#8f97ff]"
-              aria-hidden="true"
-            />
-            <p className="mb-1 text-[11.5px] font-bold text-[#5a63df] dark:text-[#afb5ff]">
-              A stronger answer
+            <p className="mb-1.5 flex items-center gap-1.5 text-[11.5px] font-bold text-[#5a63df] dark:text-[#afb5ff]">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-[#5a63df] dark:bg-[#8f97ff]"
+                aria-hidden="true"
+              />
+              {feedback.sampleBand
+                ? t('bandVersion', { band: feedback.sampleBand })
+                : t('strongerAnswer')}
             </p>
-            {feedback?.suggestedAnswer ? (
-              <p className="text-[13.5px] leading-[1.7] text-slate-800 dark:text-slate-100">
-                {feedback.suggestedAnswer}
+            <p
+              className="text-[13.5px] leading-[1.7] text-slate-800 dark:text-slate-100"
+              dir="ltr"
+              lang="en"
+            >
+              {feedback.suggestedAnswer}
+            </p>
+            {why && (
+              <p className="mt-3 border-t border-[#e4e2f0] pt-2.5 text-[12.5px] leading-relaxed text-slate-600 dark:border-white/[0.07] dark:text-slate-300">
+                <span className="mr-1.5 font-bold text-slate-800 dark:text-slate-100">
+                  {t(feedback?.why ? 'whyItWorks' : 'examinerNote')}
+                </span>
+                {why}
               </p>
-            ) : (
-              <div className="space-y-2 pt-1" role="status" aria-label="Writing a stronger answer">
-                <div className={cn('h-2.5 w-11/12 animate-pulse rounded', WELL)} />
-                <div className={cn('h-2.5 w-4/5 animate-pulse rounded', WELL)} />
-                <div className={cn('h-2.5 w-2/3 animate-pulse rounded', WELL)} />
-              </div>
             )}
           </section>
         )}
       </div>
 
-      {why && (
+      {!showStronger && why && (
         <p className="mt-2.5 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-          <span className="font-bold text-slate-800 dark:text-slate-100">
-            {feedback?.why ? 'Why it works: ' : 'Examiner note: '}
+          <span className="mr-1.5 font-bold text-slate-800 dark:text-slate-100">
+            {t(feedback?.why ? 'whyItWorks' : 'examinerNote')}
           </span>
           {why}
         </p>
@@ -154,28 +213,6 @@ const AnswerCard = forwardRef(function AnswerCard(
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{drift}</span>
         </p>
-      )}
-
-      {errors.length > 0 && (
-        <ul className="mt-2.5 space-y-1" aria-label="Corrections">
-          {errors.map((error, index) => (
-            <li
-              key={index}
-              className="text-[12.5px] leading-relaxed text-slate-600 dark:text-slate-300"
-            >
-              <span className="text-slate-500 line-through decoration-[rgb(var(--signal-fault))] dark:text-slate-400">
-                {error.incorrect}
-              </span>
-              <ArrowRight className="mx-1 inline h-3 w-3 text-slate-400" aria-label="becomes" />
-              <span className="font-semibold text-slate-800 dark:text-slate-100">
-                {error.correct}
-              </span>
-              {error.explanation && (
-                <span className={cn('ml-1.5', MUTED)}>{error.explanation}</span>
-              )}
-            </li>
-          ))}
-        </ul>
       )}
 
       {isRehearsing ? (
@@ -189,7 +226,7 @@ const AnswerCard = forwardRef(function AnswerCard(
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button type="button" className={QUIET_BUTTON} onClick={onRehearse}>
             <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-            Answer it again
+            {t('tryAgainAnswer')}
           </button>
           {saved && (
             <span className={cn('text-[12px]', MUTED)}>

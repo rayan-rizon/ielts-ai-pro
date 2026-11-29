@@ -46,6 +46,22 @@ const writingCreditsUsed = (status) => Number(status?.monthly_used ?? 0);
  * Hook to fetch user's usage statistics
  * Returns writing/speaking AI usage, vocabulary stats, and test completion counts
  */
+async function countSpeakingStarts(userId) {
+  const now = new Date();
+  const { data, error } = await supabase
+    .from('ai_api_usage')
+    .select('request_metadata')
+    .eq('user_id', userId)
+    .eq('endpoint', 'processSpeakingSession_start')
+    .eq('cached', false)
+    .gte(
+      'created_at',
+      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString()
+    );
+  if (error) throw error;
+  return (data || []).filter((row) => row.request_metadata?.reservationStatus !== 'failed').length;
+}
+
 export function useUserUsageStats() {
   const { data: user } = useUserProfile();
   // Admin role always gets admin-tier limits regardless of subscription_tier
@@ -75,17 +91,10 @@ export function useUserUsageStats() {
     queryFn: async () => {
       if (!user?.id) throw new Error('No user');
 
-      // Fetch AI usage stats (Writing & Speaking)
-      const { data: aiUsage, error: aiError } = await supabase
-        .from('ai_api_usage')
-        .select('endpoint, cached, request_metadata')
-        .eq('user_id', user.id)
-        .gte(
-          'created_at',
-          new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString()
-        );
-
-      if (aiError) throw aiError;
+      const speakingCredits =
+        import.meta.env.VITE_SPEAKING_REPORT_TRANSLATION === 'on'
+          ? supabase.rpc('speaking_credit_status', { p_user_id: user.id })
+          : null;
 
       // Fetch Vocabulary stats
       const { count: totalVocab, error: vocabError } = await supabase
@@ -110,17 +119,15 @@ export function useUserUsageStats() {
 
       if (testError) throw testError;
 
-      // Process counts
-      const completedUsage = (aiUsage || []).filter(
-        (row) => row.request_metadata?.reservationStatus !== 'failed'
-      );
       const writingUsed = writingCreditsUsed(await fetchWritingCreditStatus(user.id));
-      // Must match the DB RPC (check_user_rate_limit) which counts 'processSpeakingSession_start'
-      // This counts test STARTS (not report generation) — so abandoned tests still count toward quota
-      const speakingUsed =
-        completedUsage.filter(
-          (row) => row.endpoint === 'processSpeakingSession_start' && row.cached === false
-        ).length || 0;
+      let speakingUsed = 0;
+      if (speakingCredits) {
+        const { data, error } = await speakingCredits;
+        if (!error && data?.[0]) speakingUsed = Number(data[0].monthly_used);
+        else speakingUsed = await countSpeakingStarts(user.id);
+      } else {
+        speakingUsed = await countSpeakingStarts(user.id);
+      }
 
       const testCounts = (testSessions || []).reduce(
         (acc, curr) => {

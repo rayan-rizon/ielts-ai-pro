@@ -437,3 +437,12 @@ verify_jwt = true
 
 [functions.admin-listening-draft]
 verify_jwt = true
+
+[functions.speaking-audio]
+verify_jwt = true
+
+[functions.speaking-audio-cleanup]
+verify_jwt = false
+
+[functions.speaking-report-assist]
+verify_jwt = true

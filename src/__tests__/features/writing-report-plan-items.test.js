@@ -6,6 +6,7 @@ import {
   allPlanned,
   planItemLink,
   planItems,
+  planPracticeSettings,
   readPlanItems,
   removePlanItem,
   setPlanItemDone,
@@ -90,6 +91,18 @@ describe('the stored list', () => {
     list = setPlanItemDone(list, 's1:Task 2:rewrite', null);
     expect(list[0].doneAt).toBeNull();
     expect(removePlanItem(list, 's1:Task 2:rewrite')).toHaveLength(2);
+  });
+
+  it('preserves Speaking drills when an older app updates the Writing list', () => {
+    const speaking = planItems([{ id: 'answer_reason_example' }], {
+      sessionId: 'speaking-session',
+      taskType: 'Speaking',
+      now: '2026-11-29T00:00:00Z',
+    });
+    const saved = planPracticeSettings([...from('writing-session'), ...speaking]);
+    expect(saved.speaking_plan_practice).toEqual(speaking);
+    expect(readPlanItems({ ...saved, plan_practice: [] })).toEqual(speaking);
+    expect(planItemLink(speaking[0])).toBe('/speaking-test/speaking-session?view-score=true');
   });
 
   it('ignores anything malformed in settings', () => {

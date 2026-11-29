@@ -1,3 +1,15 @@
+import { speakingReportAudioEnabled } from '../utils/speakingReportConfig';
+import { normalizeSpeakingDeepDive } from '../utils/speakingDeepDive';
+import {
+  useSpeakingReportLanguage,
+  SPEAKING_TRANSLATION_ENABLED,
+} from '../hooks/useSpeakingReportLanguage';
+import {
+  SpeakingLanguageControl,
+  SpeakingTranslationNotice,
+} from './report/SpeakingLanguageControl';
+import { useSpeakingReportAudio } from '../hooks/useSpeakingReportAudio';
+import { SpeakingRecordingNote } from './report/AnswerPlayback';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Confetti from 'react-confetti';
@@ -5,21 +17,16 @@ import { useWindowSize } from 'react-use';
 import { toast } from 'sonner';
 
 import XPNotification from '@/components/XPNotification';
-import { callEdgeFunction } from '@/utils/api';
+import { reportT } from '@/features/testing/writing/report/reportStrings';
 import { cn } from '@/lib/cn';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { MUTED, PANEL, Pill, TITLE } from '@/features/dashboard/components/primitives';
 
 import AskAiCoachButton from '@/features/ai-coach/components/AskAiCoachButton';
 import SpeakingAnalysis from './SpeakingAnalysis';
+import SpeakingReportBody from './SpeakingReportBody';
 import SpeakingReportErrorState from './SpeakingReportErrorState';
 import ReportHeader from './report/ReportHeader';
-import VerdictPanel from './report/VerdictPanel';
-import TopFixPanel from './report/TopFixPanel';
-import AnswerLengthMap from './report/AnswerLengthMap';
-import AnswersSection from './report/AnswersSection';
-import PracticePlanPanel from './report/PracticePlanPanel';
-import CriteriaDetailPanel from './report/CriteriaDetailPanel';
 import { PRIMARY_BUTTON, QUIET_BUTTON } from './report/reportStyles';
 import { buildSpeakingReport } from '../utils/buildSpeakingReport';
 import { normalizePractice, planWeek, savePracticeState } from '../utils/speakingReportPractice';
@@ -83,13 +90,13 @@ export default function SpeakingReport({
   allPartsConversation,
   allPartsPronunciation,
   detailedFeedback,
+  freshReport = false,
   isGeneratingDetailed: isGeneratingDetailedProp,
   deepDiveError,
   onRetryDeepDive,
   loadingMessage,
 }) {
   const { width, height } = useWindowSize();
-  const [isGeneratingDetailedLocal, setIsGeneratingDetailedLocal] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [activePart, setActivePart] = useState(1);
   const [activeId, setActiveId] = useState(null);
@@ -99,20 +106,50 @@ export default function SpeakingReport({
   const practiceRef = useRef(practice);
   const pendingScrollRef = useRef(null);
 
-  const isGeneratingDetailed = isGeneratingDetailedProp ?? isGeneratingDetailedLocal;
+  const isGeneratingDetailed = isGeneratingDetailedProp;
   const reportDate = useReportDate(testDate, finalEvaluation?.generatedAt);
 
+  const reportLanguageEnabled =
+    SPEAKING_TRANSLATION_ENABLED &&
+    Boolean(
+      sessionId && finalEvaluation && finalEvaluation.assessmentStatus !== 'insufficient_evidence'
+    );
+  const normalizedDetailed = useMemo(
+    () => normalizeSpeakingDeepDive(detailedFeedback),
+    [detailedFeedback]
+  );
+  const sourceReport = useMemo(
+    () => ({ finalEvaluation, detailedFeedback: { questions: normalizedDetailed } }),
+    [finalEvaluation, normalizedDetailed]
+  );
+  const translation = useSpeakingReportLanguage({
+    sessionId,
+    fresh: freshReport,
+    enabled: reportLanguageEnabled,
+    report: sourceReport,
+  });
+  const translated = translation.shown;
+  const { shownLanguage } = translation;
   const report = useMemo(
     () =>
       buildSpeakingReport({
-        finalEvaluation,
+        finalEvaluation: translated.finalEvaluation,
         allPartsConversation,
         allPartsPronunciation,
-        detailedFeedback,
+        detailedFeedback: translated.detailedFeedback,
         partTwoTopic,
       }),
-    [finalEvaluation, allPartsConversation, allPartsPronunciation, detailedFeedback, partTwoTopic]
+    [
+      translated.finalEvaluation,
+      allPartsConversation,
+      allPartsPronunciation,
+      translated.detailedFeedback,
+      partTwoTopic,
+    ]
   );
+
+  const hasRecordedAnswers = report?.answers.some((answer) => answer.turnIds?.length) ?? false;
+  const audio = useSpeakingReportAudio(sessionId, speakingReportAudioEnabled && hasRecordedAnswers);
 
   const week = useMemo(() => planWeek(reportDate.iso || new Date()), [reportDate.iso]);
 
@@ -176,39 +213,26 @@ export default function SpeakingReport({
     [persistPractice]
   );
 
-  const handleGenerateDetailed = async () => {
-    if (!testId || !allPartsConversation) {
-      toast.error('This test’s answers were not saved, so feedback can’t be generated.');
-      return;
-    }
-    setIsGeneratingDetailedLocal(true);
-    try {
-      const response = await callEdgeFunction('generateDetailedSpeakingFeedback', {
-        testId,
-        allPartsConversation,
-      });
-      if (!response.success || !response.detailedAnalysis) {
-        throw new Error('Invalid response format');
-      }
-    } catch (error) {
-      console.error(error);
-      toast.error('Answer feedback could not be generated', {
-        description: 'Try again in a moment.',
-      });
-    } finally {
-      setIsGeneratingDetailedLocal(false);
-    }
-  };
-
   const handleDownloadPdf = async () => {
     if (isDownloadingPdf) return;
     setIsDownloadingPdf(true);
     try {
       const { downloadSpeakingReportPdf } = await import('../utils/speakingReportPdf');
-      downloadSpeakingReportPdf({
-        finalEvaluation,
+      const hasTranslation = translation.status === 'ready';
+      const printable = hasTranslation
+        ? report
+        : buildSpeakingReport({
+            finalEvaluation,
+            allPartsConversation,
+            allPartsPronunciation,
+            detailedFeedback: normalizedDetailed,
+            partTwoTopic,
+          });
+      await downloadSpeakingReportPdf({
+        finalEvaluation: hasTranslation ? translated.finalEvaluation : finalEvaluation,
+        language: hasTranslation ? shownLanguage : 'en',
         testTitle,
-        report,
+        report: printable,
         dateLabel: reportDate.label,
         week,
         practiceDays: practiceRef.current.days,
@@ -263,88 +287,59 @@ export default function SpeakingReport({
       />
 
       <TooltipProvider delayDuration={150}>
-        <main className="mx-auto grid w-full max-w-[1180px] grid-cols-12 gap-3">
+        <main
+          lang={shownLanguage}
+          dir={reportT(shownLanguage).rtl ? 'rtl' : 'ltr'}
+          className="mx-auto grid w-full max-w-[1180px] grid-cols-12 gap-3"
+        >
           <div className="col-span-12">
             <ReportHeader
               testTitle={testTitle}
-              dateLabel={reportDate.label}
+              language={shownLanguage}
+              dateLabel={insufficient ? reportDate.label : undefined}
               dateTime={reportDate.iso}
+              languageControl={
+                reportLanguageEnabled ? <SpeakingLanguageControl translation={translation} /> : null
+              }
               onDownloadPdf={handleDownloadPdf}
               isDownloadingPdf={isDownloadingPdf}
             />
           </div>
+
+          {reportLanguageEnabled && <SpeakingTranslationNotice translation={translation} />}
 
           {insufficient ? (
             <div className="col-span-12">
               <InsufficientEvidence finalEvaluation={finalEvaluation} />
             </div>
           ) : (
-            <>
-              <div className="col-span-12 lg:col-span-4">
-                <VerdictPanel
-                  summary={report.summary}
-                  criteria={report.criteria}
-                  holdingBack={report.holdingBack}
-                  targetTip={finalEvaluation.targetBandTips}
-                />
-              </div>
-              <div className="col-span-12 lg:col-span-8">
-                <TopFixPanel
-                  fix={report.topFix}
-                  onRehearse={(id) => focusAnswer(id, { rehearse: true })}
-                  onShowAnswer={(id) => focusAnswer(id)}
-                />
-              </div>
-
-              <div className="col-span-12">
-                <AnswerLengthMap
-                  answers={report.answers}
-                  basis={report.basis}
-                  delivery={report.delivery}
-                  onSelect={(id) => focusAnswer(id)}
-                  activeId={activeId}
-                />
-              </div>
-
-              <div className="col-span-12 min-w-0 lg:col-span-8">
-                <AnswersSection
-                  answers={report.answers}
-                  basis={report.basis}
-                  parts={report.summary.parts}
-                  activePart={activePart}
-                  onPartChange={setActivePart}
-                  activeId={activeId}
-                  rehearsingId={rehearsingId}
-                  onRehearse={(id) => focusAnswer(id, { rehearse: true })}
-                  onCloseRehearsal={() => setRehearsingId(null)}
-                  onSaveRehearsal={saveRehearsal}
-                  reanswers={practice.reanswers}
-                  flaggedWords={report.flaggedWords}
-                  isGenerating={Boolean(isGeneratingDetailed)}
-                  deepDiveError={deepDiveError}
-                  onRetryDeepDive={onRetryDeepDive || handleGenerateDetailed}
-                  canRequestFeedback={report.answers.length > 0 || Boolean(allPartsConversation)}
-                />
-              </div>
-
-              <aside
-                className="col-span-12 flex min-w-0 flex-col gap-3 lg:col-span-4"
-                aria-label="Practice and scoring detail"
-              >
-                <PracticePlanPanel
-                  drills={report.drills}
-                  week={week}
-                  days={practice.days}
-                  onToggleDay={toggleDay}
-                  sourceId={testId}
-                />
-                <CriteriaDetailPanel
-                  criteria={report.summary.criteria}
-                  strengths={report.summary.strengths}
-                  pronunciationBreakdown={report.pronunciationBreakdown}
-                />
-              </aside>
-            </>
+            <SpeakingReportBody
+              report={report}
+              audio={audio}
+              canCompare={reportLanguageEnabled}
+              language={shownLanguage}
+              testId={testId}
+              sessionId={sessionId}
+              evaluation={{
+                marking: finalEvaluation.generatedAt,
+                feedback: translated.finalEvaluation.feedback,
+                dateLabel: reportDate.label,
+                isGeneratingDetailed,
+                deepDiveError,
+                onRetryDeepDive,
+              }}
+              answers={{
+                activeId,
+                activePart,
+                changePart: setActivePart,
+                rehearsingId,
+                focusAnswer,
+                rehearse: (id) => focusAnswer(id, { rehearse: true }),
+                closeRehearsal: () => setRehearsingId(null),
+                saveRehearsal,
+              }}
+              schedule={{ practice, week, toggleDay }}
+            />
           )}
 
           <nav
@@ -359,6 +354,7 @@ export default function SpeakingReport({
               Take another speaking test
             </Link>
           </nav>
+          <SpeakingRecordingNote state={audio.state} expiresAt={audio.expiresAt} />
         </main>
       </TooltipProvider>
     </div>

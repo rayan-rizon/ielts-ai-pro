@@ -1,3 +1,4 @@
+import { speakingReportT } from '../../utils/speakingReportStrings';
 import React from 'react';
 import { ArrowLeft, Download, LoaderCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -11,9 +12,12 @@ export default function ReportHeader({
   dateTime,
   onDownloadPdf,
   isDownloadingPdf,
+  languageControl,
+  language,
 }) {
+  const t = speakingReportT(language);
   return (
-    <header className={cn(PANEL, 'flex items-center gap-3 px-3 py-2.5 sm:px-4')}>
+    <header className={cn(PANEL, 'flex flex-wrap items-center gap-3 px-3 py-2.5 sm:px-4')}>
       <Link
         to="/speaking"
         aria-label="Back to Speaking"
@@ -26,7 +30,7 @@ export default function ReportHeader({
       </Link>
 
       <div className="min-w-0 flex-1">
-        <p className={cn('text-[11.5px] font-semibold', MUTED)}>Speaking report</p>
+        <p className={cn('text-[11.5px] font-semibold', MUTED)}>{t('report')}</p>
         <h1 className="line-clamp-2 text-[16px] leading-snug sm:truncate font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-[17px]">
           {testTitle || 'IELTS Speaking test'}
         </h1>
@@ -37,6 +41,8 @@ export default function ReportHeader({
           {dateLabel}
         </time>
       )}
+
+      {languageControl}
 
       <button
         type="button"
@@ -49,9 +55,7 @@ export default function ReportHeader({
         ) : (
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
         )}
-        <span className="hidden sm:inline">
-          {isDownloadingPdf ? 'Preparing PDF' : 'Download PDF'}
-        </span>
+        <span className="hidden sm:inline">{isDownloadingPdf ? t('pdfPreparing') : t('pdf')}</span>
         <span className="sm:hidden">PDF</span>
       </button>
     </header>

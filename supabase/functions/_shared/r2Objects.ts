@@ -29,6 +29,16 @@ export function readR2Config(): R2Config | null {
   return { accountId, accessKeyId, secretAccessKey, bucket, publicUrl };
 }
 
+export function readSpeakingR2Config(): R2Config | null {
+  const accountId = Deno.env.get('CLOUDFLARE_ACCOUNT_ID') || '';
+  const bucket = Deno.env.get('R2_SPEAKING_BUCKET') || '';
+  const accessKeyId = Deno.env.get('R2_SPEAKING_ACCESS_KEY_ID') || '';
+  const secretAccessKey = Deno.env.get('R2_SPEAKING_SECRET_ACCESS_KEY') || '';
+  if (!/^[a-f0-9]{32}$/i.test(accountId) || bucket !== 'ielts-speaking-audio') return null;
+  if (!accessKeyId || !secretAccessKey) return null;
+  return { accountId, bucket, accessKeyId, secretAccessKey, publicUrl: '' };
+}
+
 function encodeKey(key: string) {
   return key.split('/').map(encodeURIComponent).join('/');
 }
@@ -45,6 +55,21 @@ export function createR2Objects(config: R2Config) {
 
   return {
     publicUrl: (key: string) => `${config.publicUrl}/${encodeKey(key)}`,
+
+    async presignGet(key: string, seconds: number): Promise<string> {
+      const url = new URL(objectUrl(key));
+      url.searchParams.set('X-Amz-Expires', String(seconds));
+      return (await client.sign(url.toString(), { method: 'GET', aws: { signQuery: true } })).url;
+    },
+
+    async delete(key: string): Promise<void> {
+      const response = await client.fetch(objectUrl(key), {
+        method: 'DELETE',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok && response.status !== 404)
+        throw new Error(`R2 DELETE returned ${response.status}`);
+    },
 
     /** True when the object exists. Throws on anything other than 200/404. */
     async exists(key: string, timeoutMs = 2500): Promise<boolean> {

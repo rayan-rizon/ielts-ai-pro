@@ -102,6 +102,9 @@ const SERVICE_FILTERS = [
 ];
 
 const METRIC_LABEL = {
+  lateClips: 'Files overdue for deletion',
+  failedSaves: 'Failed recording saves',
+  lastCleanup: 'Last successful cleanup',
   attempts: 'Attempts',
   errors: 'Errors',
   errorRate: 'Error rate',

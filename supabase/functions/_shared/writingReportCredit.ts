@@ -29,12 +29,12 @@ export class CreditError extends Error {
   }
 }
 
-async function alreadyPaid({ db, profileId, key }: Charge) {
+async function alreadyPaid({ db, profileId, key, endpoint = CREDIT_ENDPOINT }: Charge) {
   const { data, error } = await db
     .from('ai_api_usage')
     .select('request_metadata')
     .eq('user_id', profileId)
-    .eq('endpoint', CREDIT_ENDPOINT)
+    .eq('endpoint', endpoint)
     .eq('request_metadata->>idempotencyKey', key)
     .maybeSingle();
   if (error) throw new Error('Could not check the writing allowance');
@@ -49,15 +49,17 @@ type Charge = {
   key: string;
   agreed: boolean;
   included: boolean;
+  endpoint?: string;
+  skill?: 'Speaking' | 'Writing';
   metadata: Record<string, unknown>;
 };
 
-async function reserved({ credits, authId, key, metadata }: Charge) {
+async function reserved({ credits, authId, key, metadata, skill = 'Writing' }: Charge) {
   const reservation = await credits.reserve(authId, key, metadata);
   if (!reservation.allowed || !reservation.reservationId)
     throw new CreditError(
       429,
-      'You need 0.15 Writing credits to translate this report.',
+      `You need 0.15 ${skill} credits to translate this report.`,
       'no_credit'
     );
   if (reservation.alreadyReserved)
@@ -69,7 +71,7 @@ async function confirmCredit(charge: Charge) {
   if (!charge.included && !charge.agreed)
     throw new CreditError(
       402,
-      'Translating this report uses 0.15 Writing credits.',
+      `Translating this report uses 0.15 ${charge.skill ?? 'Writing'} credits.`,
       'credit_required',
       await charge.credits.available?.(charge.profileId)
     );

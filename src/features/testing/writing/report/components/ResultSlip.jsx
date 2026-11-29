@@ -296,7 +296,7 @@ function LadderRow({
   );
 }
 
-function BandLadder({ t, criteria, overallBand, targetBand, reducedMotion }) {
+export function BandLadder({ t, criteria, overallBand, targetBand, reducedMotion }) {
   const ladder = buildLadder(criteria, targetBand);
   const [hoveredId, setHoveredId] = useState(null);
   const [hasHovered, setHasHovered] = useState(false);

@@ -1,3 +1,4 @@
+import { reportHash } from '../_shared/reportHash.ts';
 // @ts-ignore
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 // @ts-ignore - Use npm: specifier for Node compatibility
@@ -54,6 +55,8 @@ function buildAuthoritativeConversation(turns: Array<{ request_metadata: Record<
 
 export function buildAuthoritativeV2Conversation(
   turns: Array<{
+    id?: string;
+    audio_duration_ms?: number;
     part_number: number;
     transcript: string | null;
     classification: string | null;
@@ -63,7 +66,10 @@ export function buildAuthoritativeV2Conversation(
     provider_metadata: Record<string, any> | null;
   }>
 ) {
-  const parts: Record<string, Array<{ speaker: 'user' | 'ai'; text: string }>> = {};
+  const parts: Record<
+    string,
+    Array<{ speaker: 'user' | 'ai'; text: string; turnId?: string; durationMs?: number }>
+  > = {};
   const scorableParts = new Set<number>();
   const completedParts = new Set<number>();
   const nonAnswers: Array<{ part: number; classification: string; transcript: string }> = [];
@@ -90,7 +96,12 @@ export function buildAuthoritativeV2Conversation(
     }
     scorableParts.add(part);
     parts[part] = parts[part] || [];
-    parts[part].push({ speaker: 'user', text: transcript });
+    parts[part].push({
+      speaker: 'user',
+      text: transcript,
+      ...(turn.id ? { turnId: turn.id } : {}),
+      ...(turn.audio_duration_ms ? { durationMs: turn.audio_duration_ms } : {}),
+    });
     const examinerText = String(turn.response_payload?.examinerText || '').trim();
     if (examinerText) parts[part].push({ speaker: 'ai', text: examinerText });
   }
@@ -140,6 +151,20 @@ function buildInsufficientEvidenceEvaluation(params: {
  * This endpoint is called ONLY after ALL 3 parts of the speaking test are complete.
  * It generates a comprehensive evaluation using official IELTS Band Descriptors.
  */
+async function assignIncludedSpeakingLanguage(
+  db: any,
+  report: { profileId: string; sessionId: string; marking: string }
+) {
+  if (Deno.env.get('SPEAKING_REPORT_LANGUAGE') !== 'on') return;
+  const version = await reportHash([report.marking, CURRENT_EVALUATION_VERSION]);
+  const result = await db.rpc('assign_speaking_report_language', {
+    p_profile_id: report.profileId,
+    p_session_id: report.sessionId,
+    p_version: version,
+  });
+  if (result.error) console.warn('Speaking report language could not be assigned');
+}
+
 serve(async (req: Request) => {
   const corsHeaders = getCorsHeaders(req);
 
@@ -293,7 +318,7 @@ serve(async (req: Request) => {
       const { data: v2Turns, error: v2TurnsError } = await supabase
         .from('speaking_turns')
         .select(
-          'part_number, transcript, classification, is_valid_answer, action, response_payload, provider_metadata'
+          'id, audio_duration_ms, part_number, transcript, classification, is_valid_answer, action, response_payload, provider_metadata'
         )
         .eq('test_session_id', speakingSessionId)
         .eq('user_id', userProfile?.id)
@@ -419,7 +444,14 @@ serve(async (req: Request) => {
     // SECURITY: Cap transcript size to prevent token-draining attacks
     const MAX_TRANSCRIPT_CHARS = 20000; // ~3500 spoken words — well above any IELTS test
     const transcriptSize =
-      JSON.stringify(authoritativeConversation.parts).length +
+      JSON.stringify(
+        Object.fromEntries(
+          Object.entries(authoritativeConversation.parts).map(([part, entries]) => [
+            part,
+            entries.map(({ speaker, text }) => ({ speaker, text })),
+          ])
+        )
+      ).length +
       JSON.stringify(partContexts).length +
       JSON.stringify(persistedPronunciation).length;
     if (transcriptSize > MAX_TRANSCRIPT_CHARS) {
@@ -510,6 +542,7 @@ serve(async (req: Request) => {
         ...(v2State ? { nonAnswers: v2NonAnswers } : {}),
         model: providerResult.model,
         generatedAt: new Date().toISOString(),
+        ...(Deno.env.get('SPEAKING_AUTO_FEEDBACK') === 'on' ? { autoAnswerFeedback: true } : {}),
         speakingSessionId,
         evaluationVersion: CURRENT_EVALUATION_VERSION,
       };
@@ -622,6 +655,12 @@ serve(async (req: Request) => {
         .eq('user_id', userProfile?.id);
     }
 
+    await assignIncludedSpeakingLanguage(supabase, {
+      profileId: userProfile.id,
+      sessionId: speakingSessionId,
+      marking: evaluation.generatedAt ?? evaluatedAt,
+    }).catch(() => console.warn('Speaking report language could not be assigned'));
+
     const { data: xpAward, error: xpAwardError } = await supabase.rpc('award_user_points', {
       p_auth_id: user.id,
       p_points: 140,
@@ -632,6 +671,7 @@ serve(async (req: Request) => {
 
     const responsePayload = {
       success: true,
+      allPartsConversation: authoritativeConversation.parts,
       evaluation,
       sessionPersisted: true,
       xpAward: {

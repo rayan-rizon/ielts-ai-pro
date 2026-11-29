@@ -10,7 +10,7 @@ export function normalizeVocabularyTerm(word) {
     .toLocaleLowerCase();
 }
 
-export function useWritingVocabularySave(user) {
+export function useWritingVocabularySave(user, source = 'Writing') {
   const [savedVocabularyTerms, setSavedVocabularyTerms] = useState(() => new Set());
   const [savingVocabularyTerms, setSavingVocabularyTerms] = useState(() => new Set());
   const savingTermsRef = useRef(new Set());
@@ -57,14 +57,14 @@ export function useWritingVocabularySave(user) {
         const item = await VocabularyItem.create({
           word: term,
           definition: usageNote
-            ? `Writing usage note: ${usageNote}`
-            : `Alternative to “${original || 'your wording'}” in this writing context.`,
+            ? `${source} usage note: ${usageNote}`
+            : `Alternative to “${original || 'your wording'}” in this ${source.toLowerCase()} context.`,
           example: String(example || '').trim(),
           user_id: user.id,
           created_by: user.id,
           mastery_level: 0,
           next_review_date: nextReviewDate,
-          source: 'Writing',
+          source,
         });
         setSavedVocabularyTerms((current) => new Set(current).add(termKey));
         toast.success(`“${term}” added to your vocabulary list.`);
@@ -81,7 +81,7 @@ export function useWritingVocabularySave(user) {
         });
       }
     },
-    [savedVocabularyTerms, user]
+    [savedVocabularyTerms, source, user]
   );
 
   return { onSaveVocabularyWord, savedVocabularyTerms, savingVocabularyTerms };

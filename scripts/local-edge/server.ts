@@ -30,9 +30,7 @@ const names = (
   .map((name: string) => name.trim())
   .filter(Boolean);
 
-const missing = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'].filter(
-  (name) => !env.get(name)
-);
+const missing = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'].filter((name) => !env.get(name));
 if (missing.length) {
   console.error(`Missing ${missing.join(', ')}. Add them to .env or supabase/functions/.env.`);
   Deno.exit(1);
@@ -40,10 +38,17 @@ if (missing.length) {
 
 type Handler = (request: Request) => Response | Promise<Response>;
 const handlers = new Map<string, Handler>();
+const serveLocally = Deno.serve.bind(Deno);
 for (const name of names) {
-  (globalThis as any).__registerLocalEdgeHandler = (handler: Handler) =>
-    handlers.set(name, handler);
-  await import(new URL(`../../supabase/functions/${name}/index.ts`, import.meta.url).href);
+  const register = (handler: Handler) => handlers.set(name, handler);
+  (globalThis as any).__registerLocalEdgeHandler = register;
+  Deno.serve = register;
+  try {
+    await import(new URL(`../../supabase/functions/${name}/index.ts`, import.meta.url).href);
+  } finally {
+    Deno.serve = serveLocally;
+    delete (globalThis as any).__registerLocalEdgeHandler;
+  }
   if (!handlers.has(name)) throw new Error(`${name} did not register a handler`);
 }
 

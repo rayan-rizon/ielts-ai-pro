@@ -1162,6 +1162,31 @@ function getStringOrDefault(value: unknown, defaultValue = ''): string {
   return typeof value === 'string' && value.trim() ? value.trim() : defaultValue;
 }
 
+function readBetterWord(item: any, transcript: string) {
+  const original = getStringOrDefault(item?.original);
+  const better = getStringOrDefault(item?.better);
+  const reason = getStringOrDefault(item?.reason);
+  if (![original, better, reason].every(Boolean)) return null;
+  if (Math.max(original.length, better.length) > 80) return null;
+  if (reason.length > 200) return null;
+  if (!transcript.includes(original)) return null;
+  if (original.toLowerCase() === better.toLowerCase()) return null;
+  return { original, better, reason };
+}
+
+function groundedBetterWords(value: unknown, transcript: string) {
+  if (!Array.isArray(value)) return [];
+  const result = new Map<string, NonNullable<ReturnType<typeof readBetterWord>>>();
+  for (const item of value) {
+    const word = readBetterWord(item, transcript);
+    if (!word) continue;
+    const key = word.original.toLowerCase();
+    if (!result.has(key)) result.set(key, word);
+    if (result.size === 2) break;
+  }
+  return [...result.values()];
+}
+
 function processDetailedSpeakingItem(item: any, candidateSource: Record<string, string>) {
   const part = Number(item.part);
   const source = candidateSource[String(part)] || '';
@@ -1176,6 +1201,7 @@ function processDetailedSpeakingItem(item: any, candidateSource: Record<string, 
     grammaticalErrors: extractGrammaticalErrors(item.grammaticalErrors, item.candidateAnswer),
     topicDrift: getStringOrDefault(item.topicDrift, 'null'),
     suggestedAnswer: getStringOrDefault(item.suggestedAnswer),
+    betterWords: groundedBetterWords(item.betterWords, item.candidateAnswer),
     feedback: getStringOrDefault(item.feedback),
     focus: SPEAKING_FOCUS_CRITERIA.has(item.focus) ? item.focus : null,
     issue: SPEAKING_ANSWER_ISSUES.has(item.issue) ? item.issue : null,

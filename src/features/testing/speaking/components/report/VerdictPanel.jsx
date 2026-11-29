@@ -1,110 +1,81 @@
+import { speakingCriterionT, speakingReportT } from '../../utils/speakingReportStrings';
 import React from 'react';
+import { useReducedMotion } from 'framer-motion';
+import { useAuth } from '@/features/auth/context/AuthContext';
 import { cn } from '@/lib/cn';
-import {
-  InfoTip,
-  MUTED,
-  NUM,
-  Panel,
-  Pill,
-  TITLE,
-  WELL,
-} from '@/features/dashboard/components/primitives';
+import { NUM, Pill } from '@/features/dashboard/components/primitives.jsx';
+import { BandLadder } from '@/features/testing/writing/report/components/ResultSlip';
+import { reportT } from '@/features/testing/writing/report/reportStrings';
+import { usePreviousSpeakingBand } from '../../hooks/usePreviousSpeakingBand';
 import { formatBandScore } from '../../utils/speakingReportSummary';
-import { compactText } from '../../utils/speakingReportHelpers';
 
-function CriterionRow({ criterion, isLowest }) {
-  const pct = criterion.value == null ? 0 : (criterion.value / 9) * 100;
+export default function VerdictPanel({
+  summary,
+  criteria,
+  holdingBack,
+  feedback,
+  dateLabel,
+  sessionId,
+  markedAt,
+  language = 'en',
+}) {
+  const { userProfile } = useAuth();
+  const reducedMotion = useReducedMotion();
+  const t = reportT(language);
+  const copy = speakingReportT(language);
+  const previousBand = usePreviousSpeakingBand(userProfile?.id, sessionId, markedAt);
+  const rows = criteria
+    .filter(({ value }) => Number.isFinite(value))
+    .map((criterion) => ({
+      id: criterion.key,
+      label: speakingCriterionT(copy, criterion.key, criterion.label),
+      score: criterion.value,
+      isLowest: !holdingBack?.level && criterion.key === holdingBack?.key,
+    }));
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_2.25rem] items-center gap-x-3 gap-y-1">
-      <div className="flex min-w-0 items-center gap-1.5">
-        <span className="truncate text-[12.5px] font-semibold text-slate-700 dark:text-slate-200">
-          {criterion.label}
-        </span>
-        {isLowest && <Pill tone="warn">Lowest</Pill>}
-      </div>
-      <span
-        className={cn(
-          NUM,
-          'row-span-2 text-right text-[15px] font-extrabold text-slate-900 dark:text-white'
-        )}
-      >
-        {criterion.value == null ? '—' : formatBandScore(criterion.value)}
-      </span>
-      <div className={cn('h-1.5 overflow-hidden rounded-full', WELL)} aria-hidden="true">
-        <div
-          className={cn(
-            'h-full rounded-full',
-            isLowest ? 'bg-[rgb(var(--signal-warn))]' : 'bg-[rgb(var(--panel-accent))]'
-          )}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-    </li>
-  );
-}
-
-export default function VerdictPanel({ summary, criteria, holdingBack, targetTip }) {
-  const lowestKey = holdingBack && !holdingBack.level ? holdingBack.key : null;
-  const tip = compactText(targetTip, { maxSentences: 1, maxChars: 180 });
-
-  return (
-    <Panel className="h-full p-4" aria-labelledby="speaking-verdict-title">
-      <h2 id="speaking-verdict-title" className="sr-only">
-        Your band score
-      </h2>
-
-      <div className="flex items-end justify-between gap-3">
+    <section
+      aria-labelledby="speaking-verdict-title"
+      className="@container rounded-2xl bg-[#17183d] p-5 text-white sm:p-6"
+    >
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
         <div>
-          <p className={cn('text-[12px] font-semibold', MUTED)}>Overall band</p>
-          <p
-            className={cn(
-              NUM,
-              'mt-0.5 text-[52px] font-extrabold leading-[0.9] tracking-[-0.04em] text-slate-900 dark:text-white'
-            )}
-          >
-            {formatBandScore(summary.overallScore)}
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-1.5 pb-1 text-right">
-          <span className="text-[12px] font-bold text-slate-700 dark:text-slate-200">
-            {summary.bandInfo.label}
-          </span>
-          {summary.isTranscriptEstimate && (
-            <span className="inline-flex items-center gap-0.5">
-              <Pill tone="warn">Estimate</Pill>
-              <InfoTip label="Why this is an estimate">
-                We couldn’t measure your pronunciation from the recording, so this band is based
-                only on the words you said.
-              </InfoTip>
+          <h2 id="speaking-verdict-title" className="text-sm font-bold text-[#ccceef]">
+            {copy('result')}
+          </h2>
+          {dateLabel && <p className="mt-1 text-xs text-[#b0b3da]">{dateLabel}</p>}
+          <div className="my-4 flex flex-wrap items-end gap-x-3 gap-y-2">
+            <span
+              className={cn(NUM, 'text-6xl leading-none font-extrabold tracking-tight sm:text-7xl')}
+            >
+              {Number.isFinite(Number(summary.overallScore))
+                ? Number(summary.overallScore).toFixed(1)
+                : formatBandScore(summary.overallScore)}
             </span>
-          )}
-        </div>
-      </div>
-
-      <ul className="mt-4 space-y-3" aria-label="Scores by criterion">
-        {criteria.map((criterion) => (
-          <CriterionRow
-            key={criterion.key}
-            criterion={criterion}
-            isLowest={criterion.key === lowestKey}
-          />
-        ))}
-      </ul>
-
-      {holdingBack && (
-        <div className="mt-4 border-t border-[#eceafa] pt-3 dark:border-white/10">
-          <p className={cn(TITLE, 'text-[12.5px]')}>
-            {holdingBack.level
-              ? 'All your scores are the same'
-              : `${holdingBack.label} is your weakest area`}
-          </p>
-          {(tip || holdingBack.level) && (
-            <p className={cn('mt-1 text-[12px] leading-relaxed', MUTED)}>
-              {tip || 'Your next step shows the easiest way to improve.'}
+            <span className="pb-1 text-sm font-bold">
+              {copy('ladderOverall')} {copy('bandLabel')}
+            </span>
+            {summary.isTranscriptEstimate && <Pill tone="warn">Estimate</Pill>}
+          </div>
+          {previousBand !== null && (
+            <p className="mb-3 text-xs text-[#ccceef]">
+              Previous Speaking band {formatBandScore(previousBand)}
             </p>
           )}
+          {feedback && (
+            <div className="border-t border-white/15 pt-3">
+              <h3 className="text-sm font-bold text-[#ccceef]">{copy('examiner')}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-[#ededff]">{feedback}</p>
+            </div>
+          )}
         </div>
-      )}
-    </Panel>
+        <BandLadder
+          t={t}
+          criteria={rows}
+          targetBand={userProfile?.target_band_score}
+          overallBand={summary.overallScore}
+          reducedMotion={reducedMotion}
+        />
+      </div>
+    </section>
   );
 }

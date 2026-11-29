@@ -47,6 +47,7 @@ function AccountDeletionSection() {
           'Your user profile and authentication credentials',
           'All test sessions, scores, and performance history',
           'AI feedback and writing/speaking submissions',
+          'Saved Speaking recordings',
           'Vocabulary lists and learning progress',
           'Achievement records and gamification data',
           'Consent history and preference records',
@@ -64,6 +65,44 @@ function AccountDeletionSection() {
         account but kept until six months after the payment, so that refunds, chargebacks, and fraud
         checks can still be handled. They are then deleted.
       </p>
+    </LegalSection>
+  );
+}
+
+function RetentionSection() {
+  return (
+    <LegalSection id="retention" title="Data retention">
+      <p>We retain your data for the following periods:</p>
+      <p>
+        When Speaking replay is available, we keep your spoken answers so you can replay them in
+        your report. To request earlier removal, email{' '}
+        <a href="mailto:mail@ieltsai.pro">mail@ieltsai.pro</a>. Browser speech recognition for
+        practice re-answers may be processed by your browser provider.
+      </p>
+      <LegalTable
+        caption="Data retention periods by data type"
+        columns={['Data type', 'Retention period']}
+        rows={[
+          ['Account and profile data', 'Until account deletion + 30 days'],
+          ['Test performance data', 'Until account deletion'],
+          [
+            'Speaking recordings available for report playback',
+            '24 hours from recording on Free, or 7 days on Pro, Premium and institution access. Upgrading extends recordings still available. Files are normally erased within an hour after expiry.',
+          ],
+          [
+            'Payment, refund, and dispute records',
+            'Up to 6 months from the payment, including after account deletion',
+          ],
+          ['AI usage records', 'Up to 6 months, or until account deletion if sooner'],
+          [
+            'First payment date and refund count',
+            'Until account deletion (so the 7-day refund applies only to a first purchase)',
+          ],
+          ['Consent records', 'Until account deletion + 3 years'],
+          ['Security logs', '90 days'],
+          ['Backup data', '90 days after deletion'],
+        ]}
+      />
     </LegalSection>
   );
 }
@@ -307,29 +346,7 @@ export default function PrivacyPolicy() {
           </p>
         </LegalSection>
 
-        <LegalSection id="retention" title="Data retention">
-          <p>We retain your data for the following periods:</p>
-          <LegalTable
-            caption="Data retention periods by data type"
-            columns={['Data type', 'Retention period']}
-            rows={[
-              ['Account and profile data', 'Until account deletion + 30 days'],
-              ['Test performance data', 'Until account deletion'],
-              [
-                'Payment, refund, and dispute records',
-                'Up to 6 months from the payment, including after account deletion',
-              ],
-              ['AI usage records', 'Up to 6 months, or until account deletion if sooner'],
-              [
-                'First payment date and refund count',
-                'Until account deletion (so the 7-day refund applies only to a first purchase)',
-              ],
-              ['Consent records', 'Until account deletion + 3 years'],
-              ['Security logs', '90 days'],
-              ['Backup data', '90 days after deletion'],
-            ]}
-          />
-        </LegalSection>
+        <RetentionSection />
 
         <LegalSection id="california" title="California residents (CCPA)">
           <p>

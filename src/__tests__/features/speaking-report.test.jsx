@@ -69,7 +69,7 @@ describe('speaking report', () => {
       screen.getByText('2 of your 2 answers were shorter than the target.')
     ).toBeInTheDocument();
     expect(screen.getByText('How much you said')).toBeInTheDocument();
-    expect(screen.getByText('Your 7-day plan')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Practise next' })).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(3);
     expect(screen.getByRole('heading', { name: 'Where did you grow up?' })).toBeInTheDocument();
   });

@@ -69,6 +69,11 @@ const normalizeProviderHealth = (data) => {
   return service;
 };
 
+function loadSpeakingAudioHealth(hours) {
+  if (import.meta.env.VITE_SPEAKING_AUDIO_HEALTH !== 'on') return null;
+  return readAdminRpc(supabase, 'get_speaking_audio_health', { p_hours: hours }).catch(() => null);
+}
+
 export const PlatformHealth = {
   /**
    * @param {number} hours lookback window
@@ -87,9 +92,10 @@ export const PlatformHealth = {
         return { data: null, error: providerError };
       }
     };
-    const [data, providerResult] = await Promise.all([
+    const [data, providerResult, audioResult] = await Promise.all([
       readAdminRpc(supabase, 'get_platform_health', { p_hours: normalizedHours }),
       loadProviderHealth(),
+      loadSpeakingAudioHealth(normalizedHours),
     ]);
     assertHealthPayload(data);
 
@@ -116,7 +122,8 @@ export const PlatformHealth = {
       providerService = normalizeProviderHealth(providerResult?.data);
     }
 
-    const allServices = [...services, providerService].sort(
+    const audio = audioResult?.service;
+    const allServices = [...services, providerService, ...(audio ? [audio] : [])].sort(
       (a, b) =>
         (STATUS_SEVERITY[a.status] ?? 99) - (STATUS_SEVERITY[b.status] ?? 99) ||
         a.label.localeCompare(b.label)

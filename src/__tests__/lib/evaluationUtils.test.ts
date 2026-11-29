@@ -514,3 +514,27 @@ describe('evaluationUtils', () => {
     });
   });
 });
+
+it('keeps only grounded distinct better words for an answer', () => {
+  const candidateAnswer = 'The bus was very good and easy to use.';
+  const [answer] = normalizeDetailedSpeakingEvaluation(
+    [
+      {
+        part: 1,
+        question: 'How was the bus?',
+        candidateAnswer,
+        betterWords: [
+          { original: 'very good', better: 'excellent', reason: 'More precise.' },
+          { original: 'very good', better: 'great', reason: 'Repeats the same suggestion.' },
+          { original: 'a train', better: 'railway', reason: 'Unsupported.' },
+          { original: 'easy to use', better: 'convenient', reason: 'A more concise phrase.' },
+        ],
+      },
+    ],
+    { 1: candidateAnswer }
+  );
+  expect(answer?.betterWords).toEqual([
+    { original: 'very good', better: 'excellent', reason: 'More precise.' },
+    { original: 'easy to use', better: 'convenient', reason: 'A more concise phrase.' },
+  ]);
+});

@@ -116,6 +116,10 @@ function questionFromExaminer(text) {
  * Consecutive recordings for one question (a Part 2 talk split by a pause)
  * are merged into a single answer.
  */
+function recordingTurnIds(entry) {
+  return typeof entry.turnId === 'string' ? [entry.turnId] : [];
+}
+
 export function extractAnswers(allPartsConversation = {}, { partTwoTopic } = {}) {
   const answers = [];
 
@@ -134,7 +138,9 @@ export function extractAnswers(allPartsConversation = {}, { partTwoTopic } = {})
       if (entry.speaker === 'user') {
         if (!isMeaningfulAnswer(entry)) continue;
         const durationMs = validDuration(entry.durationMs);
+        const turnIds = recordingTurnIds(entry);
         if (openAnswer) {
+          openAnswer.turnIds.push(...turnIds);
           openAnswer.text = `${openAnswer.text} ${text}`;
           openAnswer.words = countWords(openAnswer.text);
           openAnswer.durationMs =
@@ -155,6 +161,7 @@ export function extractAnswers(allPartsConversation = {}, { partTwoTopic } = {})
           words: countWords(text),
           durationMs,
           feedback: null,
+          turnIds,
         };
         answers.push(openAnswer);
       } else if (!PROCEDURAL_EXAMINER.some((pattern) => pattern.test(text))) {
@@ -189,7 +196,7 @@ export function attachFeedback(answers, questions) {
 
     if (match) {
       used.add(match.id);
-      match.feedback = item;
+      match.feedback = { ...item, index };
       if (item.question) match.question = item.question;
       return;
     }
@@ -204,7 +211,7 @@ export function attachFeedback(answers, questions) {
       text: item.candidateAnswer,
       words: countWords(item.candidateAnswer),
       durationMs: null,
-      feedback: item,
+      feedback: { ...item, index },
     });
     used.add(`p${item.part}-f${index}`);
   });

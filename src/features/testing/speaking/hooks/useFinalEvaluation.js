@@ -1,3 +1,4 @@
+import { useSpeakingEvaluationLanguage } from './useSpeakingEvaluationLanguage';
 import { useCallback, useEffect, useState } from 'react';
 
 import { callEdgeFunction } from '@/utils/api';
@@ -92,6 +93,7 @@ export default function useFinalEvaluation({
 }) {
   const [loadingMessage, setLoadingMessage] = useState('Analyzing Performance...');
   const [finalEvaluation, setFinalEvaluation] = useState(null);
+  const [freshReport, setFreshReport] = useState(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [evaluationError, setEvaluationError] = useState(null);
 
@@ -144,6 +146,10 @@ export default function useFinalEvaluation({
         });
 
         if (response.success && response.evaluation) {
+          setFreshReport({
+            sessionId: session?.id,
+            allPartsConversation: response.allPartsConversation,
+          });
           await handleEvaluationSuccess({
             response,
             session,
@@ -207,6 +213,8 @@ export default function useFinalEvaluation({
     ]
   );
 
+  const languageGate = useSpeakingEvaluationLanguage(session?.id, requestFinalEvaluation);
+  const fresh = Boolean(freshReport && freshReport.sessionId === session?.id);
   return {
     loadingMessage,
     finalEvaluation,
@@ -214,6 +222,9 @@ export default function useFinalEvaluation({
     isEvaluating,
     evaluationError,
     setEvaluationError,
-    requestFinalEvaluation,
+    requestFinalEvaluation: languageGate.request,
+    languageGate,
+    freshReport: fresh,
+    savedConversation: fresh ? freshReport.allPartsConversation : null,
   };
 }

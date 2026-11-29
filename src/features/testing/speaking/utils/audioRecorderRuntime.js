@@ -1,3 +1,4 @@
+import { speakingWaveform } from './speakingWaveform';
 import { getAutoFinishCountdown } from './speakingCaptureUtils';
 
 export const MAX_RECORDING_DURATION = 120000;
@@ -193,6 +194,7 @@ function createAnalysisLoop(runtime, samples) {
     const now = Date.now();
     const rms = calculateRms(samples);
     refs.peakRms.current = Math.max(refs.peakRms.current, rms);
+    refs.waveformLevels?.current?.push(rms);
 
     if (!refs.analyserReady.current && refs.audioContext.current?.state === 'running') {
       refs.analyserReady.current = true;
@@ -512,6 +514,7 @@ function resetRecorderCapture(runtime) {
   refs.speechDetected.current = false;
   refs.analyserReady.current = false;
   refs.peakRms.current = 0;
+  if (refs.waveformLevels?.current) refs.waveformLevels.current = [];
   refs.voiceFrames.current = 0;
   refs.lastVoiceAt.current = 0;
   refs.graceStartedAt.current = null;
@@ -568,6 +571,7 @@ function buildRecordingMetadata(runtime, duration) {
     // confident contains no speech at all.
     speechDetected: resolveSpeechDetected(refs),
     stopReason: refs.stopReason.current,
+    ...(refs.waveformLevels ? { audioPeaks: speakingWaveform(refs.waveformLevels.current) } : {}),
   };
 }
 

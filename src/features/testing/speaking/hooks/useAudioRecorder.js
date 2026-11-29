@@ -1,3 +1,4 @@
+import { speakingReportAudioEnabled } from '../utils/speakingReportConfig';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
@@ -34,6 +35,7 @@ function useRecorderRefs(partNumber, handsFreeEnabled) {
     analyserSource: useRef(null),
     analyserReady: useRef(false),
     peakRms: useRef(0),
+    waveformLevels: useRef(speakingReportAudioEnabled ? [] : null),
     analysisTimer: useRef(null),
     silenceMonitor: useRef(null),
     noiseFloor: useRef(MIN_VOICE_THRESHOLD / 2),

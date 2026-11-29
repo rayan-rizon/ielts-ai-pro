@@ -1,3 +1,4 @@
+import { LanguagePromptDialog } from '@/features/testing/writing/report/components/LanguagePromptDialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
@@ -278,6 +279,9 @@ export default function SpeakingTest() {
     earnedXP,
     requestFinalEvaluation,
     fireDeepDive,
+    languageGate,
+    freshReport,
+    savedConversation,
   } = useSpeakingEvaluation({
     testId,
     session,
@@ -723,105 +727,114 @@ export default function SpeakingTest() {
   });
 
   return (
-    <SpeakingTestPageView
-      error={error}
-      isLoading={isLoading}
-      isTestComplete={isTestComplete}
-      navigate={navigate}
-      reportProps={{
-        testDate: session?.completed_at || session?.created_at,
-        finalEvaluation,
-        isEvaluating,
-        evaluationError,
-        testTitle,
-        loadingMessage,
-        allPartsPronunciation: allPartsAcousticMetrics,
-        onRetryEvaluation: () => {
-          setEvaluationError(null);
-          requestFinalEvaluation();
-        },
-        showConfetti,
-        onConfettiComplete: () => setShowConfetti(false),
-        showXPNotification,
-        earnedXP,
-        onXPComplete: () => setShowXPNotification(false),
-        isExitingRef: isExiting,
-        testId,
-        sessionId: session?.id,
-        savedPractice: session?.content_data?.reportPractice,
-        partTwoTopic: allParts?.[2]?.title,
-        allPartsConversation,
-        detailedFeedback,
-        isGeneratingDetailed,
-        deepDiveError,
-        onRetryDeepDive: () => fireDeepDive(allPartsConversation),
-      }}
-      shellProps={{
-        allParts,
-        authUser,
-        blocker,
-        currentPart,
-        currentPartNumber,
-        exitDialogProps: {
-          onOpenChange: setShowExitDialog,
+    <>
+      {languageGate.prompt && (
+        <LanguagePromptDialog onChoose={languageGate.choose} saveFailed={languageGate.saveFailed} />
+      )}
+      <SpeakingTestPageView
+        error={error}
+        isLoading={isLoading}
+        isTestComplete={isTestComplete}
+        navigate={navigate}
+        reportProps={{
+          testDate: session?.completed_at || session?.created_at,
+          finalEvaluation,
+          isEvaluating,
+          evaluationError,
+          testTitle,
+          loadingMessage,
+          allPartsPronunciation: allPartsAcousticMetrics,
+          onRetryEvaluation: () => {
+            setEvaluationError(null);
+            requestFinalEvaluation();
+          },
+          showConfetti,
+          onConfettiComplete: () => setShowConfetti(false),
+          showXPNotification,
+          earnedXP,
+          onXPComplete: () => setShowXPNotification(false),
           isExitingRef: isExiting,
-          onBeforeExit: flushCurrentSession,
-        },
-        headerProps: {
-          currentQuestionIndex,
-          timeLeft,
-          isMuted,
-          setIsMuted,
-        },
-        conversationPanelProps: {
-          conversation,
-          testStarted,
-          isPartComplete,
-          moveToNextPart,
-          isPartTransitioning,
-          conversationContainerRef,
-          isPart2Prep,
-          isPart2Intro,
-          cueCardTopic,
-          prepTimeLeft,
-          handleStartPart2Speaking,
-          ...recorder,
-          isProcessing,
-          isSpeaking,
-          isTTSLoading,
-          activeSpeechText,
-          isPlaybackActive,
-          speechProgress,
-          processingStatus,
+          testId,
+          sessionId: session?.id,
+          savedPractice: session?.content_data?.reportPractice,
+          partTwoTopic: allParts?.[2]?.title,
+          allPartsConversation:
+            savedConversation ||
+            session?.content_data?.allPartsConversation ||
+            allPartsConversation,
+          freshReport,
+          detailedFeedback,
+          isGeneratingDetailed,
+          deepDiveError,
+          onRetryDeepDive: () => fireDeepDive(allPartsConversation),
+        }}
+        shellProps={{
+          allParts,
+          authUser,
+          blocker,
+          currentPart,
+          currentPartNumber,
+          exitDialogProps: {
+            onOpenChange: setShowExitDialog,
+            isExitingRef: isExiting,
+            onBeforeExit: flushCurrentSession,
+          },
+          headerProps: {
+            currentQuestionIndex,
+            timeLeft,
+            isMuted,
+            setIsMuted,
+          },
+          conversationPanelProps: {
+            conversation,
+            testStarted,
+            isPartComplete,
+            moveToNextPart,
+            isPartTransitioning,
+            conversationContainerRef,
+            isPart2Prep,
+            isPart2Intro,
+            cueCardTopic,
+            prepTimeLeft,
+            handleStartPart2Speaking,
+            ...recorder,
+            isProcessing,
+            isSpeaking,
+            isTTSLoading,
+            activeSpeechText,
+            isPlaybackActive,
+            speechProgress,
+            processingStatus,
+            handsFreeEnabled: isHandsFree,
+            onInterruptSpeech: canInterruptSpeech ? handleInterruptSpeech : undefined,
+            timeExpired: testStarted && timeLeft === 0,
+            timerExpiredRef,
+            handleStartTest,
+            speakingMode,
+            setSpeakingMode: examinerVoiceSelection.handleSpeakingModeChange,
+            examinerVoice,
+            onExaminerVoiceChange: examinerVoiceSelection.handleExaminerVoiceChange,
+            onVoicePreview: examinerVoiceSelection.handleVoicePreview,
+            previewVoice: examinerVoiceSelection.previewVoice,
+            speakingV2Available,
+          },
+          isTestComplete,
           handsFreeEnabled: isHandsFree,
-          onInterruptSpeech: canInterruptSpeech ? handleInterruptSpeech : undefined,
-          timeExpired: testStarted && timeLeft === 0,
-          timerExpiredRef,
-          handleStartTest,
+          setHandsFreeEnabled: handleHandsFreeChange,
+          setShowExitDialog,
+          showExitDialog,
+          showUpgradeDialog,
+          testStarted,
+          testTitle,
+          totalParts: Object.keys(allParts).length,
           speakingMode,
-          setSpeakingMode: examinerVoiceSelection.handleSpeakingModeChange,
-          examinerVoice,
-          onExaminerVoiceChange: examinerVoiceSelection.handleExaminerVoiceChange,
-          onVoicePreview: examinerVoiceSelection.handleVoicePreview,
-          previewVoice: examinerVoiceSelection.previewVoice,
-          speakingV2Available,
-        },
-        isTestComplete,
-        handsFreeEnabled: isHandsFree,
-        setHandsFreeEnabled: handleHandsFreeChange,
-        setShowExitDialog,
-        showExitDialog,
-        showUpgradeDialog,
-        testStarted,
-        testTitle,
-        totalParts: Object.keys(allParts).length,
-        speakingMode,
-        speakingV2State,
-        upgradeDialogProps: {
-          onOpenChange: setShowUpgradeDialog,
-          isExitingRef: isExiting,
-        },
-      }}
-    />
+          speakingV2State,
+          upgradeDialogProps: {
+            onOpenChange: setShowUpgradeDialog,
+            isExitingRef: isExiting,
+          },
+        }}
+      />
+    </>
   );
 }

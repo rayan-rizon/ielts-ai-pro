@@ -190,6 +190,7 @@ export function readingAssistantPrimaryModel(action: string) {
 }
 export const WRITING_PRIMARY_MODEL = 'openai/gpt-6-luna';
 export const WRITING_DIRECT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const SPEAKING_BAND_MODEL_MAX_OUTPUT_TOKENS = 1_600;
 export const SPEAKING_DETAILED_FEEDBACK_PRIMARY_MODEL = 'openai/gpt-6-luna';
 export const SPEAKING_DETAILED_FEEDBACK_FALLBACK_MODEL = 'gemini-2.5-flash';
 // 7168 leaves room for the per-answer issue/focus/why tags (about 40 tokens
@@ -332,6 +333,32 @@ export const AI_ROUTES: AiRoute[] = [
     ],
     notes:
       'Not used for English reports unless the learner asks for a Band 7 or 8 version (up to 3000 output tokens). Results are cached 180 days in ai_feedback_cache under wra: hashes with model and cost in feedback_json.meta; nothing is written to ai_api_usage, so no learner quota is touched. New generations are limited to 30 per learner and 150 overall per hour.',
+  },
+  {
+    id: 'speaking-report-assist',
+    surface: 'Speaking report: translated explanations and Band 7/8 answer comparison',
+    file: 'supabase/functions/speaking-report-assist/index.ts',
+    maxOutputTokens: 7000,
+    timeoutMs: 30000,
+    steps: [
+      {
+        model: WRITING_PRIMARY_MODEL,
+        role: 'primary',
+        when: 'Whenever OPENROUTER_API_KEY is set: one call per uncached translation or Band comparison.',
+      },
+      {
+        model: 'gemini-2.5-flash-lite',
+        role: 'fallback',
+        when: 'Luna fails or its reply fails the translation or Band comparison checks; one attempt.',
+      },
+      {
+        model: 'gemini-2.5-flash-lite',
+        role: 'repair',
+        when: 'One retry at temperature 0 when the fallback returned unusable JSON.',
+      },
+    ],
+    notes:
+      'Band comparisons use up to 1600 output tokens and no Speaking credit. Results and provider cost are cached under sra: hashes. Speaking credit is settled separately, keyed by the marking version.',
   },
   {
     id: 'speaking-evaluation',

@@ -56,6 +56,16 @@ describe('speaking report insights', () => {
     });
   });
 
+  it('keeps all recording turn IDs for a merged answer', () => {
+    const [answer] = extractAnswers({
+      2: [
+        { speaker: 'user', text: 'I took the train.', turnId: 'one' },
+        { speaker: 'user', text: 'It was cheaper.', turnId: 'two' },
+      ],
+    });
+    expect(answer.turnIds).toEqual(['one', 'two']);
+  });
+
   it('measures length by time only when every answer has a duration', () => {
     const answers = extractAnswers(conversation);
     expect(lengthBasis(answers)).toBe('time');

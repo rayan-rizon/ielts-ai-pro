@@ -1,3 +1,4 @@
+import { retainAcceptedSpeakingAudio } from '../_shared/speakingAudioStorage.ts';
 import { finalizeSpeakingTurn } from '../_shared/speakingTurnFinalization.ts';
 import { updateSpeakingSessionSummary } from '../_shared/speakingSessionSummary.ts';
 // @ts-ignore
@@ -918,6 +919,17 @@ async function handleTurn(params: {
     );
     if (immediateResponse) return immediateResponse;
     const authoritativeState = decodeState(finalization);
+
+    retainAcceptedSpeakingAudio(resolved.isValidAnswer, {
+      db: params.supabase,
+      form,
+      userId: state.user_id,
+      sessionId,
+      turnId,
+      part: state.current_part,
+      audioBytes,
+      audioDurationMs,
+    });
 
     if (pronunciationAudio instanceof File && pronunciationAudio.size > 0) {
       const wavBytes = new Uint8Array(await pronunciationAudio.arrayBuffer());

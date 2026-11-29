@@ -1,3 +1,6 @@
+import { speakingReportT } from '../../utils/speakingReportStrings';
+import { SpeakingBandComparison } from './SpeakingBandComparison';
+import { AnswerPlayback } from './AnswerPlayback';
 import React from 'react';
 import { Mic } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -10,7 +13,16 @@ function answerReference(answer) {
   return `Part ${answer.part}, question ${answer.number}`;
 }
 
-export default function TopFixPanel({ fix, onRehearse, onShowAnswer }) {
+export default function TopFixPanel({
+  fix,
+  onRehearse,
+  onShowAnswer,
+  audio,
+  isGenerating,
+  comparison,
+  language,
+}) {
+  const t = speakingReportT(language);
   if (!fix) {
     return (
       <Panel className="h-full justify-center p-5">
@@ -23,18 +35,16 @@ export default function TopFixPanel({ fix, onRehearse, onShowAnswer }) {
 
   const answer = fix.answer;
   const stronger = answer?.feedback?.suggestedAnswer;
+  const compare = comparison && answer?.feedback?.sampleBand && comparison.score < 8;
 
   return (
-    <Panel
-      className="relative h-full overflow-hidden p-4 sm:p-5"
-      aria-labelledby="speaking-top-fix-title"
-    >
+    <Panel className="relative overflow-hidden p-4 sm:p-5" aria-labelledby="speaking-top-fix-title">
       <span
         className="absolute inset-y-0 left-0 w-[3px] bg-[#5a63df] dark:bg-[#8f97ff]"
         aria-hidden="true"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-[12px] font-bold text-[#5a63df] dark:text-[#afb5ff]">Your next step</p>
+        <p className="text-[12px] font-bold text-[#5a63df] dark:text-[#afb5ff]">{t('nextStep')}</p>
         {CRITERION_LABELS[fix.criterion] && (
           <Pill tone="neutral">{CRITERION_LABELS[fix.criterion]}</Pill>
         )}
@@ -53,7 +63,12 @@ export default function TopFixPanel({ fix, onRehearse, onShowAnswer }) {
         <p className={cn('mt-2 text-[12px] font-semibold', MUTED)}>{fix.evidence}</p>
       )}
 
-      {answer && (
+      {isGenerating && (
+        <p className={cn(MUTED, 'mt-3 text-xs')} role="status">
+          Preparing answer feedback…
+        </p>
+      )}
+      {answer && !isGenerating && (
         <div className="mt-4">
           <p className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">
             {answerReference(answer)}
@@ -63,22 +78,46 @@ export default function TopFixPanel({ fix, onRehearse, onShowAnswer }) {
               </span>
             )}
           </p>
-          <div className={cn('mt-2 grid gap-2', stronger && 'md:grid-cols-2')}>
+          <div className={cn('mt-2 grid gap-2', (compare || stronger) && 'md:grid-cols-2')}>
             <figure className={cn('rounded-lg p-3', WELL)}>
               <figcaption className="flex items-center justify-between gap-2 text-[11.5px] font-bold text-slate-500 dark:text-slate-400">
-                You said
+                {t('youSaid')}
                 <span className={cn(NUM, 'font-semibold')}>{answer.words} words</span>
               </figcaption>
-              <blockquote className="mt-1 line-clamp-4 text-[13px] leading-relaxed text-slate-800 dark:text-slate-100">
+              <blockquote
+                dir="ltr"
+                lang="en"
+                className="mt-1 text-[13px] leading-relaxed text-slate-800 dark:text-slate-100"
+              >
                 {answer.text}
               </blockquote>
+              {audio?.clips
+                .filter((clip) => answer.turnIds?.includes(clip.turnId))
+                .map((clip) => (
+                  <AnswerPlayback key={clip.turnId} clip={clip} audio={audio} />
+                ))}
             </figure>
-            {stronger && (
+            {compare && (
+              <SpeakingBandComparison
+                key={answer.id}
+                sessionId={comparison.sessionId}
+                feedback={answer.feedback}
+                language={comparison.language}
+                score={comparison.score}
+              />
+            )}
+            {!compare && stronger && (
               <figure className={cn(TILE, 'p-3')}>
                 <figcaption className="text-[11.5px] font-bold text-[#5a63df] dark:text-[#afb5ff]">
-                  A stronger answer
+                  {answer.feedback?.sampleBand
+                    ? `Band ${answer.feedback.sampleBand}`
+                    : 'A stronger answer'}
                 </figcaption>
-                <blockquote className="mt-1 line-clamp-4 text-[13px] leading-relaxed text-slate-800 dark:text-slate-100">
+                <blockquote
+                  dir="ltr"
+                  lang="en"
+                  className="mt-1 text-[13px] leading-relaxed text-slate-800 dark:text-slate-100"
+                >
                   {stronger}
                 </blockquote>
               </figure>
@@ -91,10 +130,10 @@ export default function TopFixPanel({ fix, onRehearse, onShowAnswer }) {
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" className={PRIMARY_BUTTON} onClick={() => onRehearse(answer.id)}>
             <Mic className="h-3.5 w-3.5" aria-hidden="true" />
-            Answer it again
+            {t('tryAgainAnswer')}
           </button>
           <button type="button" className={TEXT_BUTTON} onClick={() => onShowAnswer(answer.id)}>
-            See full feedback for this answer
+            {t('fullAnswer')}
           </button>
         </div>
       )}
