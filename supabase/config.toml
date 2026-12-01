@@ -443,3 +443,7 @@ verify_jwt = false
 
 [functions.speaking-report-assist]
 verify_jwt = true
+
+# Learner requests validate their bearer with Auth; the store webhook uses a separate header secret.
+[functions.mobile-store-billing]
+verify_jwt = false
