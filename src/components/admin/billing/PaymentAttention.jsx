@@ -26,6 +26,12 @@ function FailureEvidence({ invoice }) {
     </div>
   );
 }
+
+function AttentionStatus({ row }) {
+  if (row.invoice?.failure || ['past_due', 'unpaid'].includes(row.status)) return null;
+  return <Pill tone="fault">{SUBSCRIPTION_STATUS[row.status]?.[0] || row.status}</Pill>;
+}
+
 export default function PaymentAttention({ rows, onReview }) {
   if (!rows.length) return null;
   return (
@@ -40,7 +46,7 @@ export default function PaymentAttention({ rows, onReview }) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <p className="truncate text-sm font-bold">{row.name}</p>
-                <Pill tone="fault">{SUBSCRIPTION_STATUS[row.status]?.[0] || row.status}</Pill>
+                <AttentionStatus row={row} />
               </div>
               <p className={`mt-0.5 truncate text-xs ${MUTED}`}>{row.email}</p>
             </div>

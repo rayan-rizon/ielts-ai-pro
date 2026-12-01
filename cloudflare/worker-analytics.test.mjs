@@ -48,6 +48,20 @@ try {
   assert.equal(apex.status, 308);
   assert.equal(apex.headers.get('location'), 'https://www.ieltsai.pro/blog?qa=domain-parity');
   checks.push({ name: 'apex canonical redirect preserves path and query', status: apex.status });
+  const androidAssetLinks = JSON.parse(readFileSync(new URL('./assetlinks.json', import.meta.url), 'utf8'));
+  for (const host of ['ieltsai.pro', 'www.ieltsai.pro']) {
+    const url = `https://${host}/.well-known/assetlinks.json`;
+    const response = await mf.dispatchFetch(url, { redirect: 'manual' });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('location'), null);
+    assert.equal(response.headers.get('content-type'), 'application/json');
+    assert.deepEqual(await response.json(), androidAssetLinks);
+    const head = await mf.dispatchFetch(url, { method: 'HEAD', redirect: 'manual' });
+    assert.equal(head.status, 200);
+    assert.equal(head.headers.get('content-type'), 'application/json');
+    assert.equal(await head.text(), '');
+    checks.push({ name: `${host} serves Android App Links JSON directly`, status: response.status });
+  }
   const forwardedCount = forwards.length;
   for (const host of ['ielts-ai-pro.rayan-rizon.workers.dev', 'ielts-ai-pro-staging.rayan-rizon.workers.dev', 'www.ieltsai.pro.evil.test']) {
     const r = await mf.dispatchFetch('https://' + host + '/mx/g/collect?v=2', { method: 'POST', body: 'en=page_view' });

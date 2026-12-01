@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/shared/Logo';
 import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/cn';
+import { trackAppEvent } from '@/lib/tracking';
 import { IconChip, MICRO, PANEL, TITLE, WELL } from '@/features/dashboard/components/primitives';
 import {
   clearRequestedDestination,
@@ -36,24 +37,33 @@ export default function EmailConfirmation() {
     }
 
     let active = true;
+    const showExpiredLink = () => {
+      if (!active) return;
+      trackAppEvent('auth_failed', {
+        method: 'email',
+        auth_mode: 'signup',
+        auth_stage: 'email_confirmation',
+        path: '/auth/confirm',
+      });
+      setStatus('expired');
+    };
 
     supabase.auth
       .verifyOtp({ token_hash: tokenHash, type: VALID_CONFIRMATION_TYPE })
       .then(({ error }) => {
-        if (!active) return;
         if (error) {
-          setStatus('expired');
+          showExpiredLink();
           return;
         }
+        if (!active) return;
 
+        trackAppEvent('signup_verification_completed', { method: 'email', path: '/auth/confirm' });
         setStatus('confirmed');
         const destination = getRequestedDestination(null, '/dashboard');
         clearRequestedDestination();
         navigate(destination, { replace: true });
       })
-      .catch(() => {
-        if (active) setStatus('expired');
-      });
+      .catch(showExpiredLink);
 
     return () => {
       active = false;

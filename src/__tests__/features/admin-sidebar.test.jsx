@@ -50,7 +50,7 @@ describe('AdminSidebar', () => {
 
   it('renders all four badges from one shared RPC', async () => {
     render(sidebar(overview, admin));
-    await screen.findByLabelText('6 new payment alerts');
+    await screen.findByLabelText('5 new payment alerts');
     expect(screen.getByLabelText('4 feature requests awaiting review')).toHaveTextContent('4');
     expect(screen.getByLabelText('5 unresolved test reports')).toHaveTextContent('5');
     expect(screen.getByLabelText('6 institution requests awaiting review')).toHaveTextContent('6');
@@ -63,6 +63,13 @@ describe('AdminSidebar', () => {
     });
   });
 
+  it('ignores failed payment counts from an older RPC response', async () => {
+    fixture.data = { ...fixture.data, pendingCount: 0, stripePaymentCount: 0 };
+    render(sidebar(overview, admin));
+    await screen.findByLabelText('4 feature requests awaiting review');
+    expect(within(paymentLink()).queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('caps visible counts and the accessible label at 99+', async () => {
     fixture.data = { ...fixture.data, stripePaymentCount: 100, featureRequestCount: 100 };
     render(sidebar(overview, admin));
@@ -72,7 +79,7 @@ describe('AdminSidebar', () => {
 
   it('does not poll again when navigating between non-payment pages', async () => {
     const view = render(sidebar(overview, admin));
-    await screen.findByLabelText('6 new payment alerts');
+    await screen.findByLabelText('5 new payment alerts');
     view.rerender(sidebar({ ...overview, search: '?tab=feature-requests' }, admin));
     await act(async () => {});
     expect(supabase.rpc).toHaveBeenCalledTimes(1);
@@ -105,7 +112,7 @@ describe('AdminSidebar', () => {
 
   it('uses exact tab matching rather than acknowledging similarly named routes', async () => {
     render(sidebar({ ...overview, search: '?tab=payments-history' }, admin));
-    await screen.findByLabelText('6 new payment alerts');
+    await screen.findByLabelText('5 new payment alerts');
     expect(supabase.rpc).toHaveBeenCalledTimes(1);
   });
 
@@ -118,7 +125,7 @@ describe('AdminSidebar', () => {
 
   it('clears cached badges when switching administrators, even if the next query fails', async () => {
     const view = render(sidebar(overview, admin));
-    await screen.findByLabelText('6 new payment alerts');
+    await screen.findByLabelText('5 new payment alerts');
     fixture.error = { code: '42501' };
     view.rerender(sidebar(overview, { ...admin, id: 'admin-2' }));
     await act(async () => {});

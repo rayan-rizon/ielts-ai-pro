@@ -4,7 +4,6 @@ const REQUEST_TIMEOUT_MS = 15_000;
 export const EMPTY_BADGE_COUNTS = Object.freeze({
   pendingCount: 0,
   stripePaymentCount: 0,
-  stripeFailureCount: 0,
   featureRequestCount: 0,
   testReportCount: 0,
   institutionRequestCount: 0,

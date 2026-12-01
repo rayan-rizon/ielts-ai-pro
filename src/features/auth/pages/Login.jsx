@@ -33,6 +33,7 @@ import DocumentHead from '@/components/shared/DocumentHead';
 import { AuthLeftPanel } from '@/features/auth/components/AuthLeftPanel';
 import { VerificationView } from '@/features/auth/components/VerificationView';
 import { trackAppEvent } from '@/lib/tracking';
+import { captureGoogleAuthStart } from '@/lib/posthog';
 import { clearAdminAccess } from '@/features/auth/utils/adminAccess';
 import { AuthErrorNotice } from '@/features/auth/components/AuthErrorNotice';
 import {
@@ -51,6 +52,23 @@ import {
   getRequestedDestination,
   saveRequestedDestination,
 } from '@/features/auth/utils/authDestination';
+
+const GOOGLE_AUTH_MODE_KEY = 'google_oauth_mode';
+
+function takeGoogleAuthMode() {
+  const mode = sessionStorage.getItem(GOOGLE_AUTH_MODE_KEY);
+  sessionStorage.removeItem(GOOGLE_AUTH_MODE_KEY);
+  return mode === 'signup' || mode === 'signin' ? mode : 'unknown';
+}
+
+function trackGoogleAuthFailure(authMode, stage) {
+  trackAppEvent('auth_failed', {
+    method: 'google',
+    auth_mode: authMode,
+    auth_stage: stage,
+    path: '/login',
+  });
+}
 
 export default function Login() {
   const navigate = useNavigate();
@@ -120,22 +138,30 @@ export default function Login() {
       setIsLoading(true);
       const params = new URLSearchParams(hash.substring(1));
       const idToken = params.get('id_token');
+      const googleAuthMode = takeGoogleAuthMode();
 
       // Clean up the URL hash to avoid token leaking
       window.history.replaceState(null, null, window.location.pathname + window.location.search);
 
       if (idToken) {
         const nonce = sessionStorage.getItem('google_oauth_nonce');
+        sessionStorage.removeItem('google_oauth_nonce');
 
-        User.signInWithGoogle(idToken, nonce)
+        const trackGoogleSignup = () => {
+          if (googleAuthMode === 'signup') {
+            trackAppEvent('signup_google_authenticated', { method: 'google', path: '/login' });
+          }
+        };
+
+        User.signInWithGoogle(idToken, nonce, trackGoogleSignup)
           .then(() => {
             const dest = getRequestedDestination(null, '/dashboard');
             clearRequestedDestination();
-            sessionStorage.removeItem('google_oauth_nonce');
             navigate(dest, { replace: true });
           })
           .catch((err) => {
             const kind = trackServiceError(err, 'login.google');
+            trackGoogleAuthFailure(googleAuthMode, 'google_exchange');
             const outage = kind === SERVICE_ERROR.OUTAGE;
             setIsOutage(outage);
             setError(outage ? OUTAGE_COPY.body : err.message || 'Google sign in failed');
@@ -152,6 +178,8 @@ export default function Login() {
       setError(`Google sign in error: ${errorMsg}`);
       setIsOAuthProcessing(false);
       window.history.replaceState(null, null, window.location.pathname + window.location.search);
+      sessionStorage.removeItem('google_oauth_nonce');
+      trackGoogleAuthFailure(takeGoogleAuthMode(), 'google_provider');
     }
   }, [searchParams, location.pathname, navigate]);
   useEffect(() => {
@@ -252,6 +280,7 @@ export default function Login() {
         const requestedDestination = getRequestedDestination(location);
         saveRequestedDestination(requestedDestination);
         const referralCode = localStorage.getItem('referral_code');
+        trackAppEvent('signup_started', { method: 'email', path: location.pathname });
         const data = await signUp(email, password, username, referralCode);
         if (data?.session) {
           // The registration itself is reported from User.me(), at the single
@@ -300,9 +329,10 @@ export default function Login() {
       }
 
       trackAppEvent('auth_failed', {
-        method: authMode === 'signup' ? 'signup_email' : 'signin_email',
+        method: 'email',
+        auth_mode: authMode,
+        auth_stage: 'email_submit',
         path: location.pathname,
-        reason: msg,
       });
     } finally {
       setIsLoading(false);
@@ -332,16 +362,11 @@ export default function Login() {
 
     // Save RAW nonce to session storage (Supabase needs to verify against this)
     sessionStorage.setItem('google_oauth_nonce', rawNonce);
+    sessionStorage.setItem(GOOGLE_AUTH_MODE_KEY, authMode);
 
     // Save destination so we can redirect appropriately after login
     const destination = getRequestedDestination(location);
     saveRequestedDestination(destination);
-
-    trackAppEvent('signin_started', {
-      method: 'google',
-      path: location.pathname,
-      auth_mode: authMode,
-    });
 
     const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
     url.searchParams.append('client_id', clientId);
@@ -352,6 +377,8 @@ export default function Login() {
     url.searchParams.append('nonce', hashedNonce); // Send fully hashed nonce to Google
     url.searchParams.append('hl', 'en'); // Force English language rendering
     url.searchParams.append('prompt', 'select_account');
+
+    await captureGoogleAuthStart(authMode, location.pathname);
 
     // Redirect current tab to Google Consent UI directly
     window.location.href = url.toString();

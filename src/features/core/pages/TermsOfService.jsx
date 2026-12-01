@@ -9,7 +9,7 @@ import {
   LegalNote,
 } from '@/features/core/components/legal/LegalPageLayout';
 
-const LAST_UPDATED = 'September 22, 2026';
+const LAST_UPDATED = 'December 1, 2026';
 
 const SECTIONS = [
   { id: 'acceptance', title: 'Acceptance of terms' },
@@ -25,6 +25,53 @@ const SECTIONS = [
   { id: 'changes', title: 'Changes to these terms' },
   { id: 'contact', title: 'Contact' },
 ];
+
+function BillingSection() {
+  return (
+    <LegalSection id="subscriptions" title="6. Subscriptions and billing">
+      <p>
+        A free plan is available without payment details. The checkout shows the price, billing
+        period, and payment provider. Monthly subscriptions renew until canceled. A three-month Exam
+        Pass is a one-time purchase that expires at the end of its term.
+      </p>
+      <LegalDefinitions
+        items={[
+          {
+            term: 'Cancellation',
+            description:
+              'Cancel a web subscription in your IELTS Ai Pro account settings. For a subscription billed in an app, use subscriptions in the Apple App Store or Google Play account that made the purchase. Access continues through the paid period after cancellation.',
+          },
+          {
+            term: 'Refunds',
+            description: (
+              <>
+                Web purchases are governed by our{' '}
+                <Link className="text-primary hover:underline" to="/refund">
+                  Refund &amp; Cancellation Policy
+                </Link>
+                . The voluntary seven-day offer applies only to a completely unused first paid
+                purchase; using any paid feature or AI credit makes it ineligible for that voluntary
+                offer. For in-app purchases, follow the refund process for the Apple App Store or
+                Google Play account that made the purchase. Mandatory consumer rights and remedies
+                remain unaffected.
+              </>
+            ),
+          },
+          {
+            term: 'Price changes',
+            description:
+              'We may change plan pricing. Any change applies from your next renewal, and we will give you notice before it takes effect.',
+          },
+          {
+            term: 'Failed payments',
+            description:
+              'If a payment fails, we may suspend access to paid features until the balance is settled.',
+          },
+        ]}
+      />
+    </LegalSection>
+  );
+}
 
 export default function TermsOfService() {
   return (
@@ -130,45 +177,7 @@ export default function TermsOfService() {
           </p>
         </LegalSection>
 
-        <LegalSection id="subscriptions" title="6. Subscriptions and billing">
-          <p>
-            A free plan is available without payment details. Paid plans are billed in advance
-            through Stripe and renew for the billing period shown at checkout until canceled.
-          </p>
-          <LegalDefinitions
-            items={[
-              {
-                term: 'Cancellation',
-                description:
-                  'You may cancel at any time from your account settings. Cancellation stops future renewals; access continues until the end of the period you have already paid for.',
-              },
-              {
-                term: 'Refunds',
-                description: (
-                  <>
-                    Refunds are governed by our{' '}
-                    <Link className="text-primary hover:underline" to="/refund">
-                      Refund &amp; Cancellation Policy
-                    </Link>
-                    . The voluntary seven-day offer applies only to a completely unused first paid
-                    purchase; using any paid feature or AI credit makes it ineligible for that
-                    voluntary offer. Mandatory consumer rights and remedies remain unaffected.
-                  </>
-                ),
-              },
-              {
-                term: 'Price changes',
-                description:
-                  'We may change plan pricing. Any change applies from your next renewal, and we will give you notice before it takes effect.',
-              },
-              {
-                term: 'Failed payments',
-                description:
-                  'If a payment fails, we may suspend access to paid features until the balance is settled.',
-              },
-            ]}
-          />
-        </LegalSection>
+        <BillingSection />
 
         <LegalSection id="disclaimer" title="7. Disclaimer">
           <p>

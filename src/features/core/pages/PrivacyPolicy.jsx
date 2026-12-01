@@ -10,7 +10,7 @@ import {
   LegalTable,
 } from '@/features/core/components/legal/LegalPageLayout';
 
-const LAST_UPDATED = 'September 23, 2026';
+const LAST_UPDATED = 'December 1, 2026';
 
 const SECTIONS = [
   { id: 'information-collection', title: 'Information collection' },
@@ -61,9 +61,9 @@ function AccountDeletionSection() {
         </p>
       </LegalNote>
       <p>
-        Payment, refund, and dispute records are the exception: they are detached from the deleted
-        account but kept until six months after the payment, so that refunds, chargebacks, and fraud
-        checks can still be handled. They are then deleted.
+        Website payment, refund, and dispute records are detached from the deleted account and kept
+        until six months after payment to handle refunds, chargebacks, and fraud checks. They are
+        then deleted. Apple and Google retain their own purchase records under their policies.
       </p>
     </LegalSection>
   );
@@ -90,9 +90,10 @@ function RetentionSection() {
             '24 hours from recording on Free, or 7 days on Pro, Premium and institution access. Upgrading extends recordings still available. Files are normally erased within an hour after expiry.',
           ],
           [
-            'Payment, refund, and dispute records',
+            'Website payment, refund, and dispute records',
             'Up to 6 months from the payment, including after account deletion',
           ],
+          ['In-app purchase access linked to your account', 'Until account deletion'],
           ['AI usage records', 'Up to 6 months, or until account deletion if sooner'],
           [
             'First payment date and refund count',
@@ -101,6 +102,49 @@ function RetentionSection() {
           ['Consent records', 'Until account deletion + 3 years'],
           ['Security logs', '90 days'],
           ['Backup data', '90 days after deletion'],
+        ]}
+      />
+    </LegalSection>
+  );
+}
+
+function DataWeProcessSection() {
+  return (
+    <LegalSection id="data-we-process" title="Data we process">
+      <p>We process the following categories of personal data:</p>
+      <LegalDefinitions
+        items={[
+          {
+            term: 'Account data',
+            description: 'Email, username, profile picture, subscription status.',
+          },
+          {
+            term: 'Performance data',
+            description: 'Test scores, answers, AI feedback, learning progress.',
+          },
+          {
+            term: 'Technical data',
+            description: 'IP address, browser type, device info, usage logs.',
+          },
+          {
+            term: 'Payment records',
+            description:
+              'Plan, amount, currency, payment method, transaction reference, refund and dispute history. For bKash or Nagad payments, this includes the sending wallet number. Stripe or the app store handles card details for its checkout.',
+          },
+          {
+            term: 'App store purchase verification',
+            description:
+              'For in-app purchases, we use RevenueCat with a billing identifier linked to your IELTS Ai Pro account. RevenueCat processes store receipts or purchase tokens and transaction, renewal, expiration, and refund status so we can verify purchases, restore your access, and keep your plan in sync.',
+          },
+          {
+            term: 'AI usage records',
+            description:
+              'Which AI feature ran, when, whether it succeeded, and its processing cost. Used to enforce plan limits, keep the service reliable, and check refund eligibility.',
+          },
+          {
+            term: 'Consent records',
+            description: 'Cookie preferences, marketing opt-ins, timestamps.',
+          },
         ]}
       />
     </LegalSection>
@@ -146,7 +190,7 @@ export default function PrivacyPolicy() {
               'IELTS test goals and target scores',
               'Test performance data and answers',
               'Usage analytics and interaction patterns',
-              'Payment information (processed securely via Stripe)',
+              'Payment and subscription information',
             ]}
           />
         </LegalSection>
@@ -179,39 +223,7 @@ export default function PrivacyPolicy() {
           />
         </LegalSection>
 
-        <LegalSection id="data-we-process" title="Data we process">
-          <p>We process the following categories of personal data:</p>
-          <LegalDefinitions
-            items={[
-              {
-                term: 'Account data',
-                description: 'Email, username, profile picture, subscription status.',
-              },
-              {
-                term: 'Performance data',
-                description: 'Test scores, answers, AI feedback, learning progress.',
-              },
-              {
-                term: 'Technical data',
-                description: 'IP address, browser type, device info, usage logs.',
-              },
-              {
-                term: 'Payment records',
-                description:
-                  'Plan, amount, currency, payment method, transaction reference, refund and dispute history. For bKash or Nagad payments, the sending wallet number. Card details are handled by Stripe and never reach us.',
-              },
-              {
-                term: 'AI usage records',
-                description:
-                  'Which AI feature ran, when, whether it succeeded, and its processing cost. Used to enforce plan limits, keep the service reliable, and check refund eligibility.',
-              },
-              {
-                term: 'Consent records',
-                description: 'Cookie preferences, marketing opt-ins, timestamps.',
-              },
-            ]}
-          />
-        </LegalSection>
+        <DataWeProcessSection />
 
         <LegalSection id="security" title="Data security and encryption">
           <p>We implement industry-standard security measures:</p>
@@ -236,7 +248,8 @@ export default function PrivacyPolicy() {
               },
               {
                 term: 'Payment security',
-                description: 'All payments processed via Stripe (PCI DSS compliant).',
+                description:
+                  'Card payments on the website are processed by Stripe. In-app payments are handled by Apple or Google through their store billing systems.',
               },
               {
                 term: 'CSRF protection',
@@ -318,6 +331,14 @@ export default function PrivacyPolicy() {
                 description: 'Website hosting and global content delivery network.',
               },
               { term: 'Stripe', description: 'Payment processing (PCI DSS compliant, EU/US).' },
+              {
+                term: 'Apple App Store and Google Play',
+                description: 'In-app payment processing, billing, and store transaction records.',
+              },
+              {
+                term: 'RevenueCat',
+                description: 'Verification and synchronization of in-app purchases and access.',
+              },
               {
                 term: 'Google',
                 description: 'Gemini AI feedback and Text-to-Speech examiner voices (US).',

@@ -6,6 +6,7 @@ import pricingHandler from '../api/pricing.js';
 import sitemapHandler from '../api/sitemap.js';
 import metaCapiHandler from '../api/meta-capi.js';
 import config from './.generated/routes.json';
+import androidAssetLinks from './assetlinks.json';
 import { configuredHeaders, resolveRule } from './routing.mjs';
 import { isMeasuredRequest } from './profile.mjs';
 import { canReadPublicCache, canStorePublicResponse } from './public-cache.mjs';
@@ -177,6 +178,20 @@ async function publicHtml(
   return response;
 }
 
+function productionDomainResponse(url: URL, method: string, stage: Env['DEPLOYMENT_STAGE']) {
+  if (!isMeasuredRequest(url, stage)) return;
+  // Android verifies the same file independently on each declared host.
+  if (url.pathname === '/.well-known/assetlinks.json' && ['GET', 'HEAD'].includes(method)) {
+    return Response.json(androidAssetLinks);
+  }
+  // Redirect the apex to the canonical www host, preserving path and query.
+  if (url.hostname === 'ieltsai.pro') {
+    const canonical = new URL(url);
+    canonical.hostname = 'www.ieltsai.pro';
+    return new Response(null, { status: 308, headers: { Location: canonical.href } });
+  }
+}
+
 async function route(request: Request, env: Env, ctx: ExecutionContext) {
   const url = new URL(request.url);
   // Apply the path-prefix + POST rule using trusted Cloudflare edge IPs.
@@ -205,12 +220,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext) {
         }
       );
   }
-  // Redirect the apex to the canonical www host, preserving path and query.
-  if (isMeasuredRequest(url, env.DEPLOYMENT_STAGE) && url.hostname === 'ieltsai.pro') {
-    const canonical = new URL(url);
-    canonical.hostname = 'www.ieltsai.pro';
-    return new Response(null, { status: 308, headers: { Location: canonical.href } });
-  }
+  const domainResponse = productionDomainResponse(url, request.method, env.DEPLOYMENT_STAGE);
+  if (domainResponse) return domainResponse;
   const redirect = resolveRule(config.redirects, url.pathname);
   if (redirect)
     return new Response(null, {

@@ -34,10 +34,7 @@ const COLLAPSIBLE_PROFILE_DETAILS =
 const AdminNavItem = memo(({ item, isActive, badges = {} }) => {
   const { isMobile, setOpenMobile } = useSidebar();
   const tab = new URLSearchParams(item.url.split('?')[1] || '').get('tab');
-  const paymentCount =
-    (badges.pendingCount || 0) +
-    (badges.stripePaymentCount || 0) +
-    (badges.stripeFailureCount || 0);
+  const paymentCount = (badges.pendingCount || 0) + (badges.stripePaymentCount || 0);
   const badgeByTab = {
     payments: [paymentCount, 'new payment alerts'],
     'feature-requests': [badges.featureRequestCount || 0, 'feature requests awaiting review'],

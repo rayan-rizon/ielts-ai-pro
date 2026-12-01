@@ -88,22 +88,19 @@ const CAPI_EVENTS = new Set([
 ]);
 
 /**
- * Events dropped entirely — not sent to the Pixel, GTM, or the dataLayer.
+ * Events kept off the Meta and GTM paths. PostHog applies its own allowlist.
  *
- * These are diagnostic or micro-interaction events that produced reporting
- * noise without ever informing a decision. Failures belong in Sentry, which
- * already captures them with a stack trace; funnel micro-steps are recoverable
- * from the events that remain. Dropping them centrally keeps a single audited
- * list rather than scattering the policy across ~15 call sites.
+ * Keep measurement routing centralized so diagnostics reach the right vendor.
  */
 const DROPPED_EVENTS = new Set([
-  // Redundant — the paired success/completion event already covers this step.
+  // Auth diagnostics are collected by PostHog.
   'signin_started',
+  'auth_failed',
+  // The paired success/completion events cover these steps for GTM and Meta.
   'checkout_redirected',
   'checkout_login_redirect',
   'test_started',
-  // Error paths — Sentry owns these and reports them with far more context.
-  'auth_failed',
+  // Error paths reported by the app's diagnostics.
   'checkout_failed',
   'subscription_activation_error',
   'manual_subscription_request_failed',

@@ -25,7 +25,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001'
 set local role authenticated;
 do $$ declare r jsonb; begin
  r:=public.get_admin_sidebar_badges();
- assert r->>'pendingCount'='2' and r->>'stripePaymentCount'='1' and r->>'stripeFailureCount'='1', 'Payment filtering changed';
+ assert r->>'pendingCount'='2' and r->>'stripePaymentCount'='1' and r->>'stripeFailureCount'='0', 'A failed payment changed the badge counts';
  assert r->>'featureRequestCount'='2' and r->>'testReportCount'='2' and r->>'institutionRequestCount'='1', 'Wrong queue statuses';
  r:=public.get_admin_sidebar_badges(now()-interval '15 minutes');
  assert r->>'pendingCount'='1' and r->>'stripePaymentCount'='0' and r->>'stripeFailureCount'='0', 'Dismissal swallowed a later payment';
@@ -65,7 +65,7 @@ do $$ declare r jsonb; begin
  assert r->>'featureRequestCount'='0' and r->>'testReportCount'='0' and r->>'institutionRequestCount'='0', 'Reviewed items stayed in badge';
 end $$;
 
--- Cap all growing queues and payment sources without exposing any record bodies.
+-- Cap growing queues and payment counts without exposing any record bodies.
 insert into public.feature_requests(status) select 'pending' from generate_series(1,1000);
 insert into public.test_issue_reports(status) select 'open' from generate_series(1,1000);
 insert into public.institution_applications(status) select 'pending' from generate_series(1,1000);
@@ -82,9 +82,10 @@ select 'evt_' || id, 'invoice.payment_failed', payment_failed_at,
 from new_users;
 do $$ declare r jsonb; key text; begin
  r:=public.get_admin_sidebar_badges();
- foreach key in array array['pendingCount','stripePaymentCount','stripeFailureCount','featureRequestCount','testReportCount','institutionRequestCount'] loop
+ foreach key in array array['pendingCount','stripePaymentCount','featureRequestCount','testReportCount','institutionRequestCount'] loop
   assert r->>key='100', 'Unbounded count: '||key;
  end loop;
+ assert r->>'stripeFailureCount'='0', 'Bulk payment failures changed the badge';
  assert (select count(*) from jsonb_object_keys(r))=7, 'Unexpected data in response';
 end $$;
 

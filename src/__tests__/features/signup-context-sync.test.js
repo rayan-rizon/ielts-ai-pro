@@ -68,6 +68,26 @@ describe('signup attribution persistence', () => {
     }
   });
 
+  it('records Google authentication before loading the learner profile', async () => {
+    database.auth.signInWithIdToken.mockResolvedValue({
+      data: { session: signupSession, user: signupSession.user },
+      error: null,
+    });
+    const authenticated = vi.fn();
+    const loader = vi.spyOn(User, 'me').mockResolvedValue({ id: 'learner' });
+    try {
+      await expect(User.signInWithGoogle('credential', 'nonce', authenticated)).resolves.toEqual(
+        signupSession.user
+      );
+      expect(authenticated).toHaveBeenCalledOnce();
+      expect(authenticated.mock.invocationCallOrder[0]).toBeLessThan(
+        loader.mock.invocationCallOrder[0]
+      );
+    } finally {
+      loader.mockRestore();
+    }
+  });
+
   it('keeps registration measurement and referrals when the backend creates a new Google profile', async () => {
     database.auth.getSession.mockResolvedValue({ data: { session: signupSession } });
     const profile = {

@@ -19,8 +19,13 @@ const PRODUCT_EVENTS = new Set([
   'onboarding_plan_offer_viewed',
   'onboarding_plan_selected',
   'plan_selected',
+  'auth_failed',
+  'signin_started',
   'signin_success',
+  'signup_started',
   'signup_completed',
+  'signup_google_authenticated',
+  'signup_verification_completed',
   'signup_verification_sent',
   'speaking_submitted',
   'subscription_purchase',
@@ -36,6 +41,8 @@ const PRODUCT_EVENTS = new Set([
 ]);
 
 const SAFE_EVENT_PROPERTIES = new Set([
+  'auth_mode',
+  'auth_stage',
   'skill_code',
   'independent_count',
   'independent_correct',
@@ -148,13 +155,38 @@ export const captureProductPageView = async (pathname = '/') => {
   return true;
 };
 
-export const captureProductEvent = async (eventName, properties = {}) => {
+export const captureProductEvent = async (eventName, properties = {}, options) => {
   if (!eventName || typeof eventName !== 'string' || !PRODUCT_EVENTS.has(eventName)) return false;
   const client = await loadClient();
   if (!client || !shouldCapture()) return false;
 
-  client.capture(eventName, sanitizeProperties(properties));
+  client.capture(eventName, sanitizeProperties(properties), options);
   return true;
+};
+
+export const captureGoogleAuthStart = async (mode, path) => {
+  const event = mode === 'signup' ? 'signup_started' : 'signin_started';
+  let timeout;
+  try {
+    // Dispatch before the OAuth navigation, with a short ceiling for a cold SDK.
+    await Promise.race([
+      captureProductEvent(
+        event,
+        { method: 'google', path },
+        {
+          send_instantly: true,
+          transport: 'sendBeacon',
+        }
+      ),
+      new Promise((resolve) => {
+        timeout = setTimeout(resolve, 200);
+      }),
+    ]);
+  } catch {
+    // Optional analytics must not block Google authentication.
+  } finally {
+    clearTimeout(timeout);
+  }
 };
 
 export const identifyProductUser = async (profile) => {

@@ -26,20 +26,21 @@ const plans: Record<StorePlan, { tier: Tier; quarterly: boolean }> = {
 
 export function parseStoreProducts(value?: string): Record<string, StorePlan> {
   const entries = Object.entries(JSON.parse(value ?? '{}'));
-  for (const store of ['app_store', 'play_store'] as const) {
-    const products = entries.filter(([key]) => key.startsWith(store + ':'));
-    const mapped = new Set(products.map(([, plan]) => plan));
-    if (products.length !== 4 || !Object.keys(plans).every((plan) => mapped.has(plan))) {
-      throw new Error('Store products are incomplete');
-    }
-  }
-  if (
-    entries.length !== 8 ||
-    entries.some(([key]) => !/^(app_store|play_store):prod[a-zA-Z0-9_]+$/.test(key))
-  ) {
+  const apple = entries.filter(([key]) => key.startsWith('app_store:'));
+  const google = entries.filter(([key]) => key.startsWith('play_store:'));
+  validateCatalog(apple);
+  if (google.length) validateCatalog(google);
+  if (entries.some(([key]) => !/^(app_store|play_store):prod[a-zA-Z0-9_]+$/.test(key))) {
     throw new Error('Invalid store product map');
   }
   return Object.fromEntries(entries) as Record<string, StorePlan>;
+}
+
+function validateCatalog(products: [string, unknown][]) {
+  const mapped = new Set(products.map(([, plan]) => plan));
+  if (products.length !== 4 || !Object.keys(plans).every((plan) => mapped.has(plan))) {
+    throw new Error('Store products are incomplete');
+  }
 }
 
 function threeMonthsAfter(purchasedAt: number) {

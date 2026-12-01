@@ -389,7 +389,7 @@ export const User = {
     return { user: data.user, session: data.session };
   },
 
-  async signInWithGoogle(credential: string, nonce?: string) {
+  async signInWithGoogle(credential: string, nonce?: string, onAuthenticated?: () => void) {
     const { data, error } = await supabase.auth.signInWithIdToken({
       provider: 'google',
       token: credential,
@@ -400,6 +400,7 @@ export const User = {
 
     // Ensure user profile exists after successful login
     if (data?.session?.user) {
+      onAuthenticated?.();
       await this.me();
       return data.user;
     }

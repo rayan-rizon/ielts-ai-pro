@@ -46,13 +46,23 @@ describe('PostHog product analytics policy', () => {
     expect(__posthogTesting.PRODUCT_EVENTS.has('onboarding_completed')).toBe(true);
     expect(__posthogTesting.PRODUCT_EVENTS.has('test_completed')).toBe(true);
     expect(__posthogTesting.PRODUCT_EVENTS.has('subscription_purchase')).toBe(true);
-    expect(__posthogTesting.PRODUCT_EVENTS.has('auth_failed')).toBe(false);
+    for (const event of [
+      'signup_started',
+      'signup_google_authenticated',
+      'signup_verification_completed',
+      'signin_started',
+      'auth_failed',
+    ]) {
+      expect(__posthogTesting.PRODUCT_EVENTS.has(event), event).toBe(true);
+    }
   });
 });
 
 describe('PostHog SDK bridge', () => {
-  it('initializes automatically and sends only sanitized properties', async () => {
-    const client = {
+  let client;
+
+  beforeEach(() => {
+    client = {
       capture: vi.fn(),
       identify: vi.fn(),
       init: vi.fn(),
@@ -66,7 +76,15 @@ describe('PostHog SDK bridge', () => {
     vi.stubEnv('VITE_POSTHOG_PROJECT_TOKEN', 'phc_test');
     vi.stubEnv('VITE_POSTHOG_ENABLE_DEVELOPMENT', 'true');
     localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({ analytics: false }));
+  });
 
+  afterEach(() => {
+    vi.doUnmock('posthog-js');
+    vi.unstubAllEnvs();
+    localStorage.clear();
+  });
+
+  it('initializes automatically and sends only sanitized properties', async () => {
     const { captureProductEvent } = await import('@/lib/posthog');
     await captureProductEvent('test_completed', {
       test_type: 'reading',
@@ -88,13 +106,45 @@ describe('PostHog SDK bridge', () => {
         person_profiles: 'identified_only',
       })
     );
-    expect(client.capture).toHaveBeenCalledWith('test_completed', {
-      test_type: 'reading',
-      overall_band: 7,
-    });
+    expect(client.capture).toHaveBeenCalledWith(
+      'test_completed',
+      {
+        test_type: 'reading',
+        overall_band: 7,
+      },
+      undefined
+    );
+  });
 
-    vi.doUnmock('posthog-js');
-    vi.unstubAllEnvs();
-    localStorage.clear();
+  it('dispatches the Google signup start before redirecting', async () => {
+    const { captureGoogleAuthStart } = await import('@/lib/posthog');
+    await captureGoogleAuthStart('signup', '/signup');
+    expect(client.capture).toHaveBeenCalledWith(
+      'signup_started',
+      { method: 'google', path: '/signup' },
+      { send_instantly: true, transport: 'sendBeacon' }
+    );
+  });
+
+  it('keeps auth mode and stage while stripping private details', async () => {
+    const { captureProductEvent } = await import('@/lib/posthog');
+    await captureProductEvent('auth_failed', {
+      method: 'email',
+      auth_mode: 'signup',
+      auth_stage: 'email_submit',
+      path: '/signup',
+      reason: 'raw error with private details',
+      email: 'learner@example.com',
+    });
+    expect(client.capture).toHaveBeenCalledWith(
+      'auth_failed',
+      {
+        method: 'email',
+        auth_mode: 'signup',
+        auth_stage: 'email_submit',
+        path: '/signup',
+      },
+      undefined
+    );
   });
 });

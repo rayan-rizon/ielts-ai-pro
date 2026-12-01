@@ -42,7 +42,9 @@ describe('payment overview panel', () => {
   it('shows failure evidence and a review action alongside accurate subscription states', () => {
     const review = vi.fn();
     render(<PaymentOverviewPanel data={data} onReview={review} onRefresh={vi.fn()} />);
-    expect(screen.getByText('Your card number is incorrect.')).toBeInTheDocument();
+    const issues = within(screen.getByRole('region', { name: 'Payment issues' }));
+    expect(issues.queryByText('Past due')).not.toBeInTheDocument();
+    expect(issues.getByText('Your card number is incorrect.')).toBeInTheDocument();
     expect(screen.getByText(/3 attempts/)).toBeInTheDocument();
     expect(screen.getAllByText('Ends at period end').length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Review failed payment for Learner One' }));

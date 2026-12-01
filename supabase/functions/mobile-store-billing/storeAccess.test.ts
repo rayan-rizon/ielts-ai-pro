@@ -1,5 +1,5 @@
-import { assertEquals } from 'jsr:@std/assert@1.0.19';
-import { storeAccess } from './storeAccess.ts';
+import { assertEquals, assertThrows } from 'jsr:@std/assert@1.0.19';
+import { parseStoreProducts, storeAccess } from './storeAccess.ts';
 
 const customer = 'd5320c0a-3fed-4ad5-8e1e-99a00bf612ea';
 const purchase = {
@@ -75,3 +75,17 @@ Deno.test(
     );
   }
 );
+
+Deno.test('the iOS catalog can launch before the Android catalog is configured', () => {
+  const apple = {
+    'app_store:prod1': 'pro_monthly',
+    'app_store:prod2': 'premium_monthly',
+    'app_store:prod3': 'pro_quarterly',
+    'app_store:prod4': 'premium_quarterly',
+  } as const;
+  assertEquals(parseStoreProducts(JSON.stringify(apple)), apple);
+  assertThrows(() =>
+    parseStoreProducts(JSON.stringify({ ...apple, 'play_store:prod5': 'pro_monthly' }))
+  );
+  assertThrows(() => parseStoreProducts('{}'));
+});
