@@ -5,6 +5,7 @@ import {
   AssistError,
   failureResponse,
   hashOf,
+  readCompletedTranslation,
   translateText,
   type AssistDependencies,
   type AssistResponse,
@@ -31,6 +32,7 @@ type TranslateRequest = {
   sessionId: string;
   language: string;
   useCredit: boolean;
+  cachedOnly: boolean;
 };
 type ModelRequest = {
   operation: 'model';
@@ -41,10 +43,8 @@ type ModelRequest = {
 };
 
 function parseRequest(body: unknown): LanguageRequest | TranslateRequest | ModelRequest {
-  const { sessionId, operation, language, useCredit, band, index } = (body ?? {}) as Record<
-    string,
-    unknown
-  >;
+  const { sessionId, operation, language, useCredit, cachedOnly, band, index } = (body ??
+    {}) as Record<string, unknown>;
   if (typeof sessionId !== 'string') throw invalid('Invalid session');
   if (!SESSION_ID.test(sessionId)) throw invalid('Invalid session');
   if (operation === 'language') return { sessionId, operation };
@@ -54,7 +54,13 @@ function parseRequest(body: unknown): LanguageRequest | TranslateRequest | Model
   if (operation !== 'translate') throw invalid('Choose a supported report operation');
   if (![code === language, code !== 'en'].every(Boolean))
     throw invalid('Choose a supported translation language');
-  return { sessionId, operation, language: code, useCredit: useCredit === true };
+  return {
+    sessionId,
+    operation,
+    language: code,
+    useCredit: useCredit === true,
+    cachedOnly: cachedOnly === true,
+  };
 }
 
 async function getProfileId(db: any, authId: string) {
@@ -115,22 +121,29 @@ async function translateOwnedReport(
   request: TranslateRequest,
   context: OwnedReport,
   caller: { deps: AssistDependencies; authId: string },
-  includedLanguage: string
+  includedLanguage?: string
 ) {
   const { language, sessionId, useCredit } = request;
   const { deps, authId } = caller;
   const { profileId, report, version } = context;
   const included = language === includedLanguage;
   const items = translationItems(report);
+  const ownership = {
+    db: deps.db,
+    profileId,
+    key: `speaking-report-translate:${sessionId}:${language}:${version}`,
+    endpoint: SPEAKING_TRANSLATION_ENDPOINT,
+  };
+  if (request.cachedOnly) {
+    const translations = await readCompletedTranslation(ownership, { items, language }, 'speaking');
+    return { operation: 'translate', language, translations };
+  }
   const translated = Object.keys(items).length
     ? await withCredit(
         {
-          db: deps.db,
+          ...ownership,
           credits: deps.credits,
           authId,
-          profileId,
-          key: `speaking-report-translate:${sessionId}:${language}:${version}`,
-          endpoint: SPEAKING_TRANSLATION_ENDPOINT,
           skill: 'Speaking',
           included,
           agreed: useCredit,
@@ -164,6 +177,8 @@ export async function handleSpeakingReportAssist(
         await speakingBandComparison({ deps, authId, report: context.report, ...request })
       );
     }
+    if (request.operation === 'translate' && request.cachedOnly)
+      return success(await translateOwnedReport(request, context, { deps, authId }));
     const included = await assignLanguage(deps, request.sessionId, context);
     if (request.operation === 'language') return success({ includedLanguage: included });
     return success(await translateOwnedReport(request, context, { deps, authId }, included));

@@ -29,7 +29,7 @@ const NO_CREDIT = {
 };
 
 export function SpeakingLanguageControl({ translation }) {
-  const { language, onChange } = translation;
+  const { pickerLanguage: language, onChange } = translation;
   const t = reportT(language);
   const cost = new Intl.NumberFormat(language, { minimumFractionDigits: 2 }).format(0.15);
   return (

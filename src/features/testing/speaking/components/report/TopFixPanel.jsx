@@ -1,4 +1,4 @@
-import { speakingReportT } from '../../utils/speakingReportStrings';
+import { speakingCriterionT, speakingReportT } from '../../utils/speakingReportStrings';
 import { SpeakingBandComparison } from './SpeakingBandComparison';
 import { AnswerPlayback, AnswerPlaybackSkeleton } from './AnswerPlayback';
 import React from 'react';
@@ -53,7 +53,9 @@ export default function TopFixPanel({
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-[12px] font-bold text-[#5a63df] dark:text-[#afb5ff]">{t('nextStep')}</p>
         {CRITERION_LABELS[fix.criterion] && (
-          <Pill tone="neutral">{CRITERION_LABELS[fix.criterion]}</Pill>
+          <Pill tone="neutral">
+            {speakingCriterionT(t, fix.criterion, CRITERION_LABELS[fix.criterion])}
+          </Pill>
         )}
       </div>
 
@@ -94,7 +96,9 @@ export default function TopFixPanel({
                 )}
               >
                 {t('youSaid')}
-                <span className={cn(NUM, 'font-semibold')}>{answer.words} words</span>
+                <span className={cn(NUM, 'font-semibold')}>
+                  {t('wordsCount', { count: answer.words })}
+                </span>
               </figcaption>
               <blockquote
                 dir="ltr"
@@ -147,7 +151,7 @@ export default function TopFixPanel({
                 <figcaption className={cn('text-[12px] font-extrabold', GOAL_TITLE)}>
                   {answer.feedback?.sampleBand
                     ? `Band ${answer.feedback.sampleBand}`
-                    : 'A stronger answer'}
+                    : t('strongerAnswer')}
                 </figcaption>
                 <blockquote
                   dir="ltr"

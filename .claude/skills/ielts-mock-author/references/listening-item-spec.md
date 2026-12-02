@@ -90,7 +90,7 @@ Learners are marked by `supabase/functions/_shared/objective-scoring/answerValid
 Write a render plan next to the transcript. Each part is a list of steps: `{ "say": "MAN: …" }`, `{ "pause": 30, "say": "You now have some time to look at questions 1 to 5." }`, or `{ "announce": "…" }`.
 
 - **Parts 1–3** are split in two. Each has a preview pause for the first questions, the first half, then _"Before you hear the rest of the conversation, you have some time to look at questions 6 to 10"_ with a pause, then the second half.
-- **Part 1** opens with a worked example.
+- **No worked example.** IELTS dropped the Part 1 example in January 2020 (computer-delivered first, then paper). Part 1 starts with the preview pause and then the answerable conversation.
 - **Part 4** plays straight through after one preview pause, with no break in the middle.
 - Close each part with a short checking pause.
 

@@ -41,3 +41,17 @@ test('a choose-TWO stem is printed once with both numbers', () => {
   assert.equal(out.match(/Which TWO benefits/g).length, 1);
   assert.match(out, /21–22 {2}Which TWO benefits are mentioned\?/);
 });
+
+test('a group whose instructions already name the range prints the range once', () => {
+  const out = questionsText(
+    draftWith({
+      type: 'multiple_choice',
+      instructions: 'Questions 1–2\n\nChoose the correct letter, A, B, C or D.',
+      items: [
+        item(1, 'First?', { options: ['a', 'b', 'c', 'd'] }),
+        item(2, 'Second?', { options: ['a', 'b', 'c', 'd'] }),
+      ],
+    })
+  );
+  assert.equal(out.match(/Questions 1–2/g).length, 1);
+});

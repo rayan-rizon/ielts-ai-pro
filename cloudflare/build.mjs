@@ -23,7 +23,10 @@ try {
   if (error.code !== 'ENOENT') throw error;
 }
 Object.assign(env, process.env);
-if (profile === 'production') validateProductionSettings(env);
+if (profile === 'production') {
+  env.VITE_SPEAKING_REPORT_TRANSLATION ??= 'on';
+  validateProductionSettings(env);
+}
 const patch = spawnSync(process.execPath, ['scripts/patch-sanitize-html-runtime.mjs'], { cwd: root, stdio: 'inherit' });
 if (patch.status !== 0) process.exit(patch.status || 1);
 for (const name of ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']) {

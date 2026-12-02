@@ -58,9 +58,13 @@ function itemLines(g) {
   ]);
 }
 
+// Instructions usually open with their own "Questions 1–5" line; print the range only once.
+const rangeHeader = (g) =>
+  /^\s*Questions\s/i.test(g.instructions || '') ? [] : [`Questions ${numberRange(g.items)}`];
+
 const groupLines = (g) => [
   '',
-  `Questions ${numberRange(g.items)}`,
+  ...rangeHeader(g),
   g.instructions,
   ...groupStructure(g),
   ...itemLines(g),

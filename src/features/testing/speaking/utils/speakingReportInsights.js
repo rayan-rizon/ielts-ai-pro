@@ -1,3 +1,4 @@
+import { localizeSpeakingNextStep } from './speakingNextStepCopy';
 import { SPEAKING_DRILLS, describeSound, soundPairsFor } from './speakingDrillLibrary';
 
 /**
@@ -447,11 +448,36 @@ function pickExample(candidates, issue) {
   return pool[0];
 }
 
+function topFixEvidence({ issue, count, total, basis, grammarTotal, sounds }) {
+  const evidence = {
+    off_topic: () => `${plural(count('off_topic'), 'answer')} did not answer the exact question.`,
+    too_short: () =>
+      `${count('too_short')} of your ${total} answers were shorter than the target${
+        basis === 'words' ? ' for their part (measured in words)' : ''
+      }.`,
+    grammar: () =>
+      `${plural(grammarTotal, 'correction')} across ${plural(count('grammar'), 'answer')}.`,
+    no_reason: () => `${plural(count('no_reason'), 'answer')} gave no reason.`,
+    no_example: () => `${plural(count('no_example'), 'answer')} had no example.`,
+    vocabulary: () => `${plural(count('vocabulary'), 'answer')} used very general words.`,
+    pronunciation: () =>
+      `Sounds to work on: ${sounds.slice(0, 2).map(describeSound).join(' and ')}.`,
+  };
+  return evidence[issue]();
+}
+
 /**
  * The single most useful thing to work on next, with the answer that shows it.
  * Ordered by what costs the most marks for the least effort to fix.
  */
-export function deriveTopFix({ answers, basis, criteria, sounds = [], improvements = [] }) {
+export function deriveTopFix({
+  answers,
+  basis,
+  criteria,
+  sounds = [],
+  improvements = [],
+  language,
+}) {
   const total = answers.length;
   if (total === 0) return null;
 
@@ -468,21 +494,6 @@ export function deriveTopFix({ answers, basis, criteria, sounds = [], improvemen
   );
   const holding = findHoldingBack(criteria);
   const lowest = holding && !holding.level ? holding.key : null;
-
-  const evidence = {
-    off_topic: () => `${plural(count('off_topic'), 'answer')} did not answer the exact question.`,
-    too_short: () =>
-      `${count('too_short')} of your ${total} answers were shorter than the target${
-        basis === 'words' ? ' for their part (measured in words)' : ''
-      }.`,
-    grammar: () =>
-      `${plural(grammarTotal, 'correction')} across ${plural(count('grammar'), 'answer')}.`,
-    no_reason: () => `${plural(count('no_reason'), 'answer')} gave no reason.`,
-    no_example: () => `${plural(count('no_example'), 'answer')} had no example.`,
-    vocabulary: () => `${plural(count('vocabulary'), 'answer')} used very general words.`,
-    pronunciation: () =>
-      `Sounds to work on: ${sounds.slice(0, 2).map(describeSound).join(' and ')}.`,
-  };
 
   const rules = [
     ['off_topic', count('off_topic') >= 2 || count('off_topic') / total >= 0.25],
@@ -502,25 +513,35 @@ export function deriveTopFix({ answers, basis, criteria, sounds = [], improvemen
   const hit = rules.find(([, applies]) => applies);
   if (hit) {
     const [issue] = hit;
-    return {
+    const fix = {
       issue,
       ...FIXES[issue],
-      evidence: evidence[issue](),
+      evidence: topFixEvidence({ issue, count, total, basis, grammarTotal, sounds }),
       answer: issue === 'pronunciation' ? null : pickExample(byIssue[issue] || [], issue),
     };
+    return localizeSpeakingNextStep(fix, language, {
+      count: count(issue),
+      total,
+      basis,
+      corrections: grammarTotal,
+      sounds: sounds.slice(0, 2).map(describeSound).join(', '),
+    });
   }
 
   const fallback = improvements.find((item) => item?.title && item?.content);
   if (!fallback) return null;
-  return {
-    issue: 'general',
-    title: fallback.title,
-    body: fallback.content,
-    criterion: lowest || 'fluency',
-    evidence: lowest ? `${CRITERION_LABELS[lowest]} is your lowest score.` : '',
-    drill: lowest === 'lexical' ? 'paraphrase_repeats' : 'linking_phrases',
-    answer: null,
-  };
+  return localizeSpeakingNextStep(
+    {
+      issue: 'general',
+      title: fallback.title,
+      body: fallback.content,
+      criterion: lowest || 'fluency',
+      evidence: lowest ? `${CRITERION_LABELS[lowest]} is your lowest score.` : '',
+      drill: lowest === 'lexical' ? 'paraphrase_repeats' : 'linking_phrases',
+      answer: null,
+    },
+    language
+  );
 }
 
 /** The content word a candidate leaned on most, if they leaned on one. */

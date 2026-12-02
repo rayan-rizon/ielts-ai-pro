@@ -62,6 +62,19 @@ describe('Speaking report assist', () => {
     expect(deps.credits.reserve).not.toHaveBeenCalled();
   });
 
+  it('keeps an untranslated report in English without assigning or spending credits', async () => {
+    const deps = fixture({ includedLanguage: 'bn' });
+    const reply = await handleSpeakingReportAssist(
+      { ...request, cachedOnly: true, useCredit: true },
+      'auth-1',
+      deps
+    );
+    expect(reply).toMatchObject({ status: 200, body: { data: { translations: null } } });
+    expect(deps.db.rpc).not.toHaveBeenCalled();
+    expect(deps.credits.reserve).not.toHaveBeenCalled();
+    expect(deps.generate).not.toHaveBeenCalled();
+  });
+
   it('quotes a new language before reserving any credits', async () => {
     const deps = fixture();
     const reply = await handleSpeakingReportAssist(request, 'auth-1', deps);

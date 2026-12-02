@@ -148,17 +148,15 @@ describe('Writing report language and comparison', () => {
     window.localStorage.clear();
   });
 
-  it('opens saved feedback immediately without starting translation or a Band example', async () => {
+  it('restores previously translated feedback on reopen without starting a new translation', async () => {
     profile.settings.report_language = 'bn';
     renderPanel({ archived: true });
-    expect(await screen.findByText(feedback.summary)).toBeInTheDocument();
-    expect(assist).not.toHaveBeenCalled();
-
-    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
-    fireEvent.click(await screen.findByRole('option', { name: 'বাংলা' }));
+    expect(screen.queryByText(feedback.summary)).not.toBeInTheDocument();
     expect(await screen.findByText(bangla.summary)).toBeInTheDocument();
-    expect(translations()).toHaveLength(1);
-    expect(screen.queryByText(reportT('bn')('languageNote', { language: 'বাংলা' }))).toBeNull();
+    expect(translations().map(([request]) => request)).toEqual([
+      expect.objectContaining({ language: 'bn', cachedOnly: true }),
+    ]);
+    expect(translations()[0][0]).not.toHaveProperty('useCredit');
     expect(assist.mock.calls.some(([request]) => request.operation === 'model')).toBe(false);
   });
 
@@ -232,6 +230,7 @@ describe('Writing report language and comparison', () => {
       profile.settings.report_language = code;
       assist.mockImplementation(async (request) => {
         if (request.operation === 'model') return modelAnswer(request.band, code);
+        if (request.cachedOnly) return { translations: null };
         if (request.useCredit) return paidTranslation;
         throw Object.assign(new Error('credit_required'), {
           code: 'credit_required',
@@ -243,15 +242,20 @@ describe('Writing report language and comparison', () => {
         feedback: source,
         reportSessionId: `s-${code}`,
       });
-      expect(screen.getByText(source.summary)).toBeInTheDocument();
-      expect(translations()).toHaveLength(0);
+      expect(await screen.findByText(source.summary)).toBeInTheDocument();
+      await waitFor(() => expect(translations()).toHaveLength(1));
+      expect(translations()[0][0]).toMatchObject({ cachedOnly: true });
       fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
       expect(
         screen.getByText(reportT('en')('pickerCreditNote', { cost: '0.15' }))
       ).toBeInTheDocument();
       fireEvent.click(await screen.findByRole('option', { name }));
       await waitFor(() =>
-        expect(translations().map(([request]) => request.useCredit)).toEqual([undefined, true])
+        expect(translations().map(([request]) => request.useCredit)).toEqual([
+          undefined,
+          undefined,
+          true,
+        ])
       );
       const progress = t('translating', { language: name });
       expect(screen.getByText(progress)).toBeInTheDocument();

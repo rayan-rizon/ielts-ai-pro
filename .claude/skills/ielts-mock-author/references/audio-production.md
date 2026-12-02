@@ -16,8 +16,9 @@ The aim is audio a candidate cannot tell apart from a published IELTS recording:
 Before Part 1:
 
 > "IELTS Listening. Practice Test [n]. Part 1. You will hear a conversation between [a man and a woman] about [situation]. First you have some time to look at questions 1 to [k]." (pause 30 s)
-> "You will see that there is an example that has been done for you. On this occasion only, the conversation relating to this will be played first." (example dialogue)
-> "Now we shall begin. You should answer the questions as you listen, because you will not hear the recording a second time. Listen carefully and answer questions 1 to [k]."
+> "Now listen carefully and answer questions 1 to [k]."
+
+There is no worked example: IELTS removed it in January 2020. The recording is heard once.
 
 Mid-part (Parts 1–3):
 
@@ -37,13 +38,15 @@ End of test:
 
 ## Casting
 
-| Role      | Voice                                                                             | Notes                            |
-| --------- | --------------------------------------------------------------------------------- | -------------------------------- |
-| Announcer | Southern British (RP), mid-age; the same voice across all our tests               | the signature of the "exam feel" |
-| Part 1    | 2 actors: one service-side (receptionist, agent), one customer; different genders | customer may spell and correct   |
-| Part 2    | 1 main speaker (guide, manager, radio presenter); optional host intro             | warm, informative                |
-| Part 3    | 2–3 actors: students plus tutor; clearly different ages or genders                | debate, agreement and rejection  |
-| Part 4    | 1 lecturer                                                                        | measured, signposted             |
+| Role      | Voice                                                               | Notes                            |
+| --------- | ------------------------------------------------------------------- | -------------------------------- |
+| Announcer | Southern British (RP), mid-age; the same voice across all our tests | the signature of the "exam feel" |
+
+**Fixed announcer voice (owner's choice, 2026-12-02):** ElevenLabs "Frederick Surrey - Smooth and Velvety", voice_id `j9jfwdrw7BRfcR43Qohk`, British, middle-aged, calm. Use it for every announcer line in every test, never another voice. Accent mix across actors: British is the default and the majority (at least one British speaker in every part); Australian, North American and New Zealand rotate across the remaining parts. This mix is a design choice, not a measured share of the real exam.
+| Part 1 | 2 actors: one service-side (receptionist, agent), one customer; different genders | customer may spell and correct |
+| Part 2 | 1 main speaker (guide, manager, radio presenter); optional host intro | warm, informative |
+| Part 3 | 2–3 actors: students plus tutor; clearly different ages or genders | debate, agreement and rejection |
+| Part 4 | 1 lecturer | measured, signposted |
 
 Rotate accents across parts and tests (the variety ledger warns on repeats). Keep one accent per speaker for the whole part.
 

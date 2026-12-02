@@ -1,39 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  applyReportText,
-  collectReportText,
-  keepSafeTranslations,
-} from '../../../../../supabase/functions/_shared/writingReportText';
 import { taskTypeOf } from '../utils/writingReportModel';
-import { forgetReportAssistAnswer, requestReportAssist } from './reportAssistClient';
+import { requestReportAssist } from './reportAssistClient';
+import {
+  hasReportText,
+  reportVersion,
+  translateReport,
+  translationRequest,
+  translationStatus,
+} from './reportTranslation';
 
-export const hasReportText = (feedback, language) =>
-  language !== 'en' && Object.keys(collectReportText(feedback)).length > 0;
-
-/** The request for a report's translation, or null when none is needed. */
-function translationRequest(feedback, sessionId, language) {
-  if (!sessionId || !hasReportText(feedback, language)) return null;
-  return { sessionId, taskType: taskTypeOf(feedback), operation: 'translate', language };
-}
-
-/** Translated copy of the report. */
-export async function translateReport(feedback, sessionId, language, paying = false) {
-  const request = translationRequest(feedback, sessionId, language);
-  if (!request) return feedback;
-  const payload = paying ? { ...request, useCredit: true } : request;
-  const version = reportVersion(feedback);
-  const data = await requestReportAssist(payload, version);
-  const source = collectReportText(feedback);
-  const safe = keepSafeTranslations(source, data.translations, language);
-  if (Object.keys(safe).length !== Object.keys(source).length) {
-    forgetReportAssistAnswer(payload, version);
-    throw new Error('The translation was incomplete');
-  }
-  return applyReportText(feedback, safe);
-}
-
-const reportVersion = (feedback) =>
-  [feedback.generatedAt, feedback.sourceFingerprint].filter(Boolean).join('|');
+export { hasReportText, translateReport } from './reportTranslation';
 
 /** Identifies one translation: the report version, attempt and language. */
 function translationKey(request, feedback) {
@@ -54,19 +30,8 @@ export function useAssignEnglishReport(feedback, sessionId, language) {
 
 export const TRANSLATION_CREDIT_COST = 0.15;
 
-function translationFailure({ code }) {
-  if (code === 'credit_required') return 'price_unavailable';
-  return code === 'no_credit' ? 'no_credit' : 'failed';
-}
-
-function statusOf(key, result, needsTranslation) {
-  if (!key) return needsTranslation ? 'unavailable' : 'none';
-  if (result?.error) return translationFailure(result.error);
-  return result?.feedback ? 'ready' : 'loading';
-}
-
 /** Runs one translation per key; a late reply for an old key is ignored. */
-function useKeyedResult(key, paying, load) {
+function useKeyedResult(key, mode, load) {
   const [result, setResult] = useState({ key: null });
   const [attempt, setAttempt] = useState(0);
 
@@ -82,7 +47,7 @@ function useKeyedResult(key, paying, load) {
     };
     // `key` stands for everything `load` reads.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, paying, attempt]);
+  }, [key, mode, attempt]);
 
   const mine = key && result.key === key ? result : null;
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
@@ -96,16 +61,24 @@ async function loadTranslation(feedback, sessionId, language, maySpendCredit) {
     const matchesPrice =
       error.code === 'credit_required' && error.creditCost === TRANSLATION_CREDIT_COST;
     if (!matchesPrice || !maySpendCredit()) throw error;
-    return translateReport(feedback, sessionId, language, true);
+    return translateReport(feedback, sessionId, language, 'paid');
   }
 }
 
-export function useTranslatedReport({ feedback, sessionId, language, allowCredit = false }) {
+export function useTranslatedReport({
+  feedback,
+  sessionId,
+  language,
+  allowCredit = false,
+  cachedOnly = false,
+}) {
   const key = translationKey(translationRequest(feedback, sessionId, language), feedback);
-  const [mine, retry] = useKeyedResult(key, allowCredit, (isCurrent) =>
-    loadTranslation(feedback, sessionId, language, () => allowCredit && isCurrent())
+  const [mine, retry] = useKeyedResult(key, cachedOnly ? 'cached' : allowCredit, (isCurrent) =>
+    cachedOnly
+      ? translateReport(feedback, sessionId, language, 'cached')
+      : loadTranslation(feedback, sessionId, language, () => allowCredit && isCurrent())
   );
   const shown = mine?.feedback || feedback;
-  const status = statusOf(key, mine, hasReportText(feedback, language));
+  const status = translationStatus(key, mine, hasReportText(feedback, language));
   return useMemo(() => ({ shown, status, retry }), [shown, status, retry]);
 }

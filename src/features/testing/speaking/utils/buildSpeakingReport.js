@@ -24,6 +24,7 @@ export function buildSpeakingReport({
   detailedFeedback,
   partTwoTopic,
   partQuestions,
+  language,
 }) {
   if (!finalEvaluation) return null;
   const summary = buildSpeakingReportSummary(finalEvaluation);
@@ -42,6 +43,7 @@ export function buildSpeakingReport({
     criteria,
     sounds,
     improvements: summary.improvements,
+    language,
   });
 
   return {

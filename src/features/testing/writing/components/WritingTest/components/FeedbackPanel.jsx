@@ -20,10 +20,10 @@ function useArchivedReport(feedback) {
   return fromHistory || !freshlyEvaluated;
 }
 
-function usePanelLanguage(feedback, sessionId, showsReport, archived) {
+function usePanelLanguage(feedback, sessionId, showsReport) {
   const preference = useReportLanguage();
   const [override, setOverride] = useState(null);
-  const defaultLanguage = archived ? 'en' : preference.language;
+  const defaultLanguage = preference.language;
   const scope = `${sessionId}:${taskTypeOf(feedback)}:${feedback?.generatedAt || ''}:${defaultLanguage}`;
   const language = override?.scope === scope ? override.language : defaultLanguage;
   const t = reportT(showsReport ? language : 'en');
@@ -37,14 +37,15 @@ function usePanelLanguage(feedback, sessionId, showsReport, archived) {
 }
 
 function ReportLanguageGate({ preference, t, archived, ...props }) {
-  if (archived) return <WritingReportBody t={t} archived {...props} />;
   if (preference.preparing)
     return (
       <p role="status" className="p-4 text-sm">
         {t('loadingPreference')}
       </p>
     );
-  return <WritingReportBody t={t} saveFailed={preference.saveFailed} {...props} />;
+  return (
+    <WritingReportBody t={t} archived={archived} saveFailed={preference.saveFailed} {...props} />
+  );
 }
 
 export function FeedbackPanel({
@@ -67,8 +68,7 @@ export function FeedbackPanel({
   const { preference, t, explicitLanguage, change } = usePanelLanguage(
     feedback,
     reportSessionId,
-    showsReport,
-    archived
+    showsReport
   );
 
   if (!feedback && !isAnalyzing && !feedbackError) return null;

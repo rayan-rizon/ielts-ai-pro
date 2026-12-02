@@ -155,6 +155,9 @@ function checkMultiMcq(ctx, group, rawGroup) {
     opts.filter((_, k) => !keys.has(k)),
     group.items[0].explanation.passage_highlight
   );
+  group.items.forEach((it) =>
+    checkCorrectOption(ctx, it, opts[LABELS.indexOf(answerId(it.answer))])
+  );
 }
 
 function checkMcq(ctx, group, rawGroup) {

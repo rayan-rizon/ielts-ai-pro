@@ -3,6 +3,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import SpeakingReport from '@/features/testing/speaking/components/SpeakingReport';
+import TopFixPanel from '@/features/testing/speaking/components/report/TopFixPanel';
+import { buildSpeakingReport } from '@/features/testing/speaking/utils/buildSpeakingReport';
 
 const finalEvaluation = {
   overallBand: 6.5,
@@ -72,6 +74,35 @@ describe('speaking report', () => {
     expect(screen.getByRole('heading', { name: 'Practise next' })).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(3);
     expect(screen.getByRole('heading', { name: 'Where did you grow up?' })).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'bn',
+      'উত্তরগুলো আরও বিস্তারিত করুন',
+      'আপনার ২টি উত্তরের মধ্যে ২টি নির্ধারিত দৈর্ঘ্যের চেয়ে ছোট ছিল।',
+    ],
+    ['id', 'Kembangkan jawaban Anda', '2 dari 2 jawaban Anda lebih pendek dari target.'],
+  ])('localizes the next-step card for an existing report in %s', (language, title, evidence) => {
+    const report = buildSpeakingReport({
+      language,
+      finalEvaluation,
+      allPartsConversation: {
+        1: [
+          { speaker: 'ai', text: 'Where did you grow up?' },
+          { speaker: 'user', text: 'In Dhaka.', durationMs: 3000 },
+          { speaker: 'ai', text: 'Do you like it there?' },
+          { speaker: 'user', text: 'Yes, it is busy.', durationMs: 4000 },
+        ],
+      },
+    });
+
+    render(<TopFixPanel fix={report.topFix} language={language} />);
+
+    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+    expect(screen.getByText(evidence)).toBeInTheDocument();
+    expect(screen.getByText('In Dhaka.')).toBeInTheDocument();
+    expect(screen.queryByText(/Give your answer. Then say why/)).not.toBeInTheDocument();
   });
 
   it('switches parts and shows an empty part honestly for a report without saved answers', () => {

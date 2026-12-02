@@ -343,3 +343,29 @@ test('the report carries the fingerprint the verified bundle checks', async () =
   const { draft, blind } = build('reading');
   assert.equal(run(draft, 'reading', blind).fingerprint, draftFingerprint(draft));
 });
+
+test('choose TWO: a correct option copied from the evidence fails paraphrase', () => {
+  const { draft, blind } = build('listening');
+  const d = clone(draft);
+  const g = d.sections[2].groups[0];
+  const [a, b] = g.items;
+  g.select_count = 2;
+  g.items = [a, b];
+  g.options = ['zq1 zq2', a.explanation.passage_highlight, 'zq5 zq6', 'zq7 zq8', 'zq9 zqa'];
+  delete a.options;
+  delete b.options;
+  b.text = a.text;
+  a.answer = 'B';
+  b.answer = 'E';
+  blind[a.number] = 'B';
+  blind[b.number] = 'E';
+  d.sections[2].groups.splice(1, 0, {
+    ...clone(draft.sections[2].groups[0]),
+    items: clone(draft.sections[2].groups[0].items.slice(2)),
+  });
+  const r = run(d, 'listening', blind);
+  assert.ok(
+    r.fails.some((f) => f.code === 'paraphrase' && f.msg.startsWith(`Q${a.number}:`)),
+    JSON.stringify(r.fails)
+  );
+});

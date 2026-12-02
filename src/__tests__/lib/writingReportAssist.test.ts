@@ -280,14 +280,22 @@ describe('writing-report-assist: translating the explanations', () => {
     expect(db.ledger.size).toBe(1);
   });
 
+  it('checks an untranslated report without assigning a language or generating feedback', async () => {
+    const { db, deps, ask } = setup();
+    const reply = await ask({ ...translate, cachedOnly: true, useCredit: true });
+    expect(reply).toMatchObject({ status: 200, body: { data: { translations: null } } });
+    expect(db.ledger.size).toBe(0);
+    expect(deps.generate).not.toHaveBeenCalled();
+  });
+
   it('serves the saved translation again without a model call or a rate-limit hit', async () => {
     const { deps, ask } = setup();
     await ask(translate);
     deps.allow.mockClear();
 
-    const again = await ask(translate);
+    const again = await ask({ ...translate, cachedOnly: true });
 
-    expect(again.body.data.cached).toBe(true);
+    expect(again.status).toBe(200);
     expect(again.body.data.translations.summary).toBe('বাংলা অনুবাদ t0');
     expect(deps.generate).toHaveBeenCalledTimes(1);
     expect(deps.allow).not.toHaveBeenCalled();

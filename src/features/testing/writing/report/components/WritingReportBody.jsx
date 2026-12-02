@@ -33,17 +33,21 @@ export function WritingReportBody({
   const { userProfile } = useAuth();
   const targetBand = userProfile?.target_band_score;
   const allFeedbacks = useWritingTestStore((state) => state.feedbacks);
+  const cachedOnly = archived && !explicitLanguage;
   const translation = useTranslatedReport({
     feedback,
     sessionId,
     language: t.language,
     allowCredit: explicitLanguage,
+    cachedOnly,
   });
   useAssignEnglishReport(feedback, archived ? null : sessionId, t.language);
   const inRequestedLanguage = ['none', 'ready'].includes(translation.status);
   const showSaved = archived || explicitLanguage || translation.status === 'price_unavailable';
-  const ready = inRequestedLanguage || showSaved;
+  const restoring = cachedOnly && translation.status === 'loading';
+  const ready = inRequestedLanguage || (showSaved && !restoring);
   const feedbackT = inRequestedLanguage ? t : reportT('en');
+  const toolbarT = cachedOnly ? feedbackT : t;
   const content = useReportContent({
     feedback,
     shown: translation.shown,
@@ -73,7 +77,7 @@ export function WritingReportBody({
 
   const toolbar = (
     <ReportToolbar
-      t={t}
+      t={toolbarT}
       onLanguageChange={onLanguageChange}
       onDownloadPdf={download.handleDownloadPdf}
       isDownloadingPdf={download.isDownloadingPdf}
@@ -97,7 +101,7 @@ export function WritingReportBody({
         {!toolbarHost && toolbar}
         <LanguageNotice
           t={t}
-          status={translation.status}
+          status={translation.status === 'original' ? 'none' : translation.status}
           onViewEnglish={() => onLanguageChange('en')}
           onRetry={translation.retry}
           saveFailed={saveFailed}

@@ -30,9 +30,11 @@ describe('Speaking report language', () => {
   });
 
   it('opens saved feedback without translating and only spends after a matching explicit quote', async () => {
+    edge.mockResolvedValueOnce({ data: { translations: null } });
     const { result } = renderLanguage(false);
-    expect(result.current.language).toBe('en');
-    expect(edge).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.status).toBe('none'));
+    expect(result.current.pickerLanguage).toBe('en');
+    expect(result.current.shownLanguage).toBe('en');
 
     edge
       .mockRejectedValueOnce({ details: { code: 'credit_required', creditCost: 0.15 } })
@@ -41,12 +43,28 @@ describe('Speaking report language', () => {
     await waitFor(() => expect(result.current.status).toBe('ready'));
     const request = { sessionId: 'speaking-attempt', operation: 'translate', language: 'bn' };
     expect(edge.mock.calls).toEqual([
+      ['speaking-report-assist', { ...request, cachedOnly: true }],
       ['speaking-report-assist', request],
       ['speaking-report-assist', { ...request, useCredit: true }],
     ]);
     expect(result.current.shown.finalEvaluation.feedback).toBe(
       translated.data.translations['finalEvaluation.feedback']
     );
+  });
+
+  it('restores a saved translation after reopening without requesting credit', async () => {
+    edge.mockResolvedValueOnce(translated);
+    const { result } = renderLanguage(false);
+    expect(result.current.restoring).toBe(true);
+    await waitFor(() => expect(result.current.shownLanguage).toBe('bn'));
+    expect(result.current.restoring).toBe(false);
+    expect(result.current.pickerLanguage).toBe('bn');
+    expect(edge.mock.calls).toEqual([
+      [
+        'speaking-report-assist',
+        { sessionId: 'speaking-attempt', operation: 'translate', language: 'bn', cachedOnly: true },
+      ],
+    ]);
   });
 
   it('uses the saved language for a new report and never accepts a charge on its own', async () => {

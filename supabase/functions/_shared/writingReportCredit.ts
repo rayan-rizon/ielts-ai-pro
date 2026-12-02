@@ -29,7 +29,12 @@ export class CreditError extends Error {
   }
 }
 
-async function alreadyPaid({ db, profileId, key, endpoint = CREDIT_ENDPOINT }: Charge) {
+export async function alreadyPaid({
+  db,
+  profileId,
+  key,
+  endpoint = CREDIT_ENDPOINT,
+}: Pick<Charge, 'db' | 'profileId' | 'key' | 'endpoint'>) {
   const { data, error } = await db
     .from('ai_api_usage')
     .select('request_metadata')

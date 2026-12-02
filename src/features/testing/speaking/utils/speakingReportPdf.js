@@ -163,7 +163,7 @@ function drawHeader(w, { testTitle, dateLabel }) {
   w.y += 5;
 }
 
-function drawVerdictAndFix(w, report, finalEvaluation) {
+function drawVerdictAndFix(w, report, finalEvaluation, language) {
   const { doc } = w;
   const top = w.y;
   const leftW = 62;
@@ -246,9 +246,8 @@ function drawVerdictAndFix(w, report, finalEvaluation) {
   const innerX = rightX + 6;
   const innerW = rightW - 11;
   if (fix) {
-    w.font(8.5, 'bold', C.accent);
-    doc.text('Your next step', innerX, ry + 3);
-    ry += 6;
+    const label = reportT(language)('nextStep');
+    ry = w.write(label, innerX, ry, innerW, { size: 8.5, style: 'bold', color: C.accent }) + 2;
     ry = w.write(fix.title, innerX, ry, innerW, {
       size: 15,
       style: 'bold',
@@ -786,6 +785,7 @@ export const createSpeakingReportPdf = ({
       allPartsConversation,
       allPartsPronunciation,
       detailedFeedback,
+      language,
     });
   const { summary } = report;
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
@@ -808,7 +808,7 @@ export const createSpeakingReportPdf = ({
   if (finalEvaluation?.assessmentStatus === 'insufficient_evidence') {
     drawInsufficient(w, finalEvaluation);
   } else {
-    drawVerdictAndFix(w, report, finalEvaluation);
+    drawVerdictAndFix(w, report, finalEvaluation, language);
     drawLengths(w, report);
     drawPlan(w, report, { week: week || planWeek(generatedAt), practiceDays });
     drawAnswers(w, report);

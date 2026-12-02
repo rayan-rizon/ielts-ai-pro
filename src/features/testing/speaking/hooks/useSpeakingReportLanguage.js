@@ -38,18 +38,26 @@ function checkedTranslation(source, reply, language) {
   return safe;
 }
 
-function useSpeakingTranslation({ key, identity, sessionId, language, source, explicit }) {
+function loadTranslation(request, mode, isCurrent) {
+  if (mode === 'cached') return callEdgeFunction(ENDPOINT, { ...request, cachedOnly: true });
+  return requestTranslation(request, () => isCurrent() && mode === 'explicit');
+}
+
+function resultFor(reply, { key, identity, source, language }) {
+  if (reply.data?.translations === null) return { key, missing: true };
+  const items = JSON.parse(source);
+  return { key, identity, source: items, translations: checkedTranslation(items, reply, language) };
+}
+
+function useSpeakingTranslation({ key, identity, sessionId, language, source, mode }) {
   const [result, setResult] = useState(null);
   useEffect(() => {
     if (!key) return undefined;
     let current = true;
     const request = { sessionId, language, operation: 'translate' };
-    requestTranslation(request, () => current && explicit)
+    loadTranslation(request, mode, () => current)
       .then((reply) => {
-        if (!current) return;
-        const items = JSON.parse(source);
-        const translations = checkedTranslation(items, reply, language);
-        setResult({ key, identity, source: items, translations });
+        if (current) setResult(resultFor(reply, { key, identity, source, language }));
       })
       .catch((error) => {
         if (!current) return;
@@ -58,7 +66,7 @@ function useSpeakingTranslation({ key, identity, sessionId, language, source, ex
     return () => {
       current = false;
     };
-  }, [key, identity, sessionId, language, source, explicit]);
+  }, [key, identity, sessionId, language, source, mode]);
   return result;
 }
 
@@ -73,7 +81,15 @@ function currentTranslations(result, identity, items) {
 function shownStatus(result, key) {
   if (!key) return 'none';
   if (result?.key !== key) return 'loading';
-  return result.error || 'ready';
+  return result.error || (result.missing ? 'none' : 'ready');
+}
+
+function languageSelection(override, scope, fresh, preference) {
+  if (override?.scope === scope) return { language: override.language, mode: 'explicit' };
+  return {
+    language: preference.preparing ? 'en' : preference.language,
+    mode: fresh ? 'default' : 'cached',
+  };
 }
 
 export function useSpeakingReportLanguage({ sessionId, report, fresh, enabled }) {
@@ -82,12 +98,7 @@ export function useSpeakingReportLanguage({ sessionId, report, fresh, enabled })
   const scope = JSON.stringify([sessionId, version]);
   const [override, setOverride] = useState(null);
   const [attempt, setAttempt] = useState(0);
-  const explicit = override?.scope === scope;
-  const language = explicit
-    ? override.language
-    : fresh && !preference.preparing
-      ? preference.language
-      : 'en';
+  const { language, mode } = languageSelection(override, scope, fresh, preference);
 
   const items = useMemo(() => collectSpeakingReportText(report), [report]);
   const source = JSON.stringify(items);
@@ -98,7 +109,7 @@ export function useSpeakingReportLanguage({ sessionId, report, fresh, enabled })
     Boolean
   );
   useRecordEnglishChoice(sessionId, version, assign);
-  const result = useSpeakingTranslation({ key, identity, sessionId, language, source, explicit });
+  const result = useSpeakingTranslation({ key, identity, sessionId, language, source, mode });
   const translations = useMemo(
     () => currentTranslations(result, identity, items),
     [result, identity, items]
@@ -108,11 +119,18 @@ export function useSpeakingReportLanguage({ sessionId, report, fresh, enabled })
     [report, translations]
   );
 
+  const shownLanguage = Object.keys(translations ?? {}).length ? language : 'en';
+  const status = shownStatus(result, key);
+  const checkingPreference = preference.preparing || status === 'loading';
   return {
     language,
-    status: shownStatus(result, key),
+    pickerLanguage: mode === 'cached' ? shownLanguage : language,
+    status,
+    restoring: [enabled, mode === 'cached', checkingPreference, shownLanguage === 'en'].every(
+      Boolean
+    ),
     shown,
-    shownLanguage: Object.keys(translations ?? {}).length ? language : 'en',
+    shownLanguage,
     onChange: (value) => setOverride({ scope, language: value }),
     onRetry: () => setAttempt((value) => value + 1),
   };

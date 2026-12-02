@@ -141,6 +141,7 @@ export default function SpeakingReport({
         detailedFeedback: translated.detailedFeedback,
         partTwoTopic,
         partQuestions,
+        language: shownLanguage,
       }),
     [
       translated.finalEvaluation,
@@ -149,6 +150,7 @@ export default function SpeakingReport({
       translated.detailedFeedback,
       partTwoTopic,
       questionsKey,
+      shownLanguage,
       // partQuestions is compared by value through questionsKey.
     ]
   );
@@ -264,6 +266,9 @@ export default function SpeakingReport({
   }
 
   if (!finalEvaluation || !report) return null;
+
+  if (translation.restoring)
+    return <SpeakingAnalysis loadingMessage={reportT(translation.language)('loadingPreference')} />;
 
   const insufficient = finalEvaluation.assessmentStatus === 'insufficient_evidence';
 

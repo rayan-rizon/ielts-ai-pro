@@ -39,6 +39,7 @@ import {
 import { WRITING_TASK_TYPES, type WritingTaskType } from './writingReportTypes.ts';
 import {
   CreditError,
+  alreadyPaid,
   REPORT_TRANSLATION_CREDITS,
   withCredit,
   type Credits,
@@ -105,6 +106,7 @@ type Request = {
   language: string;
   /** The learner agreed to spend credits on this translation. */
   useCredit: boolean;
+  cachedOnly: boolean;
 };
 
 const FIELD_CHECKS: [string, (request: any) => boolean][] = [
@@ -134,7 +136,15 @@ function parseRequest(body: any): Request {
   if (failed) throw invalid(failed[0]);
   const { sessionId, taskType, band, language } = request;
   const useCredit = request.useCredit === true;
-  return { sessionId, taskType, operation: request.operation, band, language, useCredit };
+  return {
+    sessionId,
+    taskType,
+    operation: request.operation,
+    band,
+    language,
+    useCredit,
+    cachedOnly: request.cachedOnly === true,
+  };
 }
 
 async function profileIdOf(db: any, authId: string): Promise<string> {
@@ -282,13 +292,29 @@ const translatorPrompt = (languageName: string, skill = 'writing') =>
 
 type Wanted = { items: ReportText; language: string };
 
+async function translationCacheKey({ items, language }: Wanted, skill?: Caller['skill']) {
+  const prefix = skill === 'speaking' ? 'sra' : 'wra';
+  return `${prefix}:tr:v1:${language}:${await hashOf(Object.entries(items))}`;
+}
+
+export async function readCompletedTranslation(
+  ownership: Parameters<typeof alreadyPaid>[0],
+  wanted: Wanted,
+  skill?: Caller['skill']
+) {
+  if (!(await alreadyPaid(ownership))) return null;
+  const saved = await cached(ownership.db, await translationCacheKey(wanted, skill));
+  if (!saved) return null;
+  const safe = keepSafeTranslations(wanted.items, saved, wanted.language);
+  return Object.keys(safe).length === Object.keys(wanted.items).length ? safe : null;
+}
+
 export async function translateText(caller: Caller, { items, language }: Wanted) {
-  const prefix = caller.skill === 'speaking' ? 'sra' : 'wra';
   const entries = Object.entries(items);
   // Short keys keep the request small; they are mapped back afterwards.
   const short = Object.fromEntries(entries.map(([, text], index) => [`t${index}`, text]));
   const { masked, restore } = maskQuotes(short);
-  const key = `${prefix}:tr:v1:${language}:${await hashOf(entries)}`;
+  const key = await translationCacheKey({ items, language }, caller.skill);
   return generateOnce<ReportText>(caller, {
     key,
     request: {
@@ -476,17 +502,20 @@ async function translation(caller: Caller, report: SavedReport, request: Request
   const items = collectReportText(report.feedback);
   const texts = Object.values(items);
   if (texts.join('').length > MAX_REPORT_CHARS) throw invalid('This report is too long');
+  const key = `report-translate:${sessionId}:${taskType}:${language}:${await hashOf(items)}`;
+  const ownership = { db: caller.deps.db, profileId: report.profileId, key };
+  if (request.cachedOnly) {
+    const translations = await readCompletedTranslation(ownership, { items, language });
+    return { operation: 'translate', language, translations };
+  }
   const included =
     texts.length > 0 && (await includedLanguage(caller, report, request)) === language;
   const translated = texts.length
     ? await withCredit(
         {
-          db: caller.deps.db,
+          ...ownership,
           credits: caller.deps.credits,
           authId: caller.authId,
-          profileId: report.profileId,
-          // A re-marked report has new text, so it is a new translation.
-          key: `report-translate:${sessionId}:${taskType}:${language}:${await hashOf(items)}`,
           agreed: request.useCredit,
           included,
           metadata: {
