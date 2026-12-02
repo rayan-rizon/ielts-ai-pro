@@ -1,6 +1,6 @@
 # Listening audio: sounding like the real exam
 
-The aim is audio a candidate cannot tell apart from a published IELTS recording: studio-clean actors, an announcer, official-style pauses, natural speech, and answers that are clearly audible. This file is the production spec. **No renderer is built yet** (see the end of this file).
+The aim is audio a candidate cannot tell apart from a published IELTS recording: studio-clean actors, an announcer, official-style pauses, natural speech, and answers that are clearly audible. This file is the production spec. The renderer is a flow of ElevenLabs MCP calls plus `scripts/assemble-audio.py` (see Rendering method and Status).
 
 ## What real IELTS recordings sound like
 
@@ -42,11 +42,12 @@ End of test:
 | --------- | ------------------------------------------------------------------- | -------------------------------- |
 | Announcer | Southern British (RP), mid-age; the same voice across all our tests | the signature of the "exam feel" |
 
-**Fixed announcer voice (owner's choice, 2026-12-02):** ElevenLabs "Frederick Surrey - Smooth and Velvety", voice_id `j9jfwdrw7BRfcR43Qohk`, British, middle-aged, calm. Use it for every announcer line in every test, never another voice. Accent mix across actors: British is the default and the majority (at least one British speaker in every part); Australian, North American and New Zealand rotate across the remaining parts. This mix is a design choice, not a measured share of the real exam.
 | Part 1 | 2 actors: one service-side (receptionist, agent), one customer; different genders | customer may spell and correct |
 | Part 2 | 1 main speaker (guide, manager, radio presenter); optional host intro | warm, informative |
 | Part 3 | 2–3 actors: students plus tutor; clearly different ages or genders | debate, agreement and rejection |
 | Part 4 | 1 lecturer | measured, signposted |
+
+**Fixed announcer voice (owner's choice, 2026-12-02):** ElevenLabs "Frederick Surrey - Smooth and Velvety", voice_id `j9jfwdrw7BRfcR43Qohk`, British, middle-aged, calm. Use it for every announcer line in every test, never another voice. Accent mix across actors: British is the default and the majority (at least one British speaker in every part); Australian, North American and New Zealand rotate across the remaining parts. This mix is a design choice, not a measured share of the real exam.
 
 Rotate accents across parts and tests (the variety ledger warns on repeats). Keep one accent per speaker for the whole part.
 
@@ -73,12 +74,32 @@ Rotate accents across parts and tests (the variety ledger warns on repeats). Kee
 3. **Duration:** each part is 4–8 minutes including pauses; the whole test is about 30 minutes plus 2 minutes of checking time.
 4. **Human listen-through** (the review checklist item `listeningNatural`): voices distinct, nothing robotic at the answer moments, spellings and numbers unmistakable.
 
+## Voices used so far (ElevenLabs, 2026-12-02)
+
+Record each test's cast in `blueprint.json` as `voices` (voice_id per part); the variety check warns when an actor voice repeats within the last 3 Listening tests. The announcer is exempt.
+
+| Test | Part | Voices (voice_id)                                                                                                                         |
+| ---- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | 1    | Florence `aPS7uh3HYtOcVW1TGy2d` (British F), Liam `v7O9mv7bFwcJWzbi7zc4` (British M)                                                      |
+| 1    | 2    | Scotty `jFRMk1U1iyAQ8goTyLZa` (Australian M)                                                                                              |
+| 1    | 3    | Catherine `lrivmCHEM3HUU4GFbeDS` (British F tutor), Jessica `cgSgspJ2msm6clMCkdW9` (American F), Peter `Y8bH5VlCiEtvsc2vu6df` (British M) |
+| 1    | 4    | Trinity X `EtBr43MW0sMHh44Pdij6` (British F)                                                                                              |
+
+**Rejected:** Mia `6M6w154nmTpnBXJmNrnz` is labelled American but the owner heard an Indian accent. Always have the owner listen to one line of any new voice before rendering a whole test, and never trust the accent label.
+
+## Producing a test's audio (the working procedure)
+
+1. Gate the text first (`SKILL.md` steps 6–8). Render nothing until the blind solve passes.
+2. Write `audio_script.json`: `{ "P1": [ { id, who, voice, text } | { pause: 30 } ], ... }`. Number-and-spelling lines are written for speech (`K. A. R. L.`, digits as words). Chunk a monologue to about 1,100 characters per call; render each dialogue turn on its own.
+3. Render each step with `creative_generate_speech` (model `eleven_v4`, one generation each), one flow for the whole test, and read the URLs back with `creative_get_flow_run_status` (it returns `content_url` per prompt). Save `audio/render-*.json` as `{ id: { text, url } }`.
+   - **Render sequentially, two calls at a time.** A free ElevenLabs account was blocked ("unusual activity") after several agents sent parallel bursts. Pass the prompt exactly as planned: a subagent once shortened a line, so compare the returned `prompt` with the script.
+   - Cost is about 1 credit per character; a full test is about 15,000 credits.
+4. `python3 .claude/skills/ielts-mock-author/scripts/assemble-audio.py <test-folder>` downloads the clips, trims silence, adds gaps and pauses, normalises to -16 LUFS and writes `audio/listening-p1..p4.mp3` and `.srt`.
+5. Transcribe each part with Whisper (`whisper … --model base --output_format json --output_dir <test-folder>/audio/stt`), then run `python3 .claude/skills/ielts-mock-author/scripts/audio-gate.py <test-folder>`. Numeric and spelling differences are normalised; any other mismatch is a real defect.
+6. Upload to R2: `node node_modules/wrangler/bin/wrangler.js r2 object put ielts-ai-media/listening-mocks/<name>.mp3 --file … --content-type audio/mpeg --remote`. The public URL is `https://media.ieltsai.pro/listening-mocks/<name>.mp3`. Re-uploading the same key replaces the audio without changing the bundle.
+7. `bundle.mjs … --audio url1,url2,url3,url4`, then import in the admin and save as an inactive draft.
+8. The owner listens to every part (`listeningNatural`) before activating.
+
 ## Status
 
-Not built yet:
-
-- the multi-voice renderer;
-- the audio gate script;
-- the announcer voice choice.
-
-Until they exist, Listening bundles need audio recorded or rendered outside the repo and passed to `bundle.mjs --audio`. A short sample (one Part 1 exchange plus the announcer) is the right first step, to fix the voices before rendering whole tests.
+Built: the casting above, the assemble script, the audio gate (local Whisper) and the R2 upload route. Not built: one-command rendering (steps 2–3 are driven by hand through the MCP). A Part 2 map still needs a plan image drawn separately; Test 1 has no map.

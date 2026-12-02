@@ -169,3 +169,28 @@ test('reusing a speaker name warns', () => {
   );
   assert.ok(checkVariety(next, ledger).warns.some((w) => w.code === 'names'));
 });
+
+test('reusing an actor voice from a recent Listening test warns', () => {
+  const withVoices = (voices, topicTag, categories) => ({
+    skill: 'listening',
+    title: 'T',
+    sections: voices.map((v, i) => ({
+      topic: `${topicTag} topic ${i}`,
+      category: categories[i],
+      types: [['notes_completion'], ['multiple_choice'], ['matching_features'], ['table_completion']][i],
+      voices: [v],
+    })),
+  });
+  const ledger = [ledgerEntry(withVoices(['voiceA', 'voiceB', 'voiceC', 'voiceD'], 'alpha', ['booking', 'tour', 'assignment-planning', 'science']))];
+  const reused = withVoices(['voiceA', 'voiceX', 'voiceY', 'voiceZ'], 'omega', ['rental', 'induction', 'seminar-discussion', 'history']);
+  assert.ok(checkVariety(reused, ledger).warns.some((w) => w.code === 'voices'));
+  const fresh = withVoices(['v1', 'v2', 'v3', 'v4'], 'omega', ['rental', 'induction', 'seminar-discussion', 'history']);
+  assert.ok(!checkVariety(fresh, ledger).warns.some((w) => w.code === 'voices'));
+});
+
+test('Writing and Speaking tests are checked by topic only', () => {
+  const writing = (t1, t2) => ({ skill: 'writing', title: 'W', sections: [{ topic: t1 }, { topic: t2 }] });
+  const ledger = [ledgerEntry(writing('households by main heating source over three decades', 'working from home versus the office'))];
+  assert.ok(checkVariety(writing('urban population growth in five cities', 'university tuition fees and access'), ledger).verdict === 'PASS');
+  assert.ok(checkVariety(writing('households by main heating source over three decades', 'a new second topic'), ledger).verdict === 'FAIL');
+});

@@ -16,6 +16,7 @@ export const VARIETY_LIMITS = {
   situationWindow: 3, // a Listening part may not reuse its situation from the last 3 tests
   namesWindow: 5,
   layoutWindow: 3, // warn when a section repeats its type mix from the last 3 tests
+  voicesWindow: 3, // a speaker voice may not be reused from the last 3 Listening tests
 };
 
 const words = (s) => new Set(contentWords(s || ''));
@@ -41,6 +42,7 @@ export function ledgerEntry(blueprint, recordedAt = new Date().toISOString()) {
       category: s.category || null,
       types: s.types || [],
       accent: s.accent || null,
+      voices: s.voices || [],
       names: s.names || [],
       map: s.map || null,
     })),
@@ -63,6 +65,7 @@ function checkTopics(next, ledger, out) {
 
 function checkLayout(next, ledger, out) {
   const layout = layoutOf(next.sections);
+  if (!next.sections.some((s) => (s.types || []).length)) return; // Writing/Speaking: topics only
   const same = ledger.find((e) => e.layout === layout);
   if (same)
     out.fail(
@@ -126,6 +129,22 @@ function checkNames(next, ledger, out) {
     );
 }
 
+// The announcer is the one fixed voice; every actor voice must be new for a while, so two tests
+// never sound like the same cast. Voices are named by ElevenLabs voice_id in the blueprint.
+function checkVoices(next, ledger, out) {
+  const recent = new Set(
+    ledger
+      .slice(-VARIETY_LIMITS.voicesWindow)
+      .flatMap((e) => e.sections.flatMap((s) => lower(s.voices)))
+  );
+  const reused = next.sections.flatMap((s) => lower(s.voices)).filter((v) => recent.has(v));
+  if (reused.length)
+    out.warn(
+      'voices',
+      `Voices reused from the last ${VARIETY_LIMITS.voicesWindow} Listening tests: ${[...new Set(reused)].join(', ')}. Cast different actors.`
+    );
+}
+
 function checkAccents(next, ledger, out) {
   const last = ledger.at(-1);
   if (!last || next.skill !== 'listening') return;
@@ -149,6 +168,7 @@ export function checkVariety(blueprint, ledger) {
     checkMaps(blueprint, same, out);
     checkSituations(blueprint, same, out);
     checkNames(blueprint, same, out);
+    checkVoices(blueprint, same, out);
     checkAccents(blueprint, same, out);
   }
   return { verdict: fails.length ? 'FAIL' : 'PASS', fails, warns };

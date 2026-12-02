@@ -27,7 +27,7 @@ Read these before writing; they hold the measured patterns and the rules:
 ## Workflow (one test = one folder `.mock-bank/<skill>-<yyyymmdd>-<slug>/`)
 
 1. **Blueprint, then variety check.** Write `blueprint.json`: `{ skill, title, sections: [{ topic, category, types, accent, names, map }] }`, plus your own notes on style, paraphrase targets and planned traps.
-   - `category` (Listening situation), `accent` and `names` are needed for Listening; `map` (`{ kind, anchor, places }`) only for a map part.
+   - `category` (Listening situation), `accent`, `names` and `voices` (ElevenLabs voice_ids; see `audio-production.md`) are needed for Listening; `map` (`{ kind, anchor, places }`) only for a map part.
    - Run `node .claude/skills/ielts-mock-author/scripts/variety-check.mjs check blueprint.json`.
    - It fails if a topic, the whole question-type layout, a Listening part's situation (in the last 3 tests) or a map (same kind and anchor, or mostly the same places) repeats an earlier test. Change the blueprint until it passes.
    - Rotation lists are in `listening-item-spec.md` → Rotation.
@@ -55,7 +55,7 @@ Read these before writing; they hold the measured patterns and the rules:
 9. **Human review.** Give the reviewer `blind.md`, the key, `report.json` (including warnings) and the checklist in `verification-gate.md`. They write `review.json`.
 10. **Bundle:** `node .claude/skills/ielts-mock-author/scripts/bundle.mjs draft.json report.json review.json bundle.json --blueprint blueprint.json`. It re-runs the variety check, and on success records the test in `.mock-bank/ledger.json`, so the next test must differ from it.
     - It refuses unless the report is a PASS for this exact draft, the blind solve is 40/40, and the review approves with every check ticked.
-    - For Listening, render and check the audio first (`audio-production.md`) and add `--audio url1,url2,url3,url4`.
+    - For Listening, render and check the audio first (`audio-production.md` → Producing a test's audio) and add `--audio url1,url2,url3,url4`.
 11. **Import:** Admin → Tests → Reading/Listening → AI draft → **Import verified test**, and choose `bundle.json`.
     - The admin re-validates it with no model call, then shows it for review. Saving creates an **inactive** draft.
     - The importer rejects a bundle that was altered or is of the wrong skill.

@@ -96,17 +96,6 @@ Write a render plan next to the transcript. Each part is a list of steps: `{ "sa
 
 ## Audio
 
-**There is no Listening audio pipeline yet.** `supabase/functions/_shared/practiceTts.ts` is the Speaking examiner's voice:
+Listening audio is rendered with ElevenLabs voices, mixed with ffmpeg and hosted on R2. The voices, the step-by-step procedure, the audio gate and the pitfalls are in `audio-production.md`. (`supabase/functions/_shared/practiceTts.ts` is only the Speaking examiner's voice and is not used for Listening.)
 
-- one utterance, at most 1,500 characters;
-- no speed control;
-- four voices: British female and male, Australian male, American female;
-- no New Zealand voice.
-
-A Listening part is 500–800 words, so it needs a new renderer that:
-
-1. synthesises each `say` step with the speaker's assigned voice (ElevenLabs multi-voice or Gemini TTS, one call per turn);
-2. joins the turns with ~0.4–0.8 s gaps and inserts the `pause` steps as silence;
-3. exports one MP3 per part, plus an `.srt` with per-answer timestamps (the start of each item's `passage_highlight`).
-
-Until it exists, Listening bundles need recorded or externally rendered audio URLs (`bundle.mjs --audio`). The full voice and production spec, so the audio sounds like the real exam, is in `audio-production.md`.
+A Listening bundle takes the four hosted URLs through `bundle.mjs --audio url1,url2,url3,url4`.
