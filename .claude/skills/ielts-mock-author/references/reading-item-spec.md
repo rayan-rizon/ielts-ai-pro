@@ -99,4 +99,4 @@ Explanations use our existing schema (`why_correct`, `passage_highlight`, `synon
 - `passage_highlight` is an exact excerpt.
 - `synonym_map` names the paraphrase move used.
 - `trap` names the planted distractor.
-- Write explanations in English only. **Reading and Listening have no Bangla explanation pipeline today**; Bangla exists only in the Writing and Speaking report assistants. Adding Bangla to objective tests is a separate product task, not part of this skill.
+- Write explanations in English only. Do not write Bangla explanations.
