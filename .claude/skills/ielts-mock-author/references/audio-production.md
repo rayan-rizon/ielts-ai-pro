@@ -76,7 +76,7 @@ Rotate accents across parts and tests (the variety ledger warns on repeats). Kee
 
 ## Voices used so far (ElevenLabs, 2026-12-02)
 
-Record each test's cast in `blueprint.json` as `voices` (voice_id per part); the variety check warns when an actor voice repeats within the last 3 Listening tests. The announcer is exempt.
+Record each test's cast in `blueprint.json` as `voices` (voice_id per part); the variety check only warns when an actor voice repeats from the immediately previous Listening test. Occasional reuse is fine (owner, 2026-12-02); just do not reuse the same cast every time. The announcer is exempt.
 
 | Test | Part | Voices (voice_id)                                                                                                                         |
 | ---- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- |

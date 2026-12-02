@@ -16,7 +16,7 @@ export const VARIETY_LIMITS = {
   situationWindow: 3, // a Listening part may not reuse its situation from the last 3 tests
   namesWindow: 5,
   layoutWindow: 3, // warn when a section repeats its type mix from the last 3 tests
-  voicesWindow: 3, // a speaker voice may not be reused from the last 3 Listening tests
+  voicesWindow: 1, // warn only when an actor voice repeats from the immediately previous Listening test (owner: occasional repeats are fine)
 };
 
 const words = (s) => new Set(contentWords(s || ''));
@@ -141,7 +141,7 @@ function checkVoices(next, ledger, out) {
   if (reused.length)
     out.warn(
       'voices',
-      `Voices reused from the last ${VARIETY_LIMITS.voicesWindow} Listening tests: ${[...new Set(reused)].join(', ')}. Cast different actors.`
+      `Voices reused from the previous Listening test: ${[...new Set(reused)].join(', ')}. Occasional reuse is fine; avoid it every time.`
     );
 }
 
