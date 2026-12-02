@@ -53,6 +53,14 @@ Change the anchor ("main entrance", "car park", "reception desk", "bus stop", "w
    - Write numbers in the key as digits, and in the script as people say them. Then copy the exact spoken words into the item's `spoken_form` (e.g. `"twenty-five pounds fifty"` for `25.50`, `"nine four six, double three, five oh"` for `9463350`).
    - The gate checks that the spoken words give the same digits as the key.
 
+## How numbers appear in the transcript (house style)
+
+The student audioscript follows published transcripts:
+
+- **Digits** for quantities, prices (`£34`), dates (`the 12th of October`), times, ages, phone numbers (`496 0238`), distances and counts (`10 shifts`, `40 degrees`, `3 slides`).
+- **Words** for ordinary language: `one person`, `the first session`, `an individual one`, `a few`, `figure-of-eight`.
+- Write the **script and `spoken_form` in words**, because the audio is spoken that way and the gate matches the spoken words. Convert only the displayed text afterwards: list the phrases in `display-numbers.json` and run `scripts/display-numbers.py` (see `audio-production.md` step 9). Convert every occurrence, including the evidence in the explanations, so the highlight still matches. Scan the whole transcript for number words, not just the answers: a capitalised sentence start ("Four nine six…") is easy to miss.
+
 ## Item format
 
 - MCQ: 3 options (A–C). "Choose TWO" uses five options (A–E) with `select_count: 2`.

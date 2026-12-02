@@ -99,7 +99,8 @@ Record each test's cast in `blueprint.json` as `voices` (voice_id per part); the
 6. Upload to R2: `node node_modules/wrangler/bin/wrangler.js r2 object put ielts-ai-media/listening-mocks/<name>.mp3 --file … --content-type audio/mpeg --remote`. The public URL is `https://media.ieltsai.pro/listening-mocks/<name>.mp3`. Re-uploading the same key replaces the audio without changing the bundle.
 7. `bundle.mjs … --audio url1,url2,url3,url4`, then import in the admin and save as an inactive draft.
 8. **Sync the transcript.** The import leaves `srt_content` empty, and then the student transcript does not follow the audio, seek on click or highlight the playing line. Run `python3 .claude/skills/ielts-mock-author/scripts/sync-srt.py <test-folder> <passage-id>` and apply its SQL with `supabase db query --linked -f <test-folder>/audio/set-srt.sql` (a targeted UPDATE of that one row, never a db push). It splits each turn into sentences and times them inside the clip's exact start and end.
-9. The owner listens to every part (`listeningNatural`) before activating.
+9. **Show numbers as digits.** Scan every transcript for number words, write the phrases to `<test-folder>/display-numbers.json` as `[["…words…","…digits…"], …]`, run `python3 .claude/skills/ielts-mock-author/scripts/display-numbers.py <test-folder> <passage-id>` and apply `audio/set-numbers.sql` with `supabase db query --linked -f`. House style is in `listening-item-spec.md` → How numbers appear in the transcript.
+10. The owner listens to every part (`listeningNatural`) before activating.
 
 ## Status
 
