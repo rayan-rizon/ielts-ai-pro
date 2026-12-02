@@ -212,3 +212,69 @@ describe('AI Reading creator review and save flow', () => {
     expect(saveReadingAiDraft).not.toHaveBeenCalled();
   });
 });
+
+describe('Importing a verified mock bundle', () => {
+  const verifiedBundle = async (skill) => {
+    const { build } =
+      await import('../../../.claude/skills/ielts-mock-author/scripts/test-fixture.mjs');
+    const { draftFingerprint, makeVerifiedBundle, REVIEW_CHECKS } =
+      await import('../../../supabase/functions/_shared/verifiedMockBundle.js');
+    const { draft } = build(skill);
+    return makeVerifiedBundle({
+      draft,
+      skill,
+      report: {
+        verdict: 'PASS',
+        fingerprint: draftFingerprint(draft),
+        stats: { blind: { agreed: 40, total: 40 } },
+      },
+      review: {
+        reviewer: 'Editor',
+        decision: 'approve',
+        checks: Object.fromEntries(REVIEW_CHECKS.map((k) => [k, true])),
+      },
+    });
+  };
+  const upload = (bundle) =>
+    fireEvent.change(screen.getByLabelText('Import verified test (JSON)'), {
+      target: {
+        files: [new File([JSON.stringify(bundle)], 'bundle.json', { type: 'application/json' })],
+      },
+    });
+
+  it('opens the verified draft for review and saves it without calling the model', async () => {
+    const bundle = await verifiedBundle('reading');
+    saveReadingAiDraft.mockResolvedValue('verified-draft');
+    const onSaved = vi.fn();
+    render(<AiReadingDraftModal onClose={vi.fn()} onSaved={onSaved} />);
+    upload(bundle);
+    await screen.findByText('Review your Reading draft');
+    fireEvent.click(screen.getByRole('button', { name: 'Save inactive draft' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith('verified-draft'));
+    expect(generateReadingDraft).not.toHaveBeenCalled();
+    // The verified explanations reach the database unchanged.
+    const pick = (draft) =>
+      draft.sections.flatMap((s) =>
+        s.groups.flatMap((g) =>
+          g.items.map(({ number, answer, explanation: e }) => ({
+            number,
+            answer,
+            why_correct: e.why_correct,
+            passage_highlight: e.passage_highlight,
+            trap: e.trap,
+            synonym_map: e.synonym_map,
+          }))
+        )
+      );
+    expect(pick(saveReadingAiDraft.mock.calls[0][0].draft)).toEqual(pick(bundle.draft));
+  });
+
+  it('shows why a tampered bundle cannot be imported', async () => {
+    const bundle = await verifiedBundle('reading');
+    bundle.draft.title = 'Changed';
+    render(<AiReadingDraftModal onClose={vi.fn()} onSaved={vi.fn()} />);
+    upload(bundle);
+    expect(await screen.findByRole('alert')).toHaveTextContent('altered after verification');
+    expect(screen.queryByText('Review your Reading draft')).not.toBeInTheDocument();
+  });
+});

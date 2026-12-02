@@ -1,18 +1,7 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Button } from '@/components/ui/button';
 import { PANEL, MICRO, MUTED, NUM } from '@/features/dashboard/components/primitives.jsx';
-import {
-  Sparkles,
-  Loader2,
-  X,
-  ArrowLeft,
-  Save,
-  ChevronRight,
-  Check,
-  Eye,
-  AlertTriangle,
-} from 'lucide-react';
+import { X, ChevronRight, Check, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import {
   validateAiReadingDraft,
@@ -35,6 +24,8 @@ import {
   aiListeningDraftSections,
 } from '../../../../../supabase/functions/_shared/aiListeningDraft';
 import AiReadingDraftInput from './AiReadingDraftInput';
+import { ReviewFooter, SourceFooter } from './DraftModalFooter';
+import { verifiedImporter, VERIFIED_MODEL_LABEL } from './verifiedImport';
 import AiReadingDraftPreview from './AiReadingDraftPreview';
 import { aiDraftCompleteness } from './aiDraftCompleteness';
 
@@ -48,6 +39,9 @@ const EMPTY_INPUT = {
   accessTier: 'free',
   audioUrls: ['', '', '', ''],
 };
+// A draft can be saved once it exists, is complete and passes validation.
+const canSave = (result, incomplete, validationError) =>
+  Boolean(result) && !incomplete && !validationError;
 const ListeningStudentPreview = lazy(() => import('../preview/ListeningStudentPreview'));
 const ReadingStudentPreview = lazy(() => import('../preview/ReadingStudentPreview'));
 
@@ -116,6 +110,9 @@ export default function AiReadingDraftModal({ onClose, onSaved, testType = 'read
     [result, input.expectedQuestions]
   );
   const incomplete = completenessWarnings.some((warning) => warning.blocking);
+  const saveable = canSave(result, incomplete, validationError);
+  // Source actions (generate, import) wait for any running request or screenshot upload.
+  const sourceLocked = !!busy || preparing;
 
   const addImages = async (files, role) => {
     if (preparing || busy) return;
@@ -170,8 +167,30 @@ export default function AiReadingDraftModal({ onClose, onSaved, testType = 'read
     }
   };
 
+  // Verified bundles open for review exactly as verified, with no model call.
+  // The button is disabled while generating or saving, so no lock check is needed here.
+  const importVerified = verifiedImporter({
+    testType,
+    input,
+    validateDraft,
+    validateInput,
+    onError: setError,
+    onOpen: (opened) => {
+      request.current++;
+      setError('');
+      setInput(opened.input);
+      setResult({ draft: opened.draft, model: VERIFIED_MODEL_LABEL, usage: null });
+      saveRequest.current = null;
+    },
+  });
+
+  const backToSource = () => {
+    setResult(null);
+    setError('');
+  };
+
   const save = async () => {
-    if (locked.current || incomplete || validationError || !result) return;
+    if (locked.current || !saveable) return;
     locked.current = true;
     setBusy('saving');
     setError('');
@@ -328,81 +347,22 @@ export default function AiReadingDraftModal({ onClose, onSaved, testType = 'read
           </div>
           <footer className="border-t border-[#e4e2f0] dark:border-white/[0.07] px-4 sm:px-5 py-3 space-y-3">
             {result ? (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className={cn(MUTED, 'text-[11px]')}>
-                    Saved drafts need publishing in Test Management.
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={!!busy}
-                    onClick={() => {
-                      setResult(null);
-                      setError('');
-                    }}
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5 mr-1.5" />
-                    Back to source
-                  </Button>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={!!busy || !!validationError}
-                      onClick={() => setShowStudentPreview(true)}
-                    >
-                      <Eye className="w-3.5 h-3.5 mr-1.5" />
-                      Student preview
-                    </Button>
-                    <Button
-                      size="sm"
-                      disabled={!!busy || incomplete || !!validationError}
-                      onClick={save}
-                      className="bg-[#5a63df] hover:bg-[#4d56cb] text-white shadow-none"
-                    >
-                      {busy === 'saving' ? (
-                        <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                      ) : (
-                        <Save className="h-3.5 w-3.5 mr-1.5" />
-                      )}
-                      Save inactive draft
-                    </Button>
-                  </div>
-                </div>
-              </>
+              <ReviewFooter
+                busy={busy}
+                incomplete={incomplete}
+                validationError={validationError}
+                onBack={backToSource}
+                onPreview={() => setShowStudentPreview(true)}
+                onSave={save}
+              />
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-medium">
-                    {readySources === 2
-                      ? 'All material ready to review'
-                      : 'Add passages and questions · answer key is optional'}
-                  </p>
-                  <p className={cn(MUTED, 'text-[10px] mt-0.5')}>
-                    AI explanations included · review before saving
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    disabled={!!busy || preparing}
-                    onClick={generate}
-                    className="bg-[#5a63df] hover:bg-[#4d56cb] text-white shadow-none"
-                  >
-                    {busy ? (
-                      <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="h-3.5 w-3.5 mr-1.5" />
-                    )}
-                    <span aria-label="Generate test and explanations">
-                      {busy ? 'Generating…' : 'Generate test and explanations'}
-                    </span>
-                  </Button>
-                </div>
-              </div>
+              <SourceFooter
+                ready={readySources === 2}
+                busy={busy}
+                locked={sourceLocked}
+                onImport={importVerified}
+                onGenerate={generate}
+              />
             )}
           </footer>
         </Dialog.Content>

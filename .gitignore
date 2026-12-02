@@ -99,6 +99,9 @@ SEO-KEYWORD-ANALYSIS.md
 .windsurf/
 .claude/skills/bulk-classify/
 skills/
+# Project skills live in the repo; other tools' skills/ folders stay ignored.
+!.claude/skills/
+.claude/skills/bulk-classify
 skills-lock.json
 
 # --- Hyperframes & Videos ---
@@ -121,3 +124,6 @@ Nagad/
 
 # --- Generated media and prompt artifacts ---
 /output/
+
+# Generated IELTS mock tests (repo is public; tests live in the DB)
+.mock-bank/

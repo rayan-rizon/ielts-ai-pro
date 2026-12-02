@@ -181,6 +181,46 @@ describe('IELTS Answer Validation', () => {
     });
   });
 
+  describe('clock times', () => {
+    it('splits a time keyed in both formats into two alternatives', () => {
+      expect(parseIeltsAnswerVariations('9.30/9:30')).toEqual(['9.30', '9:30']);
+    });
+
+    it('accepts either format when the key lists both', () => {
+      expect(isAnswerCorrect('9:30', '9.30/9:30')).toBe(true);
+      expect(isAnswerCorrect('9.30', '9.30/9:30')).toBe(true);
+    });
+
+    it('treats 9.30 and 9:30 as the same time when only one is keyed', () => {
+      expect(isAnswerCorrect('9:30', '9.30')).toBe(true);
+      expect(isAnswerCorrect('9.30', '9:30')).toBe(true);
+      expect(isAnswerCorrect('9.30 am', '9:30 am')).toBe(true);
+    });
+
+    it('does not accept a different time', () => {
+      expect(isAnswerCorrect('9:45', '9.30/9:30')).toBe(false);
+      expect(isAnswerCorrect('10:30', '9.30')).toBe(false);
+    });
+
+    it('does not treat dates or prices as clock times', () => {
+      // Real keys from the bank: 13.01 and 06.04 are dates, 67.50 is a price.
+      expect(isAnswerCorrect('13:01', '(the) 13(th) (of) January / 13.01 / 13.1')).toBe(false);
+      expect(isAnswerCorrect('06:04', '(the) 6(th) (of) April / 06.04 / 6.4')).toBe(false);
+      expect(isAnswerCorrect('67:50', '67.50 / sixty-seven fifty')).toBe(false);
+    });
+
+    it('accepts real clock-time keys from the bank in either format', () => {
+      expect(isAnswerCorrect('2:30', '2.30 / two thirty')).toBe(true);
+      expect(isAnswerCorrect('4:30 pm', '4.30 (pm) / half past four')).toBe(true);
+      expect(isAnswerCorrect('1:15', '1.15')).toBe(true);
+    });
+
+    it('keeps fractions and dates unsplit', () => {
+      expect(parseIeltsAnswerVariations('1/2')).toEqual(['1/2']);
+      expect(parseIeltsAnswerVariations('12/05')).toEqual(['12/05']);
+    });
+  });
+
   describe('clearAnswerCache', () => {
     it('should clear the cache', () => {
       parseIeltsAnswerVariations('pattern 1');

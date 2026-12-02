@@ -191,8 +191,9 @@ const expandAnswerVariations = (pattern, state = { remaining: MAX_VARIATIONS }, 
 
   // Handle inline alternatives (not in parentheses): a/one, carbon/insulating, etc.
   // Match multi-way alternatives: word1/word2/word3
-  // Support words with hyphens and apostrophes: e.g. "low-cost/cheap" or "didn't/did not"
-  const inlineAltRegex = /\b([\w'-]+(?:\/[\w'-]+)+)\b/;
+  // Support words with hyphens and apostrophes: e.g. "low-cost/cheap" or "didn't/did not",
+  // and clock times written both ways: "9.30/9:30".
+  const inlineAltRegex = /\b([\w'-]+(?:[.:][\w'-]+)*(?:\/[\w'-]+(?:[.:][\w'-]+)*)+)\b/;
   const altMatch = pattern.match(inlineAltRegex);
 
   if (altMatch) {
@@ -228,6 +229,20 @@ const expandAnswerVariations = (pattern, state = { remaining: MAX_VARIATIONS }, 
  * @param {string} correctAnswer - Correct answer (IELTS Cambridge format)
  * @returns {boolean} Whether the answer is correct
  */
+// IELTS accepts a clock time with either separator: "9.30" and "9:30" (optionally with am/pm).
+// Only real times on 5-minute steps count, so dates ("13.01") and prices ("67.50") are untouched.
+const CLOCK_TIME = /^(\d{1,2})[.:]([0-5][05])(\s*[ap]\.?m\.?)?$/;
+const clockTime = (value) => {
+  const match = value.match(CLOCK_TIME);
+  if (!match || Number(match[1]) > 23) return null;
+  const meridiem = (match[3] || '').replace(/[\s.]/g, '');
+  return `${Number(match[1])}:${match[2]}${meridiem}`;
+};
+const sameClockTime = (a, b) => {
+  const timeA = clockTime(a);
+  return timeA !== null && timeA === clockTime(b);
+};
+
 export const isAnswerCorrect = (userAnswer, correctAnswer) => {
   if (!userAnswer || !correctAnswer) return false;
 
@@ -241,6 +256,7 @@ export const isAnswerCorrect = (userAnswer, correctAnswer) => {
   return validAnswers.some((valid) => {
     // Exact match
     if (normalizedUser === valid) return true;
+    if (sameClockTime(normalizedUser, valid)) return true;
 
     // Match without leading/trailing currency symbols for number answers
     // e.g., user types "115" and valid is "£ 115"
