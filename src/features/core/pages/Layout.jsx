@@ -210,7 +210,14 @@ function HydrationSkeletonShell({ showAnnouncement, announcement }) {
   );
 }
 
-function AppSidebar({ isAdminView, user, location, handleLogout, learnerChromeReady }) {
+function AppSidebar({
+  isAdminView,
+  user,
+  isProfileLoading,
+  location,
+  handleLogout,
+  learnerChromeReady,
+}) {
   return (
     <Sidebar
       collapsible="icon"
@@ -240,6 +247,7 @@ function AppSidebar({ isAdminView, user, location, handleLogout, learnerChromeRe
         ) : (
           <UserSidebar
             user={user}
+            isProfileLoading={isProfileLoading}
             location={location}
             handleLogout={handleLogout}
             showUpgradeOffer={learnerChromeReady}
@@ -341,6 +349,7 @@ export default function Layout({ children, currentPageName }) {
   const isAdminLogin = currentPageName === 'AdminLogin';
   const isPublicPage = PUBLIC_PAGES.includes(currentPageName);
   const isDashboardPage = isDashboardRoute(currentPageName, location.pathname);
+  const isProfileLoading = Boolean(user && !userProfile && !adminCheckComplete);
   const learnerChromeReady = isLearnerChromeReady({
     user,
     userProfile,
@@ -419,6 +428,7 @@ export default function Layout({ children, currentPageName }) {
             <AppSidebar
               isAdminView={isAdminView}
               user={user}
+              isProfileLoading={isProfileLoading}
               location={location}
               handleLogout={handleLogout}
               learnerChromeReady={learnerChromeReady}

@@ -64,4 +64,53 @@ describe('Sidebar Learning Tools Navigation Items', () => {
     expect(practiceLink).toBeInTheDocument();
     expect(practiceLink.textContent).not.toMatch(/AI/);
   });
+
+  it('renders a loading skeleton instead of a fallback avatar or Free badge while profile is loading', () => {
+    render(
+      <MemoryRouter>
+        <SidebarProvider open={true}>
+          <Sidebar collapsible="icon">
+            <UserSidebar
+              user={{ id: 'auth-123' }}
+              isProfileLoading={true}
+              location={{ pathname: '/dashboard' }}
+              handleLogout={vi.fn()}
+            />
+          </Sidebar>
+        </SidebarProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByLabelText('Loading account profile')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /avatar/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Student')).not.toBeInTheDocument();
+    expect(screen.queryByText('Free')).not.toBeInTheDocument();
+  });
+
+  it('renders the resolved user avatar, name, and tier badge once profile is loaded', () => {
+    render(
+      <MemoryRouter>
+        <SidebarProvider open={true}>
+          <Sidebar collapsible="icon">
+            <UserSidebar
+              user={{
+                full_name: 'hexron',
+                subscription_tier: 'premium',
+                avatar_url: 'https://example.com/hexron.png',
+              }}
+              isProfileLoading={false}
+              location={{ pathname: '/dashboard' }}
+              handleLogout={vi.fn()}
+            />
+          </Sidebar>
+        </SidebarProvider>
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByLabelText('Loading account profile')).not.toBeInTheDocument();
+    const avatar = screen.getByAltText("hexron's avatar");
+    expect(avatar).toHaveAttribute('src', 'https://example.com/hexron.png');
+    expect(screen.getByText('hexron')).toBeInTheDocument();
+    expect(screen.getByLabelText('Premium plan')).toBeInTheDocument();
+  });
 });

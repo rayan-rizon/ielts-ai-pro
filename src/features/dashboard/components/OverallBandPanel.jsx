@@ -74,7 +74,7 @@ const OverallBandPanel = React.memo(({ stats }) => {
       <PanelTitle
         label="Overall band"
         accent
-        tip="The mean of your four module bands, each counted once, rounded to the nearest half band — the way IELTS reports it. Not the same as the session average above."
+        tip="Mean of your 4 module bands, rounded to 0.5."
         action={
           <Pill tone={overall != null ? (complete ? 'accent' : 'warn') : 'neutral'}>
             {complete ? 'all 4 modules' : `${scored.length} of 4`}

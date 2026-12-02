@@ -30,7 +30,7 @@ function TaskBlock({ task, selected, draggable, onSelect, onDragStart, onDragEnd
       onClick={() => onSelect(task)}
       aria-pressed={selected}
       className={cn(
-        'group relative flex w-full min-w-0 flex-col gap-2 rounded-lg border border-[#e4e2f0] bg-white p-3 text-left shadow-[0_1px_2px_rgb(30_27_75/0.04)] transition-[transform,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] dark:border-white/[0.07] dark:bg-white/[0.07] dark:shadow-none [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-px [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[0_4px_12px_rgb(30_27_75/0.09)] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[0.1] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:shadow-none',
+        'group relative flex w-full min-w-0 flex-col gap-2 rounded-lg border border-[#e4e2f0] bg-white p-2.5 text-left shadow-[0_1px_2px_rgb(30_27_75/0.04)] transition-[transform,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] dark:border-white/[0.07] dark:bg-white/[0.07] dark:shadow-none [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-px [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[0_4px_12px_rgb(30_27_75/0.09)] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[0.1] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:shadow-none',
         selected && 'ring-1 ring-[#5a63df] dark:ring-[#8f97ff]',
         draggable && 'cursor-grab',
         done && 'bg-transparent opacity-60 shadow-none dark:bg-transparent'
@@ -58,14 +58,20 @@ function TaskBlock({ task, selected, draggable, onSelect, onDragStart, onDragEnd
       </span>
       <span
         className={cn(
-          'text-xs font-semibold leading-snug tracking-tight text-slate-900 [overflow-wrap:anywhere] dark:text-white',
+          'text-xs font-semibold leading-snug tracking-tight text-slate-900 break-words dark:text-white',
           done &&
             'font-medium text-slate-500 line-through decoration-slate-400/60 dark:text-slate-400'
         )}
       >
         {getFriendlyTaskTitle(task)}
       </span>
-      <span className={cn(NUM, 'mt-auto flex items-center gap-1 text-[10px]', SECONDARY_TEXT)}>
+      <span
+        className={cn(
+          NUM,
+          'mt-auto flex items-center gap-1 whitespace-nowrap text-[10px]',
+          SECONDARY_TEXT
+        )}
+      >
         <Clock className="h-2.5 w-2.5" strokeWidth={2.25} aria-hidden="true" />
         {formatMinutes(taskMinutes(task))}
         {task.is_optional ? ' · optional' : ''}
@@ -542,21 +548,23 @@ export default function PlanCalendar({
             onSelect={onSelect}
           />
         ) : (
-          <div className="grid gap-2 p-3 md:grid-cols-7">
-            {inHistory
-              ? historyDays.map((day) => <HistoryDay key={day.dateKey} day={day} />)
-              : visible.map((day) => (
-                  <PlanDay
-                    key={day.dateKey}
-                    day={day}
-                    today={todayKey}
-                    selectedKey={selectedKey}
-                    canReschedule={canReschedule}
-                    drag={{ key: dragKey, setKey: setDragKey, overKey, setOver: setOverKey }}
-                    onSelect={onSelect}
-                    onDrop={handleDrop}
-                  />
-                ))}
+          <div className="overflow-x-auto">
+            <div className="grid gap-2 p-3 md:min-w-[680px] md:grid-cols-7">
+              {inHistory
+                ? historyDays.map((day) => <HistoryDay key={day.dateKey} day={day} />)
+                : visible.map((day) => (
+                    <PlanDay
+                      key={day.dateKey}
+                      day={day}
+                      today={todayKey}
+                      selectedKey={selectedKey}
+                      canReschedule={canReschedule}
+                      drag={{ key: dragKey, setKey: setDragKey, overKey, setOver: setOverKey }}
+                      onSelect={onSelect}
+                      onDrop={handleDrop}
+                    />
+                  ))}
+            </div>
           </div>
         )}
       </div>

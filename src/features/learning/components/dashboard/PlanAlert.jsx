@@ -19,17 +19,15 @@ const TONES = {
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-/** One sentence that says what the numbers mean and what to do about it. */
-const describeAttention = ({ kind, daysSincePractice, missedDays, nextTask }) => {
+/** One short sentence saying what to do next. */
+const describeAttention = ({ kind, missedDays, nextTask }) => {
   const next = nextTask
     ? `Start with ${getFriendlyTaskTitle(nextTask)} (${formatMinutes(
         nextTask.estimated_time || nextTask.estimated_minutes
       )}).`
-    : 'Pick any practice to get going again.';
-  if (kind === 'inactive') {
-    return `Your last scored practice was ${plural(daysSincePractice, 'day')} ago. A short session brings you back faster than trying to catch up. ${next}`;
-  }
-  return `${plural(missedDays, 'day')} in the last 7 had study time set aside but no practice. ${next}`;
+    : 'Pick a short session to get back on track.';
+  if (kind === 'inactive') return next;
+  return `${plural(missedDays, 'planned day')} missed this week. ${next}`;
 };
 
 /**
@@ -38,7 +36,6 @@ const describeAttention = ({ kind, daysSincePractice, missedDays, nextTask }) =>
  */
 export default function PlanAlert({
   attention,
-  daysSincePractice,
   missedDays,
   nextTask,
   onStart,
@@ -70,7 +67,7 @@ export default function PlanAlert({
           {attention.title}
         </h2>
         <p className={cn('mt-0.5 text-xs font-medium leading-snug', MUTED)}>
-          {describeAttention({ kind: attention.kind, daysSincePractice, missedDays, nextTask })}
+          {describeAttention({ kind: attention.kind, missedDays, nextTask })}
         </p>
       </div>
       <div className="flex w-full shrink-0 items-center gap-1.5 sm:w-auto">

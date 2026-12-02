@@ -20,6 +20,7 @@ import { userNavigationItems, learningToolsItems } from './navigationItems';
 import { ThemeToggle } from './ThemeToggle';
 import { cn } from '@/lib/cn';
 import { AiBadge, TierBadge } from '@/features/dashboard/components/primitives';
+import { Skeleton } from '@/components/ui/skeleton';
 import InstitutionBrand from '@/features/institution/components/InstitutionBrand';
 import { hasPaidAccess } from '@/features/subscription/config/contentAccess';
 
@@ -217,47 +218,69 @@ const UpgradeCard = ({ isFree, onNavigate }) => {
 
 const getAvatarUrl = (user) =>
   user?.avatar_url ||
-  `https://api.dicebear.com/7.x/avataaars/svg?seed=${user?.username || user?.full_name || 'default'}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`;
+  `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
+    user?.username || user?.full_name || user?.email || 'default'
+  )}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`;
 
-const UserProfileLink = ({ user, onNavigate }) => (
-  <Link
-    to={createPageUrl('Settings')}
-    aria-label="Account and profile settings"
-    className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] focus-visible:ring-offset-1 dark:focus-visible:ring-offset-[#100f15]"
-    onClick={onNavigate}
+const UserProfileLinkSkeleton = () => (
+  <div
+    aria-busy="true"
+    aria-label="Loading account profile"
+    className="flex items-center gap-2.5 overflow-hidden rounded-lg border border-transparent px-2.5 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0"
   >
-    <div className="flex items-center gap-2.5 overflow-hidden rounded-lg border border-transparent px-2.5 py-2 transition-all duration-150 ease-smooth-out hover:border-slate-200/80 hover:bg-slate-50/80 active:scale-[0.98] group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0 dark:hover:border-white/8 dark:hover:bg-white/5">
-      <div className="h-8 w-8 shrink-0 overflow-hidden rounded-md bg-slate-100 ring-1 ring-slate-200/60 dark:bg-slate-800 dark:ring-white/10">
-        <img
-          src={getAvatarUrl(user)}
-          alt={user?.full_name ? `${user.full_name}'s avatar` : 'User avatar'}
-          className="h-full w-full object-cover"
-          loading="lazy"
-        />
-      </div>
-      <div className={cn(COLLAPSIBLE_DETAILS, 'group-data-[collapsible=icon]:hidden')}>
-        <p className="w-full truncate text-xs font-bold leading-tight text-slate-800 dark:text-slate-100">
-          {user?.full_name || 'Student'}
-        </p>
-        {isPremiumUser(user) ? (
-          <TierBadge tier={user.subscription_tier} className="mt-0.5 shrink-0" />
-        ) : (
-          <span className="mt-0.5 inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-slate-100 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wide text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300">
-            Free
-          </span>
-        )}
-      </div>
-      <UserIcon
-        className={cn(
-          'h-3.5 w-3.5 shrink-0 text-slate-400 transition-[color,max-width,opacity] duration-150 ease-sidebar group-hover:text-slate-600 dark:group-hover:text-slate-300 group-data-[collapsible=icon]:hidden',
-          'group-data-[collapsible=icon]:overflow-hidden'
-        )}
-      />
+    <Skeleton className="h-8 w-8 shrink-0 rounded-md" />
+    <div className={cn(COLLAPSIBLE_DETAILS, 'gap-1 group-data-[collapsible=icon]:hidden')}>
+      <Skeleton className="h-3.5 w-20 rounded" />
+      <Skeleton className="h-3.5 w-14 rounded-full" />
     </div>
-  </Link>
+  </div>
 );
 
-const UserSidebarFooter = ({ user, handleLogout, showUpgradeOffer }) => {
+const UserProfileLink = ({ user, onNavigate, isLoading = false }) => {
+  if (isLoading) {
+    return <UserProfileLinkSkeleton />;
+  }
+
+  return (
+    <Link
+      to={createPageUrl('Settings')}
+      aria-label="Account and profile settings"
+      className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] focus-visible:ring-offset-1 dark:focus-visible:ring-offset-[#100f15]"
+      onClick={onNavigate}
+    >
+      <div className="flex items-center gap-2.5 overflow-hidden rounded-lg border border-transparent px-2.5 py-2 transition-all duration-150 ease-smooth-out hover:border-slate-200/80 hover:bg-slate-50/80 active:scale-[0.98] group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0 dark:hover:border-white/8 dark:hover:bg-white/5">
+        <div className="h-8 w-8 shrink-0 overflow-hidden rounded-md bg-slate-100 ring-1 ring-slate-200/60 dark:bg-slate-800 dark:ring-white/10">
+          <img
+            src={getAvatarUrl(user)}
+            alt={user?.full_name ? `${user.full_name}'s avatar` : 'User avatar'}
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
+        </div>
+        <div className={cn(COLLAPSIBLE_DETAILS, 'group-data-[collapsible=icon]:hidden')}>
+          <p className="w-full truncate text-xs font-bold leading-tight text-slate-800 dark:text-slate-100">
+            {user?.full_name || user?.username || 'Student'}
+          </p>
+          {isPremiumUser(user) ? (
+            <TierBadge tier={user.subscription_tier} className="mt-0.5 shrink-0" />
+          ) : (
+            <span className="mt-0.5 inline-flex shrink-0 items-center rounded-full border border-slate-200 bg-slate-100 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-wide text-slate-600 dark:border-white/10 dark:bg-white/10 dark:text-slate-300">
+              Free
+            </span>
+          )}
+        </div>
+        <UserIcon
+          className={cn(
+            'h-3.5 w-3.5 shrink-0 text-slate-400 transition-[color,max-width,opacity] duration-150 ease-sidebar group-hover:text-slate-600 dark:group-hover:text-slate-300 group-data-[collapsible=icon]:hidden',
+            'group-data-[collapsible=icon]:overflow-hidden'
+          )}
+        />
+      </div>
+    </Link>
+  );
+};
+
+const UserSidebarFooter = ({ user, handleLogout, showUpgradeOffer, isProfileLoading = false }) => {
   const { isMobile, setOpenMobile } = useSidebar();
   const isFree = user?.subscription_tier === 'free' || !user?.subscription_tier;
   const closeMobileSidebar = () => {
@@ -281,7 +304,7 @@ const UserSidebarFooter = ({ user, handleLogout, showUpgradeOffer }) => {
           <ThemeToggle />
         </div>
         <UpgradeCard isFree={showUpgradeOffer && isFree} onNavigate={closeMobileSidebar} />
-        <UserProfileLink user={user} onNavigate={closeMobileSidebar} />
+        <UserProfileLink user={user} isLoading={isProfileLoading} onNavigate={closeMobileSidebar} />
         {!!user?.institution_owner_ids?.length && (
           <SidebarMenuButton asChild tooltip="Switch to institution panel">
             <Link
@@ -320,19 +343,22 @@ const UserSidebarFooter = ({ user, handleLogout, showUpgradeOffer }) => {
   );
 };
 
-export const UserSidebar = memo(({ user, location, handleLogout, showUpgradeOffer = false }) => {
-  const currentPath = location.pathname;
-  return (
-    <>
-      <UserSidebarHeader institution={user?.institution_branding} />
-      <LearnerNavigation currentPath={currentPath} />
-      <UserSidebarFooter
-        user={user}
-        handleLogout={handleLogout}
-        showUpgradeOffer={showUpgradeOffer}
-      />
-    </>
-  );
-});
+export const UserSidebar = memo(
+  ({ user, location, handleLogout, showUpgradeOffer = false, isProfileLoading = false }) => {
+    const currentPath = location.pathname;
+    return (
+      <>
+        <UserSidebarHeader institution={user?.institution_branding} />
+        <LearnerNavigation currentPath={currentPath} />
+        <UserSidebarFooter
+          user={user}
+          handleLogout={handleLogout}
+          showUpgradeOffer={showUpgradeOffer}
+          isProfileLoading={isProfileLoading}
+        />
+      </>
+    );
+  }
+);
 
 UserSidebar.displayName = 'UserSidebar';

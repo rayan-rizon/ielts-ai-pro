@@ -15,8 +15,8 @@ function ensureListState(targetType, listState, processedLines) {
   if (!listState.inList) {
     const listTag =
       targetType === 'ul'
-        ? '<ul class="list-disc pl-5 my-1.5 space-y-2 list-outside">'
-        : '<ol class="list-decimal pl-6 my-0.5 space-y-0.5">';
+        ? '<ul class="list-disc pl-5 my-2 space-y-2.5 list-outside">'
+        : '<ol class="list-decimal pl-6 my-2 space-y-2">';
     processedLines.push(listTag);
     listState.inList = true;
     listState.listType = targetType;
@@ -40,14 +40,14 @@ function processSingleMarkdownLine(line, listState, processedLines) {
     ensureListState('ul', listState, processedLines);
     const content = bulletMatch[2] || bulletMatch[1];
     processedLines.push(
-      `<li class="text-foreground leading-normal pl-2 font-medium">${content}</li>`
+      `<li class="text-foreground leading-relaxed pl-2 py-0.5 font-medium">${content}</li>`
     );
     return;
   }
 
   if (isNumbered) {
     ensureListState('ol', listState, processedLines);
-    processedLines.push(`<li class="text-foreground leading-normal">${isNumbered[2]}</li>`);
+    processedLines.push(`<li class="text-foreground leading-relaxed py-0.5">${isNumbered[2]}</li>`);
     return;
   }
 
@@ -57,12 +57,12 @@ function processSingleMarkdownLine(line, listState, processedLines) {
 
   if (isHeader) {
     processedLines.push(
-      `<div class="font-bold text-foreground mt-1 mb-0 text-[15px]">${trimmedLine}</div>`
+      `<div class="font-bold text-foreground mt-3 mb-1.5 text-[15px]">${trimmedLine}</div>`
     );
   } else if (trimmedLine === '') {
-    processedLines.push('<div class="h-1"></div>');
+    processedLines.push('<div class="h-2.5"></div>');
   } else {
-    processedLines.push(`<div class="my-0 leading-normal">${line}</div>`);
+    processedLines.push(`<div class="py-1.5 leading-relaxed">${line}</div>`);
   }
 }
 
@@ -81,7 +81,34 @@ function processMarkdownLines(lines, variant) {
     : renderedHtml;
 }
 
-function convertMarkdownToHtml(content, variant) {
+function normalizeTitleText(value) {
+  return String(value || '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/[*_#`]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function stripLeadingDuplicateTitle(lines, boxTitle) {
+  const normalizedBoxTitle = normalizeTitleText(boxTitle);
+  if (!normalizedBoxTitle) return lines;
+
+  const firstContentIdx = lines.findIndex((line) => line.trim() !== '');
+  if (firstContentIdx === -1) return lines;
+
+  const firstLine = lines[firstContentIdx];
+  if (/\[gap\]|__BLANK__/i.test(firstLine)) return lines;
+  if (normalizeTitleText(firstLine) !== normalizedBoxTitle) return lines;
+
+  let nextIdx = firstContentIdx + 1;
+  while (nextIdx < lines.length && lines[nextIdx].trim() === '') {
+    nextIdx++;
+  }
+  return lines.slice(nextIdx);
+}
+
+function convertMarkdownToHtml(content, variant, boxTitle) {
   if (!content) return '';
 
   let html = content;
@@ -106,7 +133,7 @@ function convertMarkdownToHtml(content, variant) {
     .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em class="italic text-muted-foreground">$1</em>')
     .replace(/(?<!_)_([^_\n]+)_(?!_)/g, '<em class="italic text-muted-foreground">$1</em>');
 
-  const lines = html.split('\n');
+  const lines = stripLeadingDuplicateTitle(html.split('\n'), boxTitle);
   return processMarkdownLines(lines, variant);
 }
 
@@ -130,6 +157,7 @@ const GapFillContent = memo(function GapFillContent({
 }) {
   const [mountNodes, setMountNodes] = useState([]);
   const text = question.gap_fill?.text || question.gap_fill?.content || '';
+  const boxTitle = question.gap_fill?.box_title || '';
 
   // Parse parts to count gaps
   const parts = text.split(/\[gap\]|__BLANK__|__BLANK_\d+__/g);
@@ -138,7 +166,7 @@ const GapFillContent = memo(function GapFillContent({
   const domIdBase = idPrefix || question.id;
 
   const htmlContent = useMemo(() => {
-    let processedHtml = convertMarkdownToHtml(text, variant);
+    let processedHtml = convertMarkdownToHtml(text, variant, boxTitle);
     let gapIndex = 0;
 
     processedHtml = processedHtml.replace(/\[gap\]|__BLANK__|__BLANK_\d+__/g, () => {
@@ -148,7 +176,7 @@ const GapFillContent = memo(function GapFillContent({
       return `<span id="${id}" class="gap-placeholder inline-flex align-middle mx-1" style="min-width: ${width};"></span>`;
     });
     return processedHtml;
-  }, [text, domIdBase, variant]);
+  }, [text, domIdBase, variant, boxTitle]);
 
   useLayoutEffect(() => {
     const nodes = [];
@@ -163,7 +191,7 @@ const GapFillContent = memo(function GapFillContent({
     const baseStyle =
       variant === 'flowchart'
         ? 'h-7 w-[70px] px-2 py-0.5 text-center text-sm rounded-lg transition-all duration-200 border'
-        : 'h-7 w-28 px-2 py-0.5 text-center text-[15px] rounded-lg transition-all duration-200';
+        : 'h-8 w-32 px-2.5 py-1 text-center text-[15px] rounded-lg transition-all duration-200';
 
     if (!isFinished) {
       return cn(baseStyle, INPUT_DEFAULT);
@@ -192,22 +220,18 @@ const GapFillContent = memo(function GapFillContent({
       data-oid="pi3r:an"
     >
       <style>{`
-        .gap-fill-container ul { list-style-type: disc !important; margin-left: 1rem !important; margin-bottom: 0.1rem !important; margin-top: 0.1rem !important; }
-        .gap-fill-container ol { list-style-type: decimal !important; margin-left: 1rem !important; margin-bottom: 0.1rem !important; margin-top: 0.1rem !important; }
-        .gap-fill-container li { 
-          display: list-item !important; 
-          margin-bottom: 0px !important;
+        .gap-fill-container ul { list-style-type: disc !important; margin-left: 1rem !important; }
+        .gap-fill-container ol { list-style-type: decimal !important; margin-left: 1rem !important; }
+        .gap-fill-container li {
+          display: list-item !important;
           padding-left: 0.25rem !important;
-          line-height: 1.4 !important;
-          padding-top: 0px !important;
-          padding-bottom: 0px !important;
         }
         .gap-fill-container li::marker {
-          color: #3b82f6;
+          color: #5a63df;
           font-weight: bold;
         }
-        .gap-fill-container .flowchart-step-text { 
-          display: block; 
+        .gap-fill-container .flowchart-step-text {
+          display: block;
           width: 100%;
           text-align: left;
         }

@@ -89,7 +89,8 @@ function determineRecommendedModule(stats) {
 }
 
 export default function Dashboard() {
-  const { user: authUser, loading: authLoading } = useAuth();
+  const { user: authUser, userProfile, loading: authLoading, adminCheckComplete } = useAuth();
+  const isProfileLoading = Boolean(authUser && !userProfile && !adminCheckComplete);
   const {
     user,
     isLoading,
@@ -104,7 +105,7 @@ export default function Dashboard() {
     resourcesLoading,
     hasError,
     retry,
-  } = useDashboardData(authUser, authLoading);
+  } = useDashboardData(authUser, authLoading || isProfileLoading);
   const {
     showOnboarding,
     onboardingHighlight,

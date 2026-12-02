@@ -73,7 +73,7 @@ const SkillMasteryPanel = React.memo(({ skillProficiency }) => {
       <PanelTitle
         label="Question types to fix"
         accent
-        tip="Mastery per IELTS question type, weakest first. Estimated from your answer history."
+        tip="Accuracy by question type, weakest first."
         action={
           <Link to={createPageUrl('Analytics')} className={cn(MICRO, PANEL_LINK)}>
             All skills <ChevronRight className="h-3 w-3" />

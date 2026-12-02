@@ -30,8 +30,8 @@ const buildBandTile = ({ average, measuredTests, abandonedTests }) => ({
       : 'no measured tests yet',
   tip:
     abandonedTests > 0
-      ? `Your mean band across every scored test. ${abandonedTests} left early and are excluded.`
-      : 'Your mean band across every scored test.',
+      ? `Mean of scored tests (${abandonedTests} incomplete excluded).`
+      : 'Mean of scored tests.',
 });
 
 const buildTargetTile = ({ gap, target }) => ({
@@ -42,10 +42,7 @@ const buildTargetTile = ({ gap, target }) => ({
   unit: gap == null ? null : 'bands',
   sub: target == null ? 'set a target band' : `target ${target.toFixed(1)}`,
   href: target == null ? '/onboarding' : null,
-  tip:
-    target == null
-      ? 'Set a target band in onboarding to track the remaining gap.'
-      : 'Gap between your average and target band.',
+  tip: target == null ? 'Set a target band in onboarding.' : 'Gap to your target band.',
 });
 
 const buildStreakTile = ({ streak, todayMinutes }) => ({
@@ -80,7 +77,7 @@ const buildExamTile = (daysToExam, weekTests) => {
     unit: hasUpcomingExam ? (daysToExam === 1 ? 'day' : 'days') : null,
     sub: buildExamSub(daysToExam, weekTests),
     href: !hasUpcomingExam ? '/onboarding' : null,
-    tip: "Days until the test date on your profile, with the rate you're practising at now.",
+    tip: 'Days left until your exam date.',
   };
 };
 

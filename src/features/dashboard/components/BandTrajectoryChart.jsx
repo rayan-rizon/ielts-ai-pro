@@ -257,7 +257,7 @@ const BandTrajectoryChart = React.memo(({ recentTests, stats }) => {
       <PanelTitle
         label="Band score progress"
         accent
-        tip="Your band score on each scored test in one module, oldest to newest, against your target. Modules are never compared with each other."
+        tip="Scored test bands for one module vs. target."
         action={
           latest != null ? (
             <span className={cn(MICRO, MUTED)}>
