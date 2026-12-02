@@ -98,7 +98,8 @@ Record each test's cast in `blueprint.json` as `voices` (voice_id per part); the
 5. Transcribe each part with Whisper (`whisper … --model base --output_format json --output_dir <test-folder>/audio/stt`), then run `python3 .claude/skills/ielts-mock-author/scripts/audio-gate.py <test-folder>`. Numeric and spelling differences are normalised; any other mismatch is a real defect.
 6. Upload to R2: `node node_modules/wrangler/bin/wrangler.js r2 object put ielts-ai-media/listening-mocks/<name>.mp3 --file … --content-type audio/mpeg --remote`. The public URL is `https://media.ieltsai.pro/listening-mocks/<name>.mp3`. Re-uploading the same key replaces the audio without changing the bundle.
 7. `bundle.mjs … --audio url1,url2,url3,url4`, then import in the admin and save as an inactive draft.
-8. The owner listens to every part (`listeningNatural`) before activating.
+8. **Sync the transcript.** The import leaves `srt_content` empty, and then the student transcript does not follow the audio, seek on click or highlight the playing line. Run `python3 .claude/skills/ielts-mock-author/scripts/sync-srt.py <test-folder> <passage-id>` and apply its SQL with `supabase db query --linked -f <test-folder>/audio/set-srt.sql` (a targeted UPDATE of that one row, never a db push). It splits each turn into sentences and times them inside the clip's exact start and end.
+9. The owner listens to every part (`listeningNatural`) before activating.
 
 ## Status
 
