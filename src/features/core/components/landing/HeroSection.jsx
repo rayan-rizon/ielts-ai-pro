@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import ArrowRight from 'lucide-react/icons/arrow-right';
 import Check from 'lucide-react/icons/check';
 import CirclePlay from 'lucide-react/icons/circle-play';
@@ -59,26 +59,52 @@ function StudentVisual() {
   );
 }
 
+const PRODUCT_HUNT_LAUNCH_AT = Date.parse('2026-12-04T08:01:00Z');
+const PRODUCT_HUNT_URL = 'https://www.producthunt.com/products/ielts-ai-pro';
+
+function ProductHuntBadge() {
+  const [isLive, setIsLive] = useState(() => Date.now() >= PRODUCT_HUNT_LAUNCH_AT);
+
+  useEffect(() => {
+    if (isLive) return;
+    const delay = Math.max(0, PRODUCT_HUNT_LAUNCH_AT - Date.now());
+    const timer = window.setTimeout(() => setIsLive(true), delay);
+    return () => window.clearTimeout(timer);
+  }, [isLive]);
+
+  const Badge = isLive ? 'a' : 'span';
+  const linkProps = isLive
+    ? { href: PRODUCT_HUNT_URL, target: '_blank', rel: 'noopener noreferrer' }
+    : {};
+  const linkStyle = isLive
+    ? 'hover:border-[#da5a3d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5a63df]'
+    : '';
+
+  return (
+    <Badge
+      {...linkProps}
+      className={`${TILE} mx-auto flex min-h-11 w-fit items-center gap-2.5 px-2.5 pr-3 text-sm font-bold text-[#293451] lg:mx-0 dark:text-slate-100 ${linkStyle}`}
+    >
+      <span
+        aria-hidden="true"
+        className="grid size-7 shrink-0 place-items-center rounded-full bg-[#da552f] text-base font-black leading-none text-white"
+      >
+        P
+      </span>
+      {isLive ? 'Find us on Product Hunt' : 'Launching on Product Hunt'}
+      {isLive && (
+        <ArrowRight aria-hidden="true" className="size-3.5 text-[#b54326] dark:text-[#ff987b]" />
+      )}
+    </Badge>
+  );
+}
+
 function LearnerProof() {
   const learnerAvatars = [33, 47, 12, 32, 5];
 
   return (
     <div className="mt-8 max-w-[620px] space-y-4 mx-auto lg:mx-0 w-full">
-      <a
-        href="https://www.producthunt.com/products/ielts-ai-pro"
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`${TILE} mx-auto flex w-fit lg:mx-0 min-h-11 items-center gap-2.5 px-2.5 pr-3 text-sm font-bold text-[#293451] hover:border-[#da5a3d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5a63df] dark:text-slate-100`}
-      >
-        <span
-          aria-hidden="true"
-          className="grid size-7 shrink-0 place-items-center rounded-full bg-[#da552f] text-base font-black leading-none text-white"
-        >
-          P
-        </span>
-        Find us on Product Hunt
-        <ArrowRight aria-hidden="true" className="size-3.5 text-[#b54326] dark:text-[#ff987b]" />
-      </a>
+      <ProductHuntBadge />
       <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4.5 text-center sm:text-left">
         <div className="flex items-center shrink-0" role="img" aria-label="IELTS learners">
           <div className="flex -space-x-2.5 sm:-space-x-2" aria-hidden="true">
