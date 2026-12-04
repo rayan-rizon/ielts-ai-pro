@@ -6,6 +6,7 @@ import Sparkles from 'lucide-react/icons/sparkles';
 import Star from 'lucide-react/icons/star';
 import { Button } from '@/components/ui/button';
 import { WordByWordTextCSS } from '@/components/ui/word-by-word-text-css';
+import { TILE } from '@/features/dashboard/components/primitives.jsx';
 
 // The hero film is rendered with HyperFrames from the local hero-loop/ project
 // (gitignored, like launch-video/) and served from
@@ -63,6 +64,21 @@ function LearnerProof() {
 
   return (
     <div className="mt-8 max-w-[620px] space-y-4 mx-auto lg:mx-0 w-full">
+      <a
+        href="https://www.producthunt.com/products/ielts-ai-pro"
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${TILE} mx-auto flex w-fit lg:mx-0 min-h-11 items-center gap-2.5 px-2.5 pr-3 text-sm font-bold text-[#293451] hover:border-[#da5a3d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5a63df] dark:text-slate-100`}
+      >
+        <span
+          aria-hidden="true"
+          className="grid size-7 shrink-0 place-items-center rounded-full bg-[#da552f] text-base font-black leading-none text-white"
+        >
+          P
+        </span>
+        Find us on Product Hunt
+        <ArrowRight aria-hidden="true" className="size-3.5 text-[#b54326] dark:text-[#ff987b]" />
+      </a>
       <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 sm:gap-4.5 text-center sm:text-left">
         <div className="flex items-center shrink-0" role="img" aria-label="IELTS learners">
           <div className="flex -space-x-2.5 sm:-space-x-2" aria-hidden="true">
