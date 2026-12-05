@@ -78,12 +78,17 @@ Rotate accents across parts and tests (the variety ledger warns on repeats). Kee
 
 Record each test's cast in `blueprint.json` as `voices` (voice_id per part); the variety check only warns when an actor voice repeats from the immediately previous Listening test. Occasional reuse is fine (owner, 2026-12-02); just do not reuse the same cast every time. The announcer is exempt.
 
-| Test | Part | Voices (voice_id)                                                                                                                         |
-| ---- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | 1    | Florence `aPS7uh3HYtOcVW1TGy2d` (British F), Liam `v7O9mv7bFwcJWzbi7zc4` (British M)                                                      |
-| 1    | 2    | Scotty `jFRMk1U1iyAQ8goTyLZa` (Australian M)                                                                                              |
-| 1    | 3    | Catherine `lrivmCHEM3HUU4GFbeDS` (British F tutor), Jessica `cgSgspJ2msm6clMCkdW9` (American F), Peter `Y8bH5VlCiEtvsc2vu6df` (British M) |
-| 1    | 4    | Trinity X `EtBr43MW0sMHh44Pdij6` (British F)                                                                                              |
+| Test | Part | Voices (voice_id)                                                                                                                                     |
+| ---- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | 1    | Florence `aPS7uh3HYtOcVW1TGy2d` (British F), Liam `v7O9mv7bFwcJWzbi7zc4` (British M)                                                                  |
+| 1    | 2    | Scotty `jFRMk1U1iyAQ8goTyLZa` (Australian M)                                                                                                          |
+| 1    | 3    | Catherine `lrivmCHEM3HUU4GFbeDS` (British F tutor), Jessica `cgSgspJ2msm6clMCkdW9` (American F), Peter `Y8bH5VlCiEtvsc2vu6df` (British M)             |
+| 1    | 4    | Trinity X `EtBr43MW0sMHh44Pdij6` (British F)                                                                                                          |
+| 2    | 1    | Catherine `lrivmCHEM3HUU4GFbeDS` (British F), George `JBFqnCBsd6RMkjVDRZzb` (British M)                                                               |
+| 2    | 2    | Bella `hpp4J3VqNfWAUOO0d1Us` (American F)                                                                                                             |
+| 2    | 3    | Kareem `e3PGPlJuknLNJ4qS9Mzg` (Australian M tutor), Eryn `DXFkLCBUTmvXpp2QwZjA` (American F), Roger `CwhRBWXzGAHq8TQ4Fs17` (American M)               |
+| 2    | 4    | Maurice `NuKmd2SdjmAFaiRGFW7W` (Australian M)                                                                                                         |
+| 3    | 1–4  | Same cast as Test 1 (Florence, Liam; Scotty; Catherine/Trinity X, Jessica, Peter; Trinity X/Catherine), reordered. Owner approved Test 2 and 3 voices |
 
 **Rejected:** Mia `6M6w154nmTpnBXJmNrnz` is labelled American but the owner heard an Indian accent. Always have the owner listen to one line of any new voice before rendering a whole test, and never trust the accent label.
 
@@ -101,6 +106,10 @@ Record each test's cast in `blueprint.json` as `voices` (voice_id per part); the
 8. **Sync the transcript.** The import leaves `srt_content` empty, and then the student transcript does not follow the audio, seek on click or highlight the playing line. Run `python3 .claude/skills/ielts-mock-author/scripts/sync-srt.py <test-folder> <passage-id>` and apply its SQL with `supabase db query --linked -f <test-folder>/audio/set-srt.sql` (a targeted UPDATE of that one row, never a db push). It splits each turn into sentences and times them inside the clip's exact start and end.
 9. **Show numbers as digits.** Scan every transcript for number words, write the phrases to `<test-folder>/display-numbers.json` as `[["…words…","…digits…"], …]`, run `python3 .claude/skills/ielts-mock-author/scripts/display-numbers.py <test-folder> <passage-id>` and apply `audio/set-numbers.sql` with `supabase db query --linked -f`. House style is in `listening-item-spec.md` → How numbers appear in the transcript.
 10. The owner listens to every part (`listeningNatural`) before activating.
+
+## Credit budget (check before writing a test)
+
+A full test needs about 14–15k ElevenLabs characters: the gate's minimum is 2,300 script words (about 13k characters) plus about 1.6k of announcer lines. A 30k starter plan therefore covers two tests a month at most, and fewer if any line is re-rendered. Run `mkplan.mjs`, add up the `text` lengths, and compare with `account_get_usage` (`character_limit` minus `character_count`) before rendering. Keep a few hundred characters in reserve for fixes.
 
 ## Status
 
