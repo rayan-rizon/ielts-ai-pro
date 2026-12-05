@@ -9,14 +9,15 @@ import { TILE } from '@/features/dashboard/components/primitives';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import ResizeHandle from '@/components/ui/resize-handle';
-import { useListeningEvidenceReplay } from '../hooks/useListeningEvidenceReplay';
+import {
+  useListeningEvidenceReplay,
+  useListeningReviewEvidence,
+} from '../hooks/useListeningEvidenceReplay';
 import TranscriptPanel from './TranscriptPanel';
 import AudioPlayer from './AudioPlayer';
 import ListeningPartTabs from './ListeningPartTabs';
 import QuestionGroupCard from './QuestionGroupCard';
 import { useListeningTestStore } from '../../../store/useListeningTestStore';
-
-const selectTestId = (state) => state.testData?.id;
 
 function initializePracticeAudio(duration, { dispatch, ACTIONS, audioPlayerRef, isFinished }) {
   const state = useListeningTestStore.getState();
@@ -47,7 +48,6 @@ export default function ListeningTestMainContent({
   onExamAudioEnded,
 }) {
   const isExamMode = testMode === 'exam';
-  const testId = useListeningTestStore(selectTestId);
   const onPracticeAudioDuration = (duration) => {
     if (isExamMode || isAwaitingStart) return;
     initializePracticeAudio(duration, { dispatch, ACTIONS, audioPlayerRef, isFinished });
@@ -68,6 +68,7 @@ export default function ListeningTestMainContent({
   } = layout;
 
   const { displaySections, currentSection, sectionQuestions, questionGroups, stats } = nav;
+  const reviewEvidence = useListeningReviewEvidence(isFinished, currentSection);
   const { replay, onEvidenceReplay, onPlayCapture } = useListeningEvidenceReplay({
     audioUrl: currentSection.audio_url,
     isMobile,
@@ -221,7 +222,7 @@ export default function ListeningTestMainContent({
                           flaggedQuestions={flaggedQuestions}
                           isFinished={isFinished}
                           correctAnswersMap={correctAnswersMap}
-                          testId={testId}
+                          reviewEvidence={reviewEvidence}
                           audioUrl={currentSection.audio_url}
                           audioPlayerRef={audioPlayerRef}
                           onEvidenceReplay={onEvidenceReplay}

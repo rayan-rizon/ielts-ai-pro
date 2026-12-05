@@ -19,10 +19,10 @@ export default function QuestionGroupCard({
   flaggedQuestions,
   isFinished,
   correctAnswersMap,
-  testId,
   audioUrl,
   audioPlayerRef,
   onEvidenceReplay,
+  reviewEvidence,
 }) {
   const hasInstructions = group.instructions && group.instructions !== '<p><br></p>';
 
@@ -117,7 +117,7 @@ export default function QuestionGroupCard({
                 />
                 {isFinished && (
                   <ListeningTrapReview
-                    testId={testId}
+                    evidence={reviewEvidence}
                     audioUrl={audioUrl}
                     audioPlayerRef={audioPlayerRef}
                     onEvidenceReplay={onEvidenceReplay}

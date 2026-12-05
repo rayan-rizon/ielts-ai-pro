@@ -1,35 +1,12 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Headphones, Pause, Play } from 'lucide-react';
 import { NUM, TILE, TITLE } from '@/features/dashboard/components/primitives';
-
-import {
-  CAMBRIDGE_21_TEST_1_ID,
-  cambridge21Test1Evidence,
-} from '../utils/cambridge21Test1Evidence';
+import { formatReviewAnswer, getReviewPrompt, getScoredItems } from '../utils/listeningReviewItems';
 
 function formatClipTime(seconds) {
   const minutes = String(Math.floor(seconds / 60)).padStart(2, '0');
-  const remainder = String(seconds % 60).padStart(2, '0');
+  const remainder = String(Math.floor(seconds % 60)).padStart(2, '0');
   return `${minutes}:${remainder}`;
-}
-
-function formatMatchingOption(value, options) {
-  if (!options || !/^[A-Z]$/i.test(value)) return value;
-  const text = options[value.toUpperCase().charCodeAt(0) - 65];
-  return text ? `${value.toUpperCase()}. ${text}` : value;
-}
-
-function getScoredItems(question, answerMap) {
-  const start = question._displayStartNumber;
-  const end = question._displayEndNumber ?? start;
-  return Object.values(answerMap ?? {})
-    .filter((result) => {
-      const number = Number(result.questionNumber);
-      return (
-        number >= start && number <= end && result.correctAnswer && result.correctAnswer !== '—'
-      );
-    })
-    .sort((left, right) => Number(left.questionNumber) - Number(right.questionNumber));
 }
 
 async function playEvidenceAudio(audio, evidence, onEvidenceReplay) {
@@ -104,30 +81,25 @@ function EvidenceAudio({ audioUrl, entry, audioPlayerRef, onEvidenceReplay, numb
 }
 
 export default function ListeningTrapReview({
-  testId,
+  evidence,
   audioUrl,
   audioPlayerRef,
   question,
   correctAnswersMap,
   onEvidenceReplay,
 }) {
-  if (testId !== CAMBRIDGE_21_TEST_1_ID || !audioUrl) return null;
-  const options = question.matching_features?.options;
+  if (!evidence || !audioUrl) return null;
   return getScoredItems(question, correctAnswersMap).map((result) => {
     const number = Number(result.questionNumber);
-    const entry = cambridge21Test1Evidence[number];
-    if (!entry) return null;
+    const entry = evidence[number];
+    if (!entry?.trapPhrase) return null;
     return (
       <ReviewDisclosure
         key={number}
         number={number}
-        prompt={entry.prompt ?? question.question_text}
+        prompt={entry.prompt ?? getReviewPrompt(question, number)}
         onEvidenceReplay={onEvidenceReplay}
-        result={{
-          ...result,
-          userAnswer: formatMatchingOption(result.userAnswer, options),
-          correctAnswer: formatMatchingOption(result.correctAnswer, options),
-        }}
+        correctAnswer={formatReviewAnswer(result.correctAnswer, question)}
         entry={entry}
         audioUrl={audioUrl}
         audioPlayerRef={audioPlayerRef}
@@ -136,14 +108,10 @@ export default function ListeningTrapReview({
   });
 }
 
-function getOwnEvidence(values, key) {
-  return values ? Object.getOwnPropertyDescriptor(values, key)?.value : undefined;
-}
-
 function ReviewDisclosure({
   number,
   prompt,
-  result,
+  correctAnswer,
   entry,
   audioUrl,
   audioPlayerRef,
@@ -151,13 +119,7 @@ function ReviewDisclosure({
 }) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const response = String(result.userAnswer ?? '').trim();
-  const normalized = response.toLowerCase().replace(/^[a-z]\.\s+/i, '');
-  const explanation = result.isCorrect ? null : getOwnEvidence(entry.traps, normalized);
-  const trapPhrase = getOwnEvidence(entry.trapAlternatives, normalized) ?? entry.trapPhrase;
-  const replayEntry = { ...entry, trapPhrase };
-  const label = explanation ? 'Listening trap' : 'Answer evidence';
-  const title = `${label} for Question ${number}`;
+  const title = `Listening trap for Question ${number}`;
 
   return (
     <div className="mb-2.5 mt-1">
@@ -182,24 +144,17 @@ function ReviewDisclosure({
             </span>
             <h4 className={`${TITLE} py-0.5`}>{prompt}</h4>
           </div>
-          <dl className="grid grid-cols-2 gap-3 text-xs">
-            <div>
-              <dt className={TITLE}>Your answer</dt>
-              <dd>{response || 'Unanswered'}</dd>
-            </div>
-            <div>
-              <dt className={TITLE}>Correct answer</dt>
-              <dd>{result.correctAnswer}</dd>
-            </div>
+          <dl className="text-xs">
+            <dt className={TITLE}>Correct answer</dt>
+            <dd>{correctAnswer}</dd>
           </dl>
-          <EvidencePhrases trap={trapPhrase} answer={entry.answerPhrase} />
-          {explanation && <p className="text-sm leading-relaxed">{explanation}</p>}
+          <EvidencePhrases entry={entry} />
           <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             {entry.evidence}
           </p>
           <EvidenceAudio
             audioUrl={audioUrl}
-            entry={replayEntry}
+            entry={entry}
             audioPlayerRef={audioPlayerRef}
             onEvidenceReplay={onEvidenceReplay}
             number={number}
@@ -210,24 +165,22 @@ function ReviewDisclosure({
   );
 }
 
-function EvidencePhrases({ trap, answer }) {
+function EvidencePhrases({ entry }) {
   return (
     <dl className="grid gap-2 text-sm">
-      {trap && (
-        <div>
-          <dt className={TITLE}>Listen for the trap</dt>
-          <dd>
-            <mark className="rounded-sm bg-amber-100 px-1 font-semibold text-amber-950 underline decoration-2 underline-offset-2 dark:bg-amber-500/20 dark:text-amber-200">
-              {trap}
-            </mark>
-          </dd>
-        </div>
-      )}
+      <div>
+        <dt className={TITLE}>Listen for the trap</dt>
+        <dd>
+          <mark className="rounded-sm bg-amber-100 px-1 font-semibold text-amber-950 underline decoration-2 underline-offset-2 dark:bg-amber-500/20 dark:text-amber-200">
+            {entry.trapPhrase}
+          </mark>
+        </dd>
+      </div>
       <div>
         <dt className={TITLE}>Answer cue</dt>
         <dd>
           <mark className="rounded-sm bg-emerald-100 px-1 font-semibold text-emerald-950 dark:bg-emerald-500/20 dark:text-emerald-200">
-            {answer}
+            {entry.answerPhrase}
           </mark>
         </dd>
       </div>

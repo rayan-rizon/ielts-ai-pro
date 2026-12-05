@@ -8,10 +8,6 @@ export const cambridge21Test1Evidence = {
     evidence: 'The question asks for the maximum group size.',
     prompt: 'Small groups (max ___ people)',
     trapPhrase: 'usually about eight people',
-    traps: {
-      8: 'Eight is the usual group size. The speaker then gives the maximum, which is ten.',
-      eight: 'Eight is the usual group size. The speaker then gives the maximum, which is ten.',
-    },
   },
   2: {
     clip: [138, 150],
@@ -77,15 +73,6 @@ export const cambridge21Test1Evidence = {
     answerPhrase: 'your transport costs are covered',
     evidence: 'The speaker tells trainees to get their travel expenses covered.',
     trapPhrase: 'very unlikely to be any catering',
-    traps: {
-      meals:
-        'The speaker mentions food, but says catering is unlikely and advises trainees to bring their own.',
-      'a minimum wage':
-        'The speaker talks about starting a job, then says trainees work for free. The cost she says to get covered is transport.',
-    },
-    trapAlternatives: {
-      'a minimum wage': "you'll be working for free",
-    },
   },
   12: {
     clip: [135, 161],
@@ -93,14 +80,6 @@ export const cambridge21Test1Evidence = {
     evidence:
       'The speaker says trainees may work with people of different ethnicities. Special-effects work is too specialised for trainees.',
     trapPhrase: 'Doing makeup for special effects',
-    trapAlternatives: {
-      'creating a variety of hair styles.': 'makeup and hair styling are separate departments',
-    },
-    traps: {
-      'creating a variety of hair styles.': 'Hair styling is handled by a separate department.',
-      'makeup for special effects.':
-        'The speaker says trainees should not expect practical experience in special-effects makeup.',
-    },
   },
   13: {
     clip: [167, 190],
@@ -117,9 +96,10 @@ export const cambridge21Test1Evidence = {
     trapPhrase: 'becoming too excited and asking for selfies',
   },
   15: {
-    clip: [216, 228],
+    clip: [216, 238],
     answerPhrase: 'Just the essentials will do',
     evidence: 'She says to carry a kit at all times and that the essentials are enough.',
+    trapPhrase: 'looking at what the other makeup artists have in their kits',
   },
   16: {
     clip: [243, 262],
