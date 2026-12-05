@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { FileText, AlertCircle, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import AudioPlayer from './AudioPlayer';
 import SyncedTranscript from './SyncedTranscript';
@@ -8,6 +8,26 @@ import {
   useListeningTestState,
   useListeningAudioTime,
 } from '../context/ListeningTestContext';
+
+function getSectionAnswers(sectionQuestions, correctAnswersMap) {
+  const questionNumbers = new Set();
+  sectionQuestions.forEach((question) => {
+    const start = Number(question._displayStartNumber || question.question_number || 0);
+    const end = Number(question._displayEndNumber || start);
+    for (let number = start; number <= end; number++) questionNumbers.add(number);
+  });
+
+  return Object.fromEntries(
+    Object.entries(correctAnswersMap).filter(([, answer]) =>
+      questionNumbers.has(Number.parseInt(answer?.questionNumber, 10))
+    )
+  );
+}
+
+function getReplayCaption({ number, trapPhrase }) {
+  const clue = trapPhrase ? 'underlined trap, green answer cue' : 'green answer cue';
+  return `Question ${number} · ${clue}`;
+}
 
 const TranscriptPanel = ({
   audioPlayerRef,
@@ -21,7 +41,9 @@ const TranscriptPanel = ({
   isFinished = false,
   correctAnswersMap = {},
   onAudioEnded,
+  evidenceReplay,
 }) => {
+  const transcriptScrollRef = useRef(null);
   const { showTranscript } = useListeningTestState();
   // Answer evidence stays hidden until the learner asks for it, so the audioscript
   // can be read cold first.
@@ -35,20 +57,10 @@ const TranscriptPanel = ({
   const sourceHighlights = Array.isArray(currentSection.transcript_highlights)
     ? currentSection.transcript_highlights
     : [];
-  const sectionCorrectAnswersMap = React.useMemo(() => {
-    const questionNumbers = new Set();
-    sectionQuestions.forEach((question) => {
-      const start = Number(question._displayStartNumber || question.question_number || 0);
-      const end = Number(question._displayEndNumber || start);
-      for (let number = start; number <= end; number++) questionNumbers.add(number);
-    });
-
-    return Object.fromEntries(
-      Object.entries(correctAnswersMap).filter(([, answer]) =>
-        questionNumbers.has(Number.parseInt(answer?.questionNumber, 10))
-      )
-    );
-  }, [correctAnswersMap, sectionQuestions]);
+  const sectionCorrectAnswersMap = React.useMemo(
+    () => getSectionAnswers(sectionQuestions, correctAnswersMap),
+    [correctAnswersMap, sectionQuestions]
+  );
   const hasAnswerEvidence =
     sourceHighlights.length > 0 || Object.keys(sectionCorrectAnswersMap).length > 0;
   const canRevealAnswers = isFinished || (!examMode && hasAnswerEvidence);
@@ -111,13 +123,15 @@ const TranscriptPanel = ({
                   className={`${MICRO} mt-0.5 normal-case tracking-normal text-slate-500 dark:text-slate-400`}
                   data-oid="3:e_l1s"
                 >
-                  {!canRevealAnswers
-                    ? 'Click sentences to jump to audio'
-                    : shouldShowAnswerHighlights
-                      ? sourceHighlights.length
-                        ? 'Official answer evidence is highlighted in green'
-                        : 'Correct answer phrases are highlighted in green'
-                      : 'Answer evidence is hidden — reveal it when you are ready'}
+                  {evidenceReplay
+                    ? getReplayCaption(evidenceReplay)
+                    : !canRevealAnswers
+                      ? 'Click sentences to jump to audio'
+                      : shouldShowAnswerHighlights
+                        ? sourceHighlights.length
+                          ? 'Official answer evidence is highlighted in green'
+                          : 'Correct answer phrases are highlighted in green'
+                        : 'Answer evidence is hidden — reveal it when you are ready'}
                 </p>
               </div>
             </div>
@@ -172,6 +186,7 @@ const TranscriptPanel = ({
               <div
                 className="flex-1 overflow-y-auto custom-scrollbar p-2.5 sm:p-3 space-y-2.5"
                 data-oid="e.ho-eb"
+                ref={transcriptScrollRef}
               >
                 {currentSection.title && (
                   <h2
@@ -186,6 +201,8 @@ const TranscriptPanel = ({
                     srtContent={currentSection.srt_content || ''}
                     plainTranscript={currentSection.transcript || ''}
                     currentTime={audioCurrentTime}
+                    scrollBoxRef={transcriptScrollRef}
+                    evidenceReplay={evidenceReplay}
                     correctAnswersMap={sectionCorrectAnswersMap}
                     sourceHighlights={sourceHighlights}
                     showAnswerHighlights={shouldShowAnswerHighlights}

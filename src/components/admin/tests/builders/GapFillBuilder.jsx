@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import ReactQuill from 'react-quill-new';
 import 'react-quill-new/dist/quill.snow.css';
 import { ScanLine } from 'lucide-react';
+import { plainTextToEditorHtml } from './plainTextToEditorHtml';
 
 // Custom button for inserting gaps in Quill
 const ToolBar = ({ id }) => {
@@ -45,7 +46,7 @@ const ToolBar = ({ id }) => {
 };
 
 const GapFillBuilder = ({ initialData, onChange }) => {
-  const [content, setContent] = useState(initialData?.text || '');
+  const [content, setContent] = useState(() => plainTextToEditorHtml(initialData?.text));
   const [answers, setAnswers] = useState(initialData?.answers || {});
   const [boxTitle, setBoxTitle] = useState(initialData?.box_title || '');
   const [toolbarId] = useState(() => `gap-fill-toolbar-${Math.random().toString(36).substr(2, 9)}`);

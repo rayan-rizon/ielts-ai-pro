@@ -23,6 +23,62 @@ function removeLeadingText(parts, leadingText) {
     .filter((part) => part.text);
 }
 
+function markEvidence(text, replay) {
+  if (!replay) return text;
+  const { trapPhrase, answerPhrase } = replay;
+  const pattern = [trapPhrase, answerPhrase]
+    .filter(Boolean)
+    .map((phrase) => phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return text.split(new RegExp('(' + pattern.join('|') + ')', 'gi')).map((wording, index) => {
+    if (index % 2 === 0) return wording;
+    const isTrap = wording.toLowerCase() === trapPhrase?.toLowerCase();
+    return (
+      <mark
+        key={index}
+        data-listening-evidence={isTrap ? 'trap' : 'answer'}
+        className={
+          isTrap
+            ? 'rounded-sm bg-amber-100 font-semibold text-amber-950 underline decoration-2 underline-offset-2 dark:bg-amber-500/25 dark:text-amber-200'
+            : 'rounded-sm bg-emerald-100 font-semibold text-emerald-950 dark:bg-emerald-500/25 dark:text-emerald-200'
+        }
+      >
+        {wording}
+      </mark>
+    );
+  });
+}
+
+function TranscriptPhrase({ part, evidence }) {
+  const questionNumbers = part.questionNumbers?.length
+    ? part.questionNumbers
+    : part.questionNumber
+      ? [part.questionNumber]
+      : [];
+  const badgeLabel = questionNumbers.join(',');
+
+  return questionNumbers.length ? (
+    <mark className="relative z-10 rounded-sm bg-[#d9f6c7] px-0.5 font-semibold text-slate-950 dark:bg-[rgb(var(--signal-ok)/0.34)] dark:text-slate-50">
+      {markEvidence(part.text, evidence)}
+      {part.showBadge !== false && (
+        <span
+          className={`${NUM} ml-1 inline-flex min-w-4 items-center justify-center rounded-sm bg-[rgb(var(--signal-ok))] px-1 text-[9px] font-black leading-4 text-white`}
+          aria-label={`Answer evidence ${badgeLabel}`}
+        >
+          {badgeLabel}
+        </span>
+      )}
+    </mark>
+  ) : (
+    <React.Fragment>{markEvidence(part.text, evidence)}</React.Fragment>
+  );
+}
+
+function getReplayForSegment(replay, segment) {
+  if (!replay) return null;
+  const [start, end] = replay.clip;
+  return segment.start < end && segment.end > start ? replay : null;
+}
+
 /**
  * Keeps the spoken line centred. With a scroll box only that box moves, so a
  * transcript inside a scrolling page never drags the page along.
@@ -59,6 +115,7 @@ const SyncedTranscript = memo(function SyncedTranscript({
   onSegmentClick,
   currentTime = 0,
   scrollBoxRef,
+  evidenceReplay,
 }) {
   // 1. Parse Segments (memoized — only re-parses when srtContent changes)
   const segments = useMemo(() => parseSrt(srtContent || ''), [srtContent]);
@@ -159,6 +216,7 @@ const SyncedTranscript = memo(function SyncedTranscript({
           <p className="text-slate-700 dark:text-slate-300" data-oid="-v0:bb2">
             {group.segments.map((seg) => {
               const isActive = isSynchronized && seg.sourceIndex === activeIndex;
+              const evidence = getReplayForSegment(evidenceReplay, seg);
               const isSectionStart = seg.text.match(/^(Section \d+)\.?/i);
 
               // Clean text if it has section badge
@@ -183,6 +241,7 @@ const SyncedTranscript = memo(function SyncedTranscript({
                   {/* Text Span */}
                   <span
                     ref={isActive ? activeRef : null}
+                    aria-current={isActive || undefined}
                     onClick={() => isSynchronized && onSegmentClick && onSegmentClick(seg.start)}
                     className={`
                       box-decoration-clone inline rounded-md py-0.5 transition-colors duration-150
@@ -197,33 +256,9 @@ const SyncedTranscript = memo(function SyncedTranscript({
                     `}
                     data-oid="8m8j6d2"
                   >
-                    {displayParts.map((part, partIndex) => {
-                      const questionNumbers = part.questionNumbers?.length
-                        ? part.questionNumbers
-                        : part.questionNumber
-                          ? [part.questionNumber]
-                          : [];
-                      const badgeLabel = questionNumbers.join(',');
-
-                      return questionNumbers.length ? (
-                        <mark
-                          key={`${seg.id}-${partIndex}`}
-                          className="relative z-10 rounded-sm bg-[#d9f6c7] px-0.5 font-semibold text-slate-950 dark:bg-[rgb(var(--signal-ok)/0.34)] dark:text-slate-50"
-                        >
-                          {part.text}
-                          {part.showBadge !== false && (
-                            <span
-                              className={`${NUM} ml-1 inline-flex min-w-4 items-center justify-center rounded-sm bg-[rgb(var(--signal-ok))] px-1 text-[9px] font-black leading-4 text-white`}
-                              aria-label={`Answer evidence ${badgeLabel}`}
-                            >
-                              {badgeLabel}
-                            </span>
-                          )}
-                        </mark>
-                      ) : (
-                        <React.Fragment key={`${seg.id}-${partIndex}`}>{part.text}</React.Fragment>
-                      );
-                    })}
+                    {displayParts.map((part, index) => (
+                      <TranscriptPhrase key={index} part={part} evidence={evidence} />
+                    ))}
                   </span>{' '}
                 </React.Fragment>
               );

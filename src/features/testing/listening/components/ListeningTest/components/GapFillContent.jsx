@@ -30,7 +30,38 @@ function closeListState(listState, processedLines) {
   }
 }
 
-function processSingleMarkdownLine(line, listState, processedLines) {
+const BULLET_OR_NUMBER = /^([-•●*]|\d+[.)])\s+/;
+const GAP_TOKEN = /\[gap\]|__BLANK/;
+
+const plainLine = (line = '') => line.replace(/<[^>]+>/g, '').trim();
+
+// Bullets, numbering, blanks, worked examples, import markers, "Label: value"
+// fields and sentences are all body text.
+const BODY_TEXT_PATTERNS = [
+  BULLET_OR_NUMBER,
+  GAP_TOKEN,
+  /^\(?example\b/i,
+  /^\[/,
+  /:\s/,
+  /[.?!,;]$/,
+];
+
+const couldBeHeading = (text) =>
+  Boolean(text) && text.length <= 80 && !BODY_TEXT_PATTERNS.some((pattern) => pattern.test(text));
+
+const introducesBlock = (lines, index) => {
+  const rest = lines.slice(index + 1).map(plainLine);
+  return rest[0] === '' || BULLET_OR_NUMBER.test(rest.find(Boolean) || '');
+};
+
+/** A short line ending in ":", or one that introduces bullets or a block. */
+function isSectionHeading(lines, index) {
+  const text = plainLine(lines[index]);
+  if (text.endsWith(':')) return text.length <= 80 && !GAP_TOKEN.test(text);
+  return couldBeHeading(text) && introducesBlock(lines, index);
+}
+
+function processSingleMarkdownLine(line, isHeading, listState, processedLines) {
   const trimmedLine = line.trim();
   const isNumbered = trimmedLine.match(/^(\d+)[.)]\s+(.*)/);
   const bulletMatch =
@@ -52,17 +83,14 @@ function processSingleMarkdownLine(line, listState, processedLines) {
   }
 
   closeListState(listState, processedLines);
-  const isHeader =
-    trimmedLine.endsWith(':') && trimmedLine.length < 80 && !trimmedLine.includes('[gap]');
-
-  if (isHeader) {
+  if (isHeading) {
     processedLines.push(
-      `<div class="font-bold text-foreground mt-3 mb-1.5 text-[15px]">${trimmedLine}</div>`
+      `<h5 class="font-bold text-foreground mt-3 first:mt-0 mb-1 text-[15px]">${trimmedLine}</h5>`
     );
   } else if (trimmedLine === '') {
     processedLines.push('<div class="h-2.5"></div>');
   } else {
-    processedLines.push(`<div class="py-1.5 leading-relaxed">${line}</div>`);
+    processedLines.push(`<div class="gap-line py-1 leading-relaxed">${line}</div>`);
   }
 }
 
@@ -71,7 +99,7 @@ function processMarkdownLines(lines, variant) {
   const listState = { inList: false, listType: 'ul' };
 
   for (let i = 0; i < lines.length; i++) {
-    processSingleMarkdownLine(lines[i], listState, processedLines);
+    processSingleMarkdownLine(lines[i], isSectionHeading(lines, i), listState, processedLines);
   }
   closeListState(listState, processedLines);
 
@@ -119,12 +147,12 @@ function convertMarkdownToHtml(content, variant, boxTitle) {
     .replace(/^<p>/i, '')
     .replace(/<\/p>$/i, '')
     .replace(/^<div>/i, '')
-    .replace(/<\/div>$/i)
-    .replace(/<\/li>\s*<li>/gi, '\n')
-    .replace(/<li>/gi, '- ')
+    .replace(/<\/div>$/i, '')
+    .replace(/<\/li>\s*<li[^>]*>/gi, '\n- ')
+    .replace(/<li[^>]*>/gi, '- ')
     .replace(/<\/li>/gi, '')
     .replace(/<\/?ul>/gi, '')
-    .replace(/<\/?ol>/gi)
+    .replace(/<\/?ol>/gi, '')
     .replace(/&nbsp;/g, ' ');
 
   html = html
@@ -133,7 +161,7 @@ function convertMarkdownToHtml(content, variant, boxTitle) {
     .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em class="italic text-muted-foreground">$1</em>')
     .replace(/(?<!_)_([^_\n]+)_(?!_)/g, '<em class="italic text-muted-foreground">$1</em>');
 
-  const lines = stripLeadingDuplicateTitle(html.split('\n'), boxTitle);
+  const lines = stripLeadingDuplicateTitle(html.replace(/\n{3,}/g, '\n\n').split('\n'), boxTitle);
   return processMarkdownLines(lines, variant);
 }
 
@@ -215,7 +243,7 @@ const GapFillContent = memo(function GapFillContent({
     <div
       className={cn(
         'leading-relaxed text-foreground font-medium font-sans gap-fill-container',
-        variant === 'flowchart' ? 'text-[15px] w-full' : 'text-[15px]'
+        variant === 'flowchart' ? 'text-[15px] w-full' : 'text-[15px] max-w-3xl'
       )}
       data-oid="pi3r:an"
     >

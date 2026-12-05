@@ -9,11 +9,22 @@ import { TILE } from '@/features/dashboard/components/primitives';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import ResizeHandle from '@/components/ui/resize-handle';
+import { useListeningEvidenceReplay } from '../hooks/useListeningEvidenceReplay';
 import TranscriptPanel from './TranscriptPanel';
 import AudioPlayer from './AudioPlayer';
 import ListeningPartTabs from './ListeningPartTabs';
 import QuestionGroupCard from './QuestionGroupCard';
 import { useListeningTestStore } from '../../../store/useListeningTestStore';
+
+const selectTestId = (state) => state.testData?.id;
+
+function initializePracticeAudio(duration, { dispatch, ACTIONS, audioPlayerRef, isFinished }) {
+  const state = useListeningTestStore.getState();
+  if (state.timeRemaining !== 0 || state.isFinished) return;
+  if (!Number.isFinite(duration) || duration <= 0) return;
+  dispatch({ type: ACTIONS.SET_TIME, payload: Math.ceil(duration) + 60 });
+  if (!isFinished) audioPlayerRef.current?.play();
+}
 
 export default function ListeningTestMainContent({
   layout,
@@ -36,6 +47,11 @@ export default function ListeningTestMainContent({
   onExamAudioEnded,
 }) {
   const isExamMode = testMode === 'exam';
+  const testId = useListeningTestStore(selectTestId);
+  const onPracticeAudioDuration = (duration) => {
+    if (isExamMode || isAwaitingStart) return;
+    initializePracticeAudio(duration, { dispatch, ACTIONS, audioPlayerRef, isFinished });
+  };
   const questionAssistant = useSentenceAssistant({
     sessionId: highlightSessionId,
     passageIndex: activePart,
@@ -52,11 +68,18 @@ export default function ListeningTestMainContent({
   } = layout;
 
   const { displaySections, currentSection, sectionQuestions, questionGroups, stats } = nav;
+  const { replay, onEvidenceReplay, onPlayCapture } = useListeningEvidenceReplay({
+    audioUrl: currentSection.audio_url,
+    isMobile,
+    setLeftPanelWidth,
+    isFinished,
+  });
 
   return (
     <div
       className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden relative"
       data-oid="m0_71d5"
+      onPlayCapture={onPlayCapture}
     >
       <div
         className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden w-full relative z-10"
@@ -86,19 +109,8 @@ export default function ListeningTestMainContent({
             isFinished={isFinished}
             correctAnswersMap={correctAnswersMap}
             onAudioEnded={onExamAudioEnded}
-            onAudioDurationChange={(d) => {
-              if (isExamMode || isAwaitingStart) return;
-              const state = useListeningTestStore.getState();
-              const isTimerUnset = state.timeRemaining === 0;
-              const hasValidDuration = d > 0;
-              const shouldSetInitialTime = isTimerUnset && !state.isFinished && hasValidDuration;
-              if (shouldSetInitialTime) {
-                dispatch({ type: ACTIONS.SET_TIME, payload: Math.ceil(d) + 60 });
-                if (audioPlayerRef.current && !isFinished) {
-                  audioPlayerRef.current.play();
-                }
-              }
-            }}
+            evidenceReplay={replay}
+            onAudioDurationChange={onPracticeAudioDuration}
             data-oid="dyitrvd"
           />
 
@@ -166,7 +178,7 @@ export default function ListeningTestMainContent({
             stats={stats}
             dispatch={dispatch}
             ACTIONS={ACTIONS}
-            locked={isExamMode && !examReview}
+            locked={isExamMode && !examReview && !isFinished}
           />
 
           {/* Questions Scroll Area */}
@@ -209,6 +221,10 @@ export default function ListeningTestMainContent({
                           flaggedQuestions={flaggedQuestions}
                           isFinished={isFinished}
                           correctAnswersMap={correctAnswersMap}
+                          testId={testId}
+                          audioUrl={currentSection.audio_url}
+                          audioPlayerRef={audioPlayerRef}
+                          onEvidenceReplay={onEvidenceReplay}
                         />
                       ))
                     ) : (
@@ -236,19 +252,7 @@ export default function ListeningTestMainContent({
             <AudioPlayer
               ref={audioPlayerRef}
               src={currentSection.audio_url}
-              onDurationChange={(d) => {
-                if (isExamMode || isAwaitingStart) return;
-                const state = useListeningTestStore.getState();
-                const isTimerUnset = state.timeRemaining === 0;
-                const hasValidDuration = d > 0;
-                const shouldSetInitialTime = isTimerUnset && !state.isFinished && hasValidDuration;
-                if (shouldSetInitialTime) {
-                  dispatch({ type: ACTIONS.SET_TIME, payload: Math.ceil(d) + 60 });
-                  if (audioPlayerRef.current && !isFinished) {
-                    audioPlayerRef.current.play();
-                  }
-                }
-              }}
+              onDurationChange={onPracticeAudioDuration}
               onTimeUpdate={(t) => dispatch({ type: ACTIONS.UPDATE_AUDIO_TIME, payload: t })}
               examMode={isExamMode && !isFinished}
               isAwaitingStart={isAwaitingStart}
