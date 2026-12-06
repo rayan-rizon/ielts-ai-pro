@@ -7,6 +7,7 @@ import Sparkles from 'lucide-react/icons/sparkles';
 import Mail from 'lucide-react/icons/mail';
 import ShieldCheck from 'lucide-react/icons/shield-check';
 import ArrowUp from 'lucide-react/icons/arrow-up';
+import ArrowUpRight from 'lucide-react/icons/arrow-up-right';
 import Layers from 'lucide-react/icons/layers';
 import SparklesIcon from 'lucide-react/icons/sparkles';
 import Building2 from 'lucide-react/icons/building-2';
@@ -14,6 +15,7 @@ import Facebook from 'lucide-react/icons/facebook';
 import Instagram from 'lucide-react/icons/instagram';
 import { toast } from 'sonner';
 import { detectLocation } from '@/lib/pricingUtils';
+import { TILE } from '@/features/dashboard/components/primitives.jsx';
 
 function XIcon({ size = 16, className }) {
   return (
@@ -139,6 +141,22 @@ function FooterBrandSection({ handleCopyEmail }) {
         Web-based IELTS practice platform for Reading, Listening, Writing, and Speaking with instant
         criterion-based AI practice feedback, score analytics, and target-band guidance.
       </p>
+
+      <a
+        href="https://www.producthunt.com/products/ielts-ai-pro"
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${TILE} inline-flex min-h-11 w-fit items-center gap-2.5 px-2.5 pr-3 text-sm font-bold text-slate-100 hover:border-[#da552f] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#5a63df]`}
+      >
+        <span
+          aria-hidden="true"
+          className="grid size-7 shrink-0 place-items-center rounded-full bg-[#b84124] text-base font-black leading-none text-white"
+        >
+          P
+        </span>
+        Find us on Product Hunt
+        <ArrowUpRight aria-hidden="true" className="size-3.5 text-[#ff987b]" />
+      </a>
 
       {/* Email & Social Links */}
       <div className="pt-1 flex flex-col items-center sm:flex-row sm:items-center gap-3 w-full sm:w-auto">
