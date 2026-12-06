@@ -3,6 +3,13 @@ import { Passage, Question, TestSession } from '@/entities';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 
+function importedTestTitle(title) {
+  const baseTitle = String(title)
+    .trimEnd()
+    .replace(/(?:[ \t]+\(Imported\))+$/i, '');
+  return `${baseTitle} (Imported)`;
+}
+
 const importSingleTest = async (data) => {
   try {
     const {
@@ -13,7 +20,7 @@ const importSingleTest = async (data) => {
     } = data.passage;
     const newPassageData = {
       ...passageData,
-      title: `${passageData.title} (Imported)`,
+      title: importedTestTitle(passageData.title),
       is_active: false,
     };
 
@@ -355,7 +362,7 @@ export const useTestManagement = () => {
       } = data.passage;
       const newPassageData = {
         ...passageData,
-        title: `${passageData.title} (Imported)`,
+        title: importedTestTitle(passageData.title),
         is_active: false, // Import as draft by default
       };
 
