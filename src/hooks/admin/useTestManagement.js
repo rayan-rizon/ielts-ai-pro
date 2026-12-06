@@ -1,7 +1,94 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Passage, Question, TestSession } from '@/entities';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Question, TestSession } from '@/entities';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
+
+// Archive state is server-owned: never carry it into a copy or an import.
+const ARCHIVE_FIELDS = ['archived_at', 'archived_by'];
+const withoutArchiveFields = (row) => {
+  const copy = { ...row };
+  ARCHIVE_FIELDS.forEach((field) => delete copy[field]);
+  return copy;
+};
+
+const SORTABLE_COLUMNS = new Set([
+  'created_at',
+  'title',
+  'is_active',
+  'access_tier',
+  'archived_at',
+]);
+
+const optionalFilters = (filters, archived) => [
+  ['test_type', filters.test_type],
+  ['is_active', archived ? undefined : filters.is_active],
+  ['access_tier', filters.access_tier],
+  ['is_official_cambridge', filters.is_official_cambridge],
+];
+
+function resolveSortKey(filters, archived) {
+  if (SORTABLE_COLUMNS.has(filters.sortKey)) return filters.sortKey;
+  return archived ? 'archived_at' : 'created_at';
+}
+
+const hasValue = (value) => value !== undefined && value !== null && value !== '';
+
+function applyListFilters(query, filters, archived) {
+  let next = archived ? query.not('archived_at', 'is', null) : query.is('archived_at', null);
+  optionalFilters(filters, archived).forEach(([column, value]) => {
+    if (hasValue(value)) next = next.eq(column, value);
+  });
+  if (filters.searchQuery) next = next.ilike('title', `%${filters.searchQuery}%`);
+  return next;
+}
+
+function applyListSort(query, filters, archived) {
+  const sortKey = resolveSortKey(filters, archived);
+  const sorted = query.order(sortKey, { ascending: filters.sortDirection === 'asc' });
+  return sortKey === 'created_at' ? sorted : sorted.order('created_at', { ascending: false });
+}
+
+// Admins read the passages table directly; the library view does not carry
+// archive state. filters.view is 'library' (default) or 'archived'.
+async function listAdminPassages(filters, page, pageSize) {
+  const archived = filters.view === 'archived';
+  const base = supabase.from('passages').select('*', { count: 'exact' });
+  const query = applyListSort(applyListFilters(base, filters, archived), filters, archived);
+  const from = (page - 1) * pageSize;
+  const { data, error, count } = await query.range(from, from + pageSize - 1);
+  if (error) throw error;
+  return { data: data || [], count: count || 0 };
+}
+
+export const EMPTY_COUNTS = { active: 0, draft: 0, archived: 0, sessions: 0 };
+
+// Module-wide figures for the KPI row, not just the visible page.
+async function fetchTestCounts(testType) {
+  const head = (build) =>
+    build(
+      supabase
+        .from('passages')
+        .select('id', { count: 'exact', head: true })
+        .eq('test_type', testType)
+    );
+  const [active, draft, archived, sessions] = await Promise.all([
+    head((q) => q.is('archived_at', null).eq('is_active', true)),
+    head((q) => q.is('archived_at', null).eq('is_active', false)),
+    head((q) => q.not('archived_at', 'is', null)),
+    supabase
+      .from('test_sessions')
+      .select('id', { count: 'exact', head: true })
+      .eq('test_type', testType),
+  ]);
+  const failed = [active, draft, archived, sessions].find((r) => r.error);
+  if (failed) throw failed.error;
+  return {
+    active: active.count || 0,
+    draft: draft.count || 0,
+    archived: archived.count || 0,
+    sessions: sessions.count || 0,
+  };
+}
 
 function importedTestTitle(title) {
   const baseTitle = String(title)
@@ -19,7 +106,7 @@ const importSingleTest = async (data) => {
       ...passageData
     } = data.passage;
     const newPassageData = {
-      ...passageData,
+      ...withoutArchiveFields(passageData),
       title: importedTestTitle(passageData.title),
       is_active: false,
     };
@@ -64,53 +151,90 @@ export const useTestManagement = () => {
     totalPages: 1,
   });
 
-  const fetchAllData = useCallback(async (filters = {}, page = 1, pageSize = 10) => {
+  const [counts, setCounts] = useState(EMPTY_COUNTS);
+
+  // Quick Archive then Undo starts overlapping reloads; only the newest may
+  // write, or an older response would show stale numbers.
+  const countsRequest = useRef(0);
+  const listRequest = useRef(0);
+
+  const fetchCounts = useCallback(async (testType) => {
+    const request = ++countsRequest.current;
     try {
-      setLoading(true);
-
-      // Fetch Paginated Passages
-      const { data: passagesData, count } = await Passage.list(
-        filters,
-        '-created_at',
-        pageSize,
-        page
-      );
-
-      setPassages(passagesData);
-      setPagination((prev) => ({
-        ...prev,
-        page,
-        pageSize,
-        totalItems: count || 0,
-        totalPages: Math.ceil((count || 0) / pageSize),
-      }));
-
-      // Fetch questions only for these passages to save bandwidth
-      if (passagesData.length > 0) {
-        const passageIds = passagesData.map((p) => p.id);
-        const questionsData = await Question.listByPassageIds(passageIds);
-        setQuestions(questionsData);
-
-        // Fetch stats/counts
-        const sessionCounts = await TestSession.getCountsByPassageIds(passageIds);
-        setPassages((prev) =>
-          prev.map((p) => ({
-            ...p,
-            usage_count: sessionCounts[p.id] || 0,
-          }))
-        );
-      } else {
-        setQuestions([]);
-      }
+      const next = await fetchTestCounts(testType);
+      if (request === countsRequest.current) setCounts(next);
     } catch (error) {
-      console.error('Error fetching admin data:', error);
-      toast.error('Failed to load data');
-      setPassages([]);
-      setQuestions([]);
-    } finally {
-      setLoading(false);
+      console.error('Error fetching test counts:', error);
     }
   }, []);
+
+  // Keep the last filters so mutations can refresh the same view.
+  const lastQuery = useRef({ filters: {}, page: 1, pageSize: 10 });
+
+  const fetchAllData = useCallback(
+    async (filters = {}, page = 1, pageSize = 10) => {
+      lastQuery.current = { filters, page, pageSize };
+      const request = ++listRequest.current;
+      const isLatest = () => request === listRequest.current;
+      try {
+        setLoading(true);
+
+        const { data: passagesData, count } = await listAdminPassages(filters, page, pageSize);
+        if (!isLatest()) return;
+
+        // A mutation can empty the last page; step back instead of showing nothing.
+        const lastPage = Math.max(1, Math.ceil((count || 0) / pageSize));
+        if (page > lastPage && (count || 0) > 0) {
+          return await fetchAllData(filters, lastPage, pageSize);
+        }
+
+        setPassages(passagesData);
+        if (filters.test_type) fetchCounts(filters.test_type);
+        setPagination((prev) => ({
+          ...prev,
+          page,
+          pageSize,
+          totalItems: count || 0,
+          totalPages: Math.ceil((count || 0) / pageSize),
+        }));
+
+        // Fetch questions only for these passages to save bandwidth
+        if (passagesData.length > 0) {
+          const passageIds = passagesData.map((p) => p.id);
+          const questionsData = await Question.listByPassageIds(passageIds);
+          if (!isLatest()) return;
+          setQuestions(questionsData);
+
+          // Fetch stats/counts
+          const sessionCounts = await TestSession.getCountsByPassageIds(passageIds);
+          if (!isLatest()) return;
+          setPassages((prev) =>
+            prev.map((p) => ({
+              ...p,
+              usage_count: sessionCounts[p.id] || 0,
+            }))
+          );
+        } else {
+          setQuestions([]);
+        }
+      } catch (error) {
+        if (!isLatest()) return;
+        console.error('Error fetching admin data:', error);
+        toast.error('Failed to load data');
+        setPassages([]);
+        setQuestions([]);
+      } finally {
+        // An older request finishing must not end the newer one's loading state.
+        if (isLatest()) setLoading(false);
+      }
+    },
+    [fetchCounts]
+  );
+
+  const refresh = (filters) => {
+    const last = lastQuery.current;
+    return fetchAllData(filters || last.filters, last.page, last.pageSize);
+  };
 
   // Initial load is not automatic - the component should call fetchAllData with filters
   // But we set loading to false after a brief delay if no fetch is triggered
@@ -124,51 +248,79 @@ export const useTestManagement = () => {
     return () => clearTimeout(timeout);
   }, [loading, passages.length]);
 
-  const deleteTest = async (testId, currentFilters = {}) => {
+  // Moved rows leave the current view at once, so the Undo toast shows
+  // without waiting; the page and counts reload in the background.
+  const settleView = (ids) => {
+    setPassages((prev) => prev.filter((p) => !ids.includes(p.id)));
+    refresh();
+  };
+
+  // "Delete" moves tests to the archive. Nothing is removed and learner
+  // records stay. Returns the archived tests so the caller can offer Undo.
+  const archiveTests = async (tests) => {
+    const ids = tests.map((t) => t.id);
+    if (ids.length === 0) return null;
     try {
-      console.log('[deleteTest] Starting delete for test id:', testId);
-
-      // 1. Delete questions linked to this passage
-      const { error: questionsError } = await supabase
-        .from('questions')
-        .delete()
-        .eq('passage_id', testId);
-
-      if (questionsError) {
-        console.warn('[deleteTest] Error deleting questions:', questionsError);
-      }
-
-      // 2. Delete test sessions linked to this passage
-      const { error: sessionsError } = await supabase
-        .from('test_sessions')
-        .delete()
-        .eq('passage_id', testId);
-
-      if (sessionsError) {
-        console.warn('[deleteTest] Error deleting sessions:', sessionsError);
-      }
-
-      // 3. Delete the passage
-      await Passage.delete(testId);
-      toast.success('Test deleted successfully.');
-
-      // Refresh list
-      fetchAllData(currentFilters, pagination.page, pagination.pageSize);
+      const { error } = await supabase.rpc('admin_archive_tests', { p_ids: ids });
+      if (error) throw error;
+      settleView(ids);
+      return tests.map((t) => ({ id: t.id, wasActive: !!t.is_active }));
     } catch (error) {
-      console.error('[deleteTest] Hard delete failed:', error);
-
-      try {
-        // Fallback to soft delete
-        console.log('[deleteTest] Attempting soft delete...');
-        await Passage.update(testId, { is_active: false });
-        toast.success('Test deactivated successfully.');
-        fetchAllData(currentFilters, pagination.page, pagination.pageSize);
-      } catch (e2) {
-        console.error('[deleteTest] Soft delete failed:', e2);
-        toast.error('Failed to delete or deactivate test.');
-      }
+      console.error('Archive failed:', error);
+      toast.error('Archive failed. Nothing changed.');
+      return null;
     }
   };
+
+  // Restored tests come back as drafts. Undo passes the tests that were live
+  // before archiving so they go straight back to Active.
+  const restoreTests = async (ids, { reactivateIds = [] } = {}) => {
+    if (ids.length === 0) return false;
+    try {
+      const { error } = await supabase.rpc('admin_restore_tests', { p_ids: ids });
+      if (error) throw error;
+      if (reactivateIds.length > 0) {
+        const { error: activateError } = await supabase
+          .from('passages')
+          .update({ is_active: true })
+          .in('id', reactivateIds);
+        if (activateError) throw activateError;
+      }
+      settleView(ids);
+      return true;
+    } catch (error) {
+      console.error('Restore failed:', error);
+      toast.error('Restore failed. Nothing changed.');
+      await refresh();
+      return false;
+    }
+  };
+
+  // Permanent delete from the archive. The server refuses tests that have
+  // learner results and reports them as kept.
+  const deleteArchivedTests = async (ids) => {
+    if (ids.length === 0) return null;
+    try {
+      const { data, error } = await supabase.rpc('admin_delete_archived_tests', { p_ids: ids });
+      if (error) throw error;
+      settleView(ids);
+      return { deleted: data?.deleted ?? 0, kept: data?.kept ?? [] };
+    } catch (error) {
+      console.error('Permanent delete failed:', error);
+      toast.error('Delete failed. Nothing removed.');
+      return null;
+    }
+  };
+
+  const fetchArchiveDetails = useCallback(async (ids) => {
+    if (!ids.length) return {};
+    const { data, error } = await supabase.rpc('admin_archived_test_records', { p_ids: ids });
+    if (error) {
+      console.error('Archive details failed:', error);
+      return {};
+    }
+    return Object.fromEntries((data || []).map((row) => [row.passage_id, row.has_student_records]));
+  }, []);
 
   const duplicateTest = async (testId, currentFilters = {}) => {
     setLoading(true);
@@ -187,7 +339,7 @@ export const useTestManagement = () => {
       // 2. Create new passage
       const { id: _, created_at: __, ...passageData } = original;
       const newPassageData = {
-        ...passageData,
+        ...withoutArchiveFields(passageData),
         title: `${original.title} (Copy)`,
         is_active: false, // Default to draft
       };
@@ -229,40 +381,25 @@ export const useTestManagement = () => {
     }
   };
 
-  const bulkDeleteTests = async (testIds, currentFilters = {}) => {
+  const bulkUpdateStatus = async (testIds, isActive) => {
     setLoading(true);
     try {
-      await Promise.all(
-        testIds.map(async (testId) => {
-          // Delete questions
-          await supabase.from('questions').delete().eq('passage_id', testId);
-          // Delete sessions
-          await supabase.from('test_sessions').delete().eq('passage_id', testId);
-          // Delete passage
-          await Passage.delete(testId);
-        })
+      const { error } = await supabase
+        .from('passages')
+        .update({ is_active: isActive })
+        .in('id', testIds)
+        .is('archived_at', null);
+      if (error) throw error;
+      toast.success(
+        `${testIds.length} ${testIds.length === 1 ? 'test' : 'tests'} set to ${isActive ? 'Active' : 'Draft'}`
       );
-      toast.success(`Successfully deleted ${testIds.length} tests.`);
-      fetchAllData(currentFilters, pagination.page, pagination.pageSize);
-    } catch (err) {
-      console.error('Bulk delete failed:', err);
-      toast.error('Failed to delete some tests.');
-      fetchAllData(currentFilters, pagination.page, pagination.pageSize);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const bulkUpdateStatus = async (testIds, isActive, currentFilters = {}) => {
-    setLoading(true);
-    try {
-      await Promise.all(testIds.map((id) => Passage.update(id, { is_active: isActive })));
-      toast.success(`Successfully updated ${testIds.length} tests.`);
-      fetchAllData(currentFilters, pagination.page, pagination.pageSize);
+      await refresh();
+      return true;
     } catch (err) {
       console.error('Bulk update failed:', err);
-      toast.error('Failed to update status.');
-      fetchAllData(currentFilters, pagination.page, pagination.pageSize);
+      toast.error('Status change failed. Nothing changed.');
+      await refresh();
+      return false;
     } finally {
       setLoading(false);
     }
@@ -361,7 +498,7 @@ export const useTestManagement = () => {
         ...passageData
       } = data.passage;
       const newPassageData = {
-        ...passageData,
+        ...withoutArchiveFields(passageData),
         title: importedTestTitle(passageData.title),
         is_active: false, // Import as draft by default
       };
@@ -517,10 +654,13 @@ export const useTestManagement = () => {
     sessions,
     pagination,
     loading,
+    counts,
     fetchAllData,
-    deleteTest,
+    archiveTests,
+    restoreTests,
+    deleteArchivedTests,
+    fetchArchiveDetails,
     duplicateTest,
-    bulkDeleteTests,
     bulkUpdateStatus,
     exportTest,
     importTest,

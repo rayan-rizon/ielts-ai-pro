@@ -12,7 +12,6 @@ import {
   ArrowDownCircle,
   Download,
   MoreVertical,
-  Trash2,
   Sparkles,
   LockKeyhole,
   UnlockKeyhole,
@@ -35,8 +34,11 @@ import {
 import { cn } from '@/lib/cn';
 import { useTestManagement } from '@/hooks/admin/useTestManagement';
 import { useTestSaving } from '@/hooks/admin/useTestSaving';
+import { useTimedUnlock } from '@/hooks/admin/useTimedUnlock';
+import { useTestChangeActions } from './useTestChangeActions';
 import TestCreator from './creation/TestCreator';
 import TestTable from './list/TestTable';
+import BulkActionBar from './list/BulkActionBar';
 import DeleteTestModal from './list/DeleteTestModal';
 import BulkDeleteModal from './list/BulkDeleteModal';
 import TestUnlockModal from './list/TestUnlockModal';
@@ -44,6 +46,7 @@ const SavedTestPreview = lazy(() => import('./preview/SavedTestPreview'));
 import PaginationControls from '../shared/PaginationControls';
 import {
   MICRO,
+  NUM,
   PANEL,
   Kpi,
   AdminButton,
@@ -78,6 +81,27 @@ const TEST_STRUCTURES = [
 const FIELD_INPUT =
   'h-8 rounded-md border-stone-300 dark:border-white/15 bg-white dark:bg-[#131315] text-xs font-medium';
 
+const STATUS_FILTERS = ['active', 'draft', 'archived'];
+const STATUS_IS_ACTIVE = { active: true, draft: false };
+
+const readStatusFilter = (searchParams) => {
+  const status = searchParams.get('status');
+  return STATUS_FILTERS.includes(status) ? status : 'all';
+};
+
+const withStatus = (params, status) => {
+  const next = new URLSearchParams(params);
+  if (status === 'all') next.delete('status');
+  else next.set('status', status);
+  return next;
+};
+
+const pageIdsKey = (enabled, rows) => (enabled ? rows.map((row) => row.id).join(',') : '');
+
+// The full-page skeleton is for the first load only; a filter that matches
+// nothing must keep the toolbar on screen.
+const showsFirstLoad = (loading, rows, filtered) => loading && rows.length === 0 && !filtered;
+
 const TestManagement = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedTestType, setSelectedTestType] = useState(
@@ -86,39 +110,24 @@ const TestManagement = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreatingTest, setIsCreatingTest] = useState(false);
   const [editingTest, setEditingTest] = useState(null);
-  const [testToDelete, setTestToDelete] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
-  const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
   const [showAiCreator, setShowAiCreator] = useState(false);
-  const [changesUnlocked, setChangesUnlocked] = useState(false);
   const [showUnlockModal, setShowUnlockModal] = useState(false);
   const [previewTest, setPreviewTest] = useState(null);
-  const [showUnlockNotice, setShowUnlockNotice] = useState(false);
-  useEffect(() => {
-    if (!editingTest) {
-      setShowUnlockNotice(false);
-      return;
-    }
-    setShowUnlockNotice(true);
-    const timeout = setTimeout(() => setShowUnlockNotice(false), 4500);
-    return () => clearTimeout(timeout);
-  }, [editingTest]);
-  const changesAllowed = useRef(false);
-  const lockChanges = () => {
-    changesAllowed.current = false;
-    setChangesUnlocked(false);
-  };
-  const unlockChanges = () => {
-    changesAllowed.current = true;
-    setChangesUnlocked(true);
-    setShowUnlockModal(false);
-  };
+  const [archiveDetails, setArchiveDetails] = useState({});
+  const changeLock = useTimedUnlock();
+  // An editor opened while unlocked may always save, even if the 30-minute
+  // window runs out mid-edit. Leaving the editor ends that permission.
+  const editorSession = useRef(false);
 
-  const [statusFilter, setStatusFilter] = useState('all');
+  // Status lives in the URL so the Archived view can be linked and survives reloads.
+  const statusFilter = readStatusFilter(searchParams);
+  const setStatusFilter = (status) => setSearchParams((prev) => withStatus(prev, status));
   const [tierFilter, setTierFilter] = useState('all');
   const [cambridgeFilter, setCambridgeFilter] = useState('all');
   const [sortConfig, setSortConfig] = useState({ key: 'created_at', direction: 'desc' });
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const isArchiveView = statusFilter === 'archived';
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchQuery), 500);
@@ -130,10 +139,13 @@ const TestManagement = () => {
     questions,
     pagination,
     loading,
+    counts,
     fetchAllData,
-    deleteTest,
+    archiveTests,
+    restoreTests,
+    deleteArchivedTests,
+    fetchArchiveDetails,
     duplicateTest,
-    bulkDeleteTests,
     bulkUpdateStatus,
     exportTest,
     importTest,
@@ -141,52 +153,107 @@ const TestManagement = () => {
     bulkImportTests,
   } = useTestManagement();
 
-  const { saveTest } = useTestSaving(() => {
+  const {
+    whenUnlocked,
+    testsToDelete,
+    setTestsToDelete,
+    handleArchive,
+    handleRestore,
+    requestPermanentDelete,
+    confirmPermanentDelete,
+    handleBulkStatus,
+  } = useTestChangeActions({
+    changeLock,
+    onNeedUnlock: () => setShowUnlockModal(true),
+    clearSelection: () => setSelectedIds([]),
+    selectedIds,
+    archiveTests,
+    restoreTests,
+    deleteArchivedTests,
+    bulkUpdateStatus,
+  });
+
+  const closeEditor = () => {
+    editorSession.current = false;
     setIsCreatingTest(false);
     setEditingTest(null);
-    lockChanges();
+  };
+
+  const { saveTest } = useTestSaving(() => {
+    closeEditor();
+    changeLock.extend();
     fetchAllData(getApiFilters(), pagination.page, pagination.pageSize);
   });
 
   const getApiFilters = () => ({
     test_type: selectedTestType,
+    view: isArchiveView ? 'archived' : 'library',
     searchQuery: debouncedSearch,
-    is_active: statusFilter === 'all' ? undefined : statusFilter === 'active',
+    is_active: STATUS_IS_ACTIVE[statusFilter],
     access_tier: tierFilter === 'all' ? undefined : tierFilter,
     is_official_cambridge:
       cambridgeFilter === 'all' ? undefined : cambridgeFilter === 'cambridge' ? true : false,
+    sortKey: sortConfig.key,
+    sortDirection: sortConfig.direction,
   });
 
   useEffect(() => {
+    setSelectedIds([]);
     fetchAllData(getApiFilters(), 1, pagination.pageSize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedTestType, debouncedSearch, statusFilter, tierFilter, cambridgeFilter, fetchAllData]);
+  }, [
+    selectedTestType,
+    debouncedSearch,
+    statusFilter,
+    tierFilter,
+    cambridgeFilter,
+    sortConfig,
+    fetchAllData,
+  ]);
 
-  const filteredTests = passages;
+  // Which archived tests the purge will keep because learners have results.
+  // Keyed on the visible ids so a re-render never refetches the same page.
+  const archivePageIds = pageIdsKey(isArchiveView, passages);
+  const loadArchiveDetails = useRef(fetchArchiveDetails);
+  loadArchiveDetails.current = fetchArchiveDetails;
+  useEffect(() => {
+    if (!archivePageIds) {
+      setArchiveDetails((prev) => (Object.keys(prev).length ? {} : prev));
+      return undefined;
+    }
+    let live = true;
+    loadArchiveDetails.current(archivePageIds.split(',')).then((details) => {
+      if (live) setArchiveDetails(details);
+    });
+    return () => {
+      live = false;
+    };
+  }, [archivePageIds]);
 
-  const stats = {
-    total: pagination.totalItems || passages.length,
-    active: passages.filter((p) => p.is_active).length,
-    draft: passages.filter((p) => !p.is_active).length,
-    totalUsage: passages.reduce((sum, p) => sum + (p.usage_count || 0), 0),
+  const goToPage = (page, pageSize = pagination.pageSize) => {
+    setSelectedIds([]);
+    fetchAllData(getApiFilters(), page, pageSize);
   };
 
   const onSaveTest = async (testData, isDraft = false) => {
     const existingId = testData?.passage?.id || testData?.id;
-    if (existingId && !changesAllowed.current) return null;
+    if (existingId && !editorSession.current) return null;
     return saveTest(testData, isDraft);
   };
 
-  const confirmDelete = async () => {
-    if (testToDelete && changesAllowed.current) {
-      await deleteTest(testToDelete.id, getApiFilters());
-      setTestToDelete(null);
-      lockChanges();
-    }
+  // Creating is never locked, and later autosaves of the new test must work.
+  const openCreator = () => {
+    editorSession.current = true;
+    setIsCreatingTest(true);
   };
 
+  const openEditor = (test) =>
+    whenUnlocked(() => {
+      editorSession.current = true;
+      setEditingTest(test);
+    });
+
   const handleTestTypeChange = (type) => {
-    lockChanges();
     setSelectedIds([]);
     setSelectedTestType(type);
     setSearchParams((prev) => {
@@ -218,14 +285,6 @@ const TestManagement = () => {
     }
   };
 
-  const handleBulkDeleteConfirm = async () => {
-    if (!changesAllowed.current) return;
-    await bulkDeleteTests(selectedIds, getApiFilters());
-    setShowBulkDeleteModal(false);
-    lockChanges();
-    setSelectedIds([]);
-  };
-
   const handleSort = (key) => {
     setSortConfig((prev) => ({
       key,
@@ -233,10 +292,11 @@ const TestManagement = () => {
     }));
   };
 
+  const selectedTests = passages.filter((p) => selectedIds.includes(p.id));
   const hasActiveFilters =
     searchQuery || statusFilter !== 'all' || tierFilter !== 'all' || cambridgeFilter !== 'all';
 
-  if (loading && passages.length === 0) {
+  if (showsFirstLoad(loading, passages, hasActiveFilters)) {
     return <AdminPageSkeleton kpis={4} panels={0} rows={6} />;
   }
 
@@ -250,23 +310,12 @@ const TestManagement = () => {
           exit={{ opacity: 0, y: -8, filter: 'blur(2px)' }}
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
         >
-          {editingTest && showUnlockNotice && (
-            <div
-              role="status"
-              className="flex items-center gap-2 px-4 py-2 text-xs border border-[#e4e2f0] dark:border-white/[0.07] rounded-lg mb-3"
-            >
-              <UnlockKeyhole className="h-3.5 w-3.5" />
-              Editing unlocked · Saving or leaving this editor locks changes again.
-            </div>
-          )}
           <TestCreator
             initialData={editingTest}
             onSave={onSaveTest}
             onCancel={() => {
               const wasCreating = isCreatingTest;
-              setIsCreatingTest(false);
-              setEditingTest(null);
-              lockChanges();
+              closeEditor();
               fetchAllData(getApiFilters(), wasCreating ? 1 : pagination.page, pagination.pageSize);
             }}
             testType={editingTest ? editingTest.test_type : selectedTestType}
@@ -289,7 +338,10 @@ const TestManagement = () => {
           <TestUnlockModal
             isOpen={showUnlockModal}
             onClose={() => setShowUnlockModal(false)}
-            onConfirm={unlockChanges}
+            onConfirm={() => {
+              changeLock.unlock();
+              setShowUnlockModal(false);
+            }}
           />
           {previewTest && (
             <Suspense fallback={<p role="status">Loading full preview…</p>}>
@@ -301,41 +353,47 @@ const TestManagement = () => {
             </Suspense>
           )}
           <DeleteTestModal
-            test={testToDelete}
-            isOpen={!!testToDelete}
-            onClose={() => {
-              setTestToDelete(null);
-              lockChanges();
-            }}
-            onConfirm={confirmDelete}
+            test={testsToDelete.length === 1 ? testsToDelete[0] : null}
+            isOpen={testsToDelete.length === 1}
+            onClose={() => setTestsToDelete([])}
+            onConfirm={confirmPermanentDelete}
           />
           <BulkDeleteModal
-            count={selectedIds.length}
-            isOpen={showBulkDeleteModal}
-            confirmationKey={selectedIds.slice().sort().join(',')}
-            onClose={() => {
-              setShowBulkDeleteModal(false);
-              lockChanges();
-            }}
-            onConfirm={handleBulkDeleteConfirm}
+            count={testsToDelete.length}
+            isOpen={testsToDelete.length > 1}
+            confirmationKey={testsToDelete
+              .map((t) => t.id)
+              .sort()
+              .join(',')}
+            onClose={() => setTestsToDelete([])}
+            onConfirm={confirmPermanentDelete}
           />
 
           <m.div variants={FADE_UP}>
             <AdminPageHeader
               title="Test Management"
-              description="Create, filter, and manage your IELTS test content library"
-              tip="All tests, filterable by module."
+              tip="Archive hides a test from students. It is deleted after 30 days unless students have results for it."
             >
               <AdminButton
                 variant="outline"
-                onClick={() => (changesUnlocked ? lockChanges() : setShowUnlockModal(true))}
+                aria-label={
+                  changeLock.unlocked
+                    ? `Lock changes, ${changeLock.minutesLeft} min left`
+                    : 'Unlock changes'
+                }
+                title={changeLock.unlocked ? 'Lock now' : 'Unlock for 30 minutes'}
+                onClick={() => (changeLock.unlocked ? changeLock.lock() : setShowUnlockModal(true))}
               >
-                {changesUnlocked ? (
+                {changeLock.unlocked ? (
                   <UnlockKeyhole className="h-3.5 w-3.5" />
                 ) : (
                   <LockKeyhole className="h-3.5 w-3.5" />
                 )}
-                {changesUnlocked ? 'Lock changes' : 'Unlock changes'}
+                {changeLock.unlocked ? (
+                  <span className={NUM}>{changeLock.minutesLeft}m</span>
+                ) : (
+                  'Unlock'
+                )}
               </AdminButton>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -354,7 +412,7 @@ const TestManagement = () => {
                     Export selected ({selectedIds.length})
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setIsCreatingTest(true)}>
+                  <DropdownMenuItem onClick={openCreator}>
                     <Plus className="w-4 h-4 mr-2" />
                     New test
                   </DropdownMenuItem>
@@ -365,7 +423,7 @@ const TestManagement = () => {
                   <Sparkles className="w-3.5 h-3.5" /> Create with AI
                 </AdminButton>
               )}
-              <AdminButton onClick={() => setIsCreatingTest(true)}>
+              <AdminButton onClick={openCreator}>
                 <Plus className="w-3.5 h-3.5" />
                 Create test
               </AdminButton>
@@ -398,14 +456,10 @@ const TestManagement = () => {
           </m.div>
 
           <m.div variants={FADE_UP} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <Kpi label="Total tests" value={stats.total.toLocaleString()} />
-            <Kpi label="Active" value={stats.active.toLocaleString()} />
-            <Kpi label="Drafts" value={stats.draft.toLocaleString()} />
-            <Kpi
-              label="Total usage"
-              value={stats.totalUsage.toLocaleString()}
-              sub="sessions started"
-            />
+            <Kpi label="Active" value={counts.active.toLocaleString()} />
+            <Kpi label="Drafts" value={counts.draft.toLocaleString()} />
+            <Kpi label="Archived" value={counts.archived.toLocaleString()} />
+            <Kpi label="Sessions" value={counts.sessions.toLocaleString()} />
           </m.div>
 
           {/* Module tabs */}
@@ -469,6 +523,7 @@ const TestManagement = () => {
                       <SelectItem value="all">All status</SelectItem>
                       <SelectItem value="active">Active</SelectItem>
                       <SelectItem value="draft">Draft</SelectItem>
+                      <SelectItem value="archived">Archived</SelectItem>
                     </SelectGroup>
                   </SelectContent>
                 </Select>
@@ -519,76 +574,17 @@ const TestManagement = () => {
                 )}
               </div>
 
-              <AnimatePresence>
-                {selectedIds.length > 0 && (
-                  <m.div
-                    initial={{ opacity: 0, scale: 0.96, y: -4 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.96, y: -4 }}
-                    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[rgb(var(--signal-warn)/0.3)] bg-[rgb(var(--signal-warn)/0.06)]"
-                  >
-                    <span className={cn(MICRO, 'text-[rgb(var(--signal-warn))] shrink-0')}>
-                      {selectedIds.length} selected
-                    </span>
-                    <div className="w-px h-3.5 bg-[rgb(var(--signal-warn)/0.3)]" />
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={handleBulkExport}
-                        className={cn(
-                          MICRO,
-                          'px-1.5 py-1 rounded text-stone-600 dark:text-stone-300 hover:bg-white/60 dark:hover:bg-white/5'
-                        )}
-                      >
-                        Export
-                      </button>
-                      <button
-                        onClick={async () => {
-                          if (!changesAllowed.current) return;
-                          await bulkUpdateStatus(selectedIds, true, getApiFilters());
-                          lockChanges();
-                          setSelectedIds([]);
-                        }}
-                        className={cn(
-                          MICRO,
-                          'px-1.5 py-1 rounded text-[rgb(var(--signal-ok))] hover:bg-white/60 dark:hover:bg-white/5'
-                        )}
-                        disabled={!changesUnlocked}
-                      >
-                        Activate
-                      </button>
-                      <button
-                        onClick={async () => {
-                          if (!changesAllowed.current) return;
-                          await bulkUpdateStatus(selectedIds, false, getApiFilters());
-                          lockChanges();
-                          setSelectedIds([]);
-                        }}
-                        className={cn(
-                          MICRO,
-                          'px-1.5 py-1 rounded text-stone-500 hover:bg-white/60 dark:hover:bg-white/5'
-                        )}
-                        disabled={!changesUnlocked}
-                      >
-                        Draft
-                      </button>
-                      <button
-                        disabled={!changesUnlocked}
-                        onClick={() => {
-                          if (changesAllowed.current) setShowBulkDeleteModal(true);
-                        }}
-                        className={cn(
-                          MICRO,
-                          'inline-flex items-center gap-1 px-1.5 py-1 rounded text-[rgb(var(--signal-fault))] hover:bg-white/60 dark:hover:bg-white/5'
-                        )}
-                      >
-                        <Trash2 className="w-2.5 h-2.5" />
-                        Delete
-                      </button>
-                    </div>
-                  </m.div>
-                )}
-              </AnimatePresence>
+              <BulkActionBar
+                count={selectedIds.length}
+                archiveView={isArchiveView}
+                locked={!changeLock.unlocked}
+                onExport={handleBulkExport}
+                onRestore={() => handleRestore(selectedTests)}
+                onDeleteForever={() => requestPermanentDelete(selectedTests)}
+                onActivate={() => handleBulkStatus(true)}
+                onDraft={() => handleBulkStatus(false)}
+                onArchive={() => handleArchive(selectedTests)}
+              />
             </div>
 
             <AnimatePresence mode="wait">
@@ -600,16 +596,17 @@ const TestManagement = () => {
                 transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               >
                 <TestTable
-                  tests={filteredTests}
+                  loading={loading}
+                  tests={passages}
                   questions={questions}
-                  changesLocked={!changesUnlocked}
+                  changesLocked={!changeLock.unlocked}
+                  archiveView={isArchiveView}
+                  archiveDetails={archiveDetails}
                   onPreview={setPreviewTest}
-                  onEdit={(test) => {
-                    if (changesAllowed.current) setEditingTest(test);
-                  }}
-                  onDelete={(test) => {
-                    if (changesAllowed.current) setTestToDelete(test);
-                  }}
+                  onEdit={openEditor}
+                  onArchive={(test) => handleArchive([test])}
+                  onRestore={(test) => handleRestore([test])}
+                  onDeleteForever={(test) => requestPermanentDelete([test])}
                   onDuplicate={handleDuplicate}
                   selectedIds={selectedIds}
                   onSelectionChange={setSelectedIds}
@@ -624,9 +621,9 @@ const TestManagement = () => {
               <PaginationControls
                 currentPage={pagination.page}
                 totalPages={pagination.totalPages}
-                onPageChange={(page) => fetchAllData(getApiFilters(), page, pagination.pageSize)}
+                onPageChange={(page) => goToPage(page)}
                 pageSize={pagination.pageSize}
-                onPageSizeChange={(size) => fetchAllData(getApiFilters(), 1, size)}
+                onPageSizeChange={(size) => goToPage(1, size)}
                 totalItems={pagination.totalItems}
                 itemName="tests"
               />

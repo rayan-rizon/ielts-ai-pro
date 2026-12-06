@@ -5,23 +5,30 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import TestManagement from '@/components/admin/tests';
 const mocks = vi.hoisted(() => ({
   save: vi.fn(),
-  remove: vi.fn(),
-  bulkRemove: vi.fn(),
+  archive: vi.fn(),
+  restore: vi.fn(),
+  removeForever: vi.fn(),
   status: vi.fn(),
   fetch: vi.fn(),
   preview: vi.fn(),
   editor: vi.fn(),
+  toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), custom: vi.fn(), dismiss: vi.fn() },
+  rows: null,
 }));
 const passage = { id: 'existing', title: 'Protected test', test_type: 'reading', is_active: true };
+vi.mock('sonner', () => ({ toast: mocks.toast }));
 vi.mock('@/hooks/admin/useTestManagement', () => ({
   useTestManagement: () => ({
-    passages: [passage],
+    passages: mocks.rows || [passage],
     questions: [],
     pagination: { page: 1, pageSize: 10, totalItems: 1, totalPages: 1 },
     loading: false,
+    counts: { active: 1, draft: 0, archived: 0, sessions: 0 },
     fetchAllData: mocks.fetch,
-    deleteTest: mocks.remove,
-    bulkDeleteTests: mocks.bulkRemove,
+    archiveTests: mocks.archive,
+    restoreTests: mocks.restore,
+    deleteArchivedTests: mocks.removeForever,
+    fetchArchiveDetails: async () => ({}),
     bulkUpdateStatus: mocks.status,
   }),
 }));
@@ -70,11 +77,15 @@ vi.mock('framer-motion', async () => {
   }) => React.createElement('div', props, children);
   return { m: { div: Div, button: Div, span: Div }, AnimatePresence: ({ children }) => children };
 });
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.rows = null;
+  window.sessionStorage.clear();
+});
 afterEach(cleanup);
-const open = () =>
+const open = (url = '/') =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[url]}>
       <TooltipProvider>
         <TestManagement />
       </TooltipProvider>
@@ -87,7 +98,7 @@ async function unlock() {
   });
   fireEvent.click(screen.getAllByRole('button', { name: 'Unlock changes' }).at(-1));
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Lock changes' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Lock changes/ })).toBeInTheDocument()
   );
 }
 describe('Lock authorization across management flow', () => {
@@ -97,59 +108,107 @@ describe('Lock authorization across management flow', () => {
     await screen.findByText('Isolated preview');
     expect(mocks.editor).not.toHaveBeenCalled();
     expect(mocks.save).not.toHaveBeenCalled();
-    expect(mocks.remove).not.toHaveBeenCalled();
+    expect(mocks.archive).not.toHaveBeenCalled();
   });
-  it('locks after editor exit and rejects an outstanding editor save callback', async () => {
-    open();
-    await unlock();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
-    const editorProps = mocks.editor.mock.calls.at(-1)[0];
-    fireEvent.click(screen.getByRole('button', { name: 'Leave editor' }));
-    expect(screen.getByRole('button', { name: /Edit locked/ })).toBeDisabled();
-    await act(async () => {
-      await editorProps.onSave({ passage });
-    });
-    expect(mocks.save).not.toHaveBeenCalled();
-  });
-  it('dismisses the unlock notice after 4.5 seconds without closing the editor', async () => {
-    open();
-    await unlock();
-    vi.useFakeTimers();
-    try {
-      fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
-      expect(screen.getByText(/Editing unlocked/)).toBeInTheDocument();
-      act(() => vi.advanceTimersByTime(4500));
-      expect(screen.queryByText(/Editing unlocked/)).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Save edited test' })).toBeInTheDocument();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-  it('locks after saving existing test', async () => {
+  it('stays unlocked after saving and leaving, but rejects a closed editor save', async () => {
     open();
     await unlock();
     fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
     fireEvent.click(screen.getByRole('button', { name: 'Save edited test' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: /Edit locked/ })).toBeDisabled());
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
+    const editorProps = mocks.editor.mock.calls.at(-1)[0];
+    fireEvent.click(screen.getByRole('button', { name: 'Leave editor' }));
+    expect(screen.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
+    await act(async () => {
+      await editorProps.onSave({ passage });
+    });
     expect(mocks.save).toHaveBeenCalledTimes(1);
   });
-  it('blocks all bulk mutations by default, then locks on module changes', async () => {
+  it('keeps the unlock across a reload and locks after 30 minutes', async () => {
     open();
-    fireEvent.click(screen.getAllByRole('checkbox')[1]);
-    for (const name of ['Activate', 'Draft', 'Delete'])
+    await unlock();
+    cleanup();
+    vi.useFakeTimers({
+      toFake: ['Date', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval'],
+    });
+    try {
+      open();
+      expect(screen.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
+      act(() => vi.advanceTimersByTime(29 * 60 * 1000));
+      expect(screen.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
+      act(() => vi.advanceTimersByTime(2 * 60 * 1000));
+      expect(screen.getByRole('button', { name: /Edit locked/ })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Unlock changes' })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('lets an open editor save after the window runs out', async () => {
+    open();
+    await unlock();
+    vi.useFakeTimers({
+      toFake: ['Date', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval'],
+    });
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
+      act(() => vi.advanceTimersByTime(31 * 60 * 1000));
+      fireEvent.click(screen.getByRole('button', { name: 'Save edited test' }));
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
+  });
+  it('lets a new test keep autosaving after its first save', async () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Create test' }));
+    const editorProps = mocks.editor.mock.calls.at(-1)[0];
+    await act(async () => {
+      await editorProps.onSave({ passage: { ...passage, id: 'new-id' } }, { silent: true });
+    });
+    expect(mocks.save).toHaveBeenCalledTimes(1);
+  });
+  it('blocks bulk mutations while locked and keeps the unlock on module change', async () => {
+    open();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Protected test' }));
+    for (const name of ['Activate', 'Draft', 'Archive'])
       expect(screen.getByRole('button', { name, exact: true })).toBeDisabled();
     await unlock();
     fireEvent.click(screen.getByRole('button', { name: 'Listening', exact: true }));
-    expect(screen.getByRole('button', { name: /Edit locked/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
     expect(mocks.status).not.toHaveBeenCalled();
-    expect(mocks.bulkRemove).not.toHaveBeenCalled();
+    expect(mocks.archive).not.toHaveBeenCalled();
   });
-  it('locks on canceling a delete without calling destructive methods', async () => {
+  it('archives in one click and offers Undo that restores the live status', async () => {
+    mocks.archive.mockResolvedValue([{ id: 'existing', wasActive: true }]);
+    mocks.restore.mockResolvedValue(true);
     open();
     await unlock();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete', exact: true }));
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel', exact: true }));
-    expect(screen.getByRole('button', { name: /Delete locked/ })).toBeDisabled();
-    expect(mocks.remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Archive', exact: true }));
+    await waitFor(() => expect(mocks.archive).toHaveBeenCalledWith([passage]));
+    const [message, options] = mocks.toast.success.mock.calls.at(-1);
+    expect(message).toBe('Moved to archive');
+    expect(options.description).toMatch(/Protected test/);
+    await act(async () => {
+      await options.action.onClick();
+    });
+    expect(mocks.restore).toHaveBeenCalledWith(['existing'], { reactivateIds: ['existing'] });
+  });
+  it('restores and permanently deletes only from the archive view', async () => {
+    mocks.rows = [{ ...passage, is_active: false, archived_at: new Date().toISOString() }];
+    mocks.restore.mockResolvedValue(true);
+    mocks.removeForever.mockResolvedValue({ deleted: 0, kept: ['existing'] });
+    open('/?status=archived');
+    await unlock();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore as draft' }));
+    await waitFor(() => expect(mocks.restore).toHaveBeenCalledWith(['existing']));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete forever' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Confirmation text' }), {
+      target: { value: 'Protected test' },
+    });
+    fireEvent.click(screen.getAllByRole('button', { name: /Delete/ }).at(-1));
+    await waitFor(() => expect(mocks.removeForever).toHaveBeenCalledWith(['existing']));
+    expect(mocks.toast.warning).toHaveBeenCalled();
   });
 });

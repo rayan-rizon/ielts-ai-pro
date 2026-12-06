@@ -1,5 +1,7 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import {
+  Archive,
+  ArchiveRestore,
   ArrowDownCircle,
   ArrowUpDown,
   CheckCircle2,
@@ -20,19 +22,67 @@ import { NUM, MICRO, PILL_BASE, pillTone } from '../../ui/primitives';
 // a color-per-value legend.
 const tierTone = (tier) => (tier && tier !== 'free' ? pillTone('accent') : pillTone('neutral'));
 
+const ARCHIVE_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Days until the purge removes an archived test, or why it is kept.
+function archiveNote(test, hasStudentRecords) {
+  if (hasStudentRecords) return 'Kept, has results';
+  const archivedAt = new Date(test.archived_at).getTime();
+  if (!Number.isFinite(archivedAt)) return '';
+  const daysLeft = Math.ceil((archivedAt + ARCHIVE_DAYS * DAY_MS - Date.now()) / DAY_MS);
+  return `${Math.max(daysLeft, 0)}d left`;
+}
+
+const SortHeader = ({ column, label, className, sortConfig, onSort }) => {
+  const active = sortConfig?.key === column;
+  return (
+    <th
+      aria-sort={active ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : 'none'}
+      className={cn(MICRO, 'px-3 py-2.5 select-none', className)}
+    >
+      <button
+        type="button"
+        onClick={() => onSort?.(column)}
+        className={cn(
+          'group inline-flex items-center gap-1 uppercase transition-colors',
+          active
+            ? 'text-stone-900 dark:text-stone-50'
+            : 'text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200'
+        )}
+      >
+        {label}
+        <ArrowUpDown
+          className={cn(
+            'w-2.5 h-2.5',
+            active
+              ? 'opacity-100'
+              : 'opacity-0 group-hover:opacity-50 group-focus-visible:opacity-50'
+          )}
+        />
+      </button>
+    </th>
+  );
+};
+
 const TestTable = ({
   tests,
   questions,
   onEdit,
   onPreview,
   changesLocked = true,
-  onDelete,
+  archiveView = false,
+  archiveDetails = {},
+  onArchive,
+  onRestore,
+  onDeleteForever,
   onDuplicate,
   selectedIds,
   onSelectionChange,
   onSort,
   sortConfig,
   onExport,
+  loading = false,
 }) => {
   const calculateTotalQuestions = (testId) =>
     questions
@@ -180,44 +230,45 @@ const TestTable = ({
       selectedIds.includes(id) ? selectedIds.filter((i) => i !== id) : [...selectedIds, id]
     );
 
-  const SortHeader = ({ column, label, className }) => (
-    <th
-      onClick={() => onSort(column)}
+  return (
+    <div
+      aria-busy={loading}
       className={cn(
-        MICRO,
-        'px-3 py-2.5 cursor-pointer select-none transition-colors group',
-        sortConfig?.key === column
-          ? 'text-stone-900 dark:text-stone-50'
-          : 'text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200',
-        className
+        'overflow-x-auto transition-opacity duration-200 ease-out',
+        loading && 'opacity-50 pointer-events-none'
       )}
     >
-      <span className="inline-flex items-center gap-1">
-        {label}
-        <ArrowUpDown
-          className={cn(
-            'w-2.5 h-2.5',
-            sortConfig?.key === column ? 'opacity-100' : 'opacity-0 group-hover:opacity-50'
-          )}
-        />
-      </span>
-    </th>
-  );
-
-  return (
-    <div className="overflow-x-auto">
       <table className="w-full min-w-[800px] text-left border-collapse">
         <thead>
           <tr className="border-b border-stone-200 dark:border-white/[0.07]">
             <th className="w-10 px-4 py-2">
               <Checkbox
-                checked={tests.length > 0 && selectedIds.length === tests.length}
+                aria-label="Select all tests on this page"
+                checked={tests.length > 0 && tests.every((t) => selectedIds.includes(t.id))}
                 onCheckedChange={toggleAll}
               />
             </th>
-            <SortHeader column="title" label="Test" className="w-[340px]" />
-            <SortHeader column="is_active" label="Status" className="text-center" />
-            <SortHeader column="access_tier" label="Tier" className="text-center" />
+            <SortHeader
+              column="title"
+              label="Test"
+              className="w-[340px]"
+              sortConfig={sortConfig}
+              onSort={onSort}
+            />
+            <SortHeader
+              column="is_active"
+              label="Status"
+              className="text-center"
+              sortConfig={sortConfig}
+              onSort={onSort}
+            />
+            <SortHeader
+              column="access_tier"
+              label="Tier"
+              className="text-center"
+              sortConfig={sortConfig}
+              onSort={onSort}
+            />
             <th
               className={cn(
                 MICRO,
@@ -242,6 +293,7 @@ const TestTable = ({
               const answerCount = getAnswerCount(test.id);
               const totalQuestions = calculateTotalQuestions(test.id);
               const testHasExplanations = hasExplanations(test.id);
+              const note = archiveView ? archiveNote(test, archiveDetails[test.id]) : '';
 
               return (
                 <tr
@@ -253,6 +305,7 @@ const TestTable = ({
                 >
                   <td className="px-4 py-2.5">
                     <Checkbox
+                      aria-label={`Select ${formatTestTitle(test)}`}
                       checked={selectedIds.includes(test.id)}
                       onCheckedChange={() => toggleOne(test.id)}
                     />
@@ -290,15 +343,22 @@ const TestTable = ({
                             'text-[10px] text-stone-500 dark:text-stone-400 mt-0.5'
                           )}
                         >
-                          {test.id.substring(0, 8)} ·{' '}
-                          {new Date(test.created_at).toLocaleDateString()}
+                          {String(test.id || '').substring(0, 8)}
+                          {test.created_at &&
+                            ` · ${new Date(test.created_at).toLocaleDateString()}`}
+                          {note && ` · ${note}`}
                         </p>
                       </div>
                     </div>
                   </td>
                   <td className="px-3 py-2.5 text-center">
-                    <span className={cn(PILL_BASE, pillTone(test.is_active ? 'ok' : 'neutral'))}>
-                      {test.is_active ? 'Active' : 'Draft'}
+                    <span
+                      className={cn(
+                        PILL_BASE,
+                        pillTone(test.archived_at ? 'warn' : test.is_active ? 'ok' : 'neutral')
+                      )}
+                    >
+                      {test.archived_at ? 'Archived' : test.is_active ? 'Active' : 'Draft'}
                     </span>
                   </td>
                   <td className="px-3 py-2.5 text-center">
@@ -358,32 +418,65 @@ const TestTable = ({
                           onClick: () => onPreview?.(test),
                           tone: 'default',
                         },
-                        {
-                          icon: changesLocked ? LockKeyhole : Edit,
-                          title: changesLocked ? 'Edit locked — unlock changes first' : 'Edit',
-                          onClick: () => onEdit(test),
-                          disabled: changesLocked,
-                          tone: 'default',
-                        },
-                        {
-                          icon: Copy,
-                          title: 'Duplicate',
-                          onClick: () => onDuplicate(test),
-                          tone: 'default',
-                        },
-                        {
-                          icon: ArrowDownCircle,
-                          title: 'Export JSON',
-                          onClick: () => onExport?.(test.id),
-                          tone: 'default',
-                        },
-                        {
-                          icon: Trash2,
-                          title: changesLocked ? 'Delete locked — unlock changes first' : 'Delete',
-                          disabled: changesLocked,
-                          onClick: () => onDelete(test),
-                          tone: 'fault',
-                        },
+                        ...(archiveView
+                          ? [
+                              {
+                                icon: changesLocked ? LockKeyhole : ArchiveRestore,
+                                title: changesLocked
+                                  ? 'Restore locked — unlock changes first'
+                                  : 'Restore as draft',
+                                onClick: () => onRestore?.(test),
+                                disabled: changesLocked,
+                                tone: 'default',
+                              },
+                              {
+                                icon: ArrowDownCircle,
+                                title: 'Export JSON',
+                                onClick: () => onExport?.(test.id),
+                                tone: 'default',
+                              },
+                              {
+                                icon: Trash2,
+                                title: changesLocked
+                                  ? 'Delete forever locked — unlock changes first'
+                                  : 'Delete forever',
+                                onClick: () => onDeleteForever?.(test),
+                                disabled: changesLocked,
+                                tone: 'fault',
+                              },
+                            ]
+                          : [
+                              {
+                                icon: changesLocked ? LockKeyhole : Edit,
+                                title: changesLocked
+                                  ? 'Edit locked — unlock changes first'
+                                  : 'Edit',
+                                onClick: () => onEdit?.(test),
+                                disabled: changesLocked,
+                                tone: 'default',
+                              },
+                              {
+                                icon: Copy,
+                                title: 'Duplicate',
+                                onClick: () => onDuplicate?.(test),
+                                tone: 'default',
+                              },
+                              {
+                                icon: ArrowDownCircle,
+                                title: 'Export JSON',
+                                onClick: () => onExport?.(test.id),
+                                tone: 'default',
+                              },
+                              {
+                                icon: Archive,
+                                title: changesLocked
+                                  ? 'Archive locked — unlock changes first'
+                                  : 'Archive',
+                                onClick: () => onArchive?.(test),
+                                disabled: changesLocked,
+                                tone: 'fault',
+                              },
+                            ]),
                       ].map(({ icon: Icon, title, onClick, tone, disabled }) => (
                         <button
                           key={title}
@@ -411,10 +504,12 @@ const TestTable = ({
               <td colSpan={6} className="py-20 text-center">
                 <FileText className="w-8 h-8 mx-auto mb-3 text-stone-300 dark:text-stone-600" />
                 <p className="text-sm font-extrabold text-stone-900 dark:text-stone-50">
-                  No tests found
+                  {archiveView ? 'Nothing archived' : 'No tests found'}
                 </p>
                 <p className="text-xs text-stone-500 dark:text-stone-400 mt-1 max-w-xs mx-auto">
-                  Adjust your filters or create a new test to get started.
+                  {archiveView
+                    ? 'Archived tests stay here for 30 days.'
+                    : 'Adjust your filters or create a new test to get started.'}
                 </p>
               </td>
             </tr>

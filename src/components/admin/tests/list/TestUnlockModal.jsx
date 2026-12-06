@@ -8,16 +8,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import {
-  AlertTriangle,
-  Check,
-  Loader2,
-  LockKeyhole,
-  ShieldCheck,
-  UnlockKeyhole,
-} from 'lucide-react';
+import { AlertTriangle, Check, Loader2, LockKeyhole, UnlockKeyhole } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { AdminButton, NUM, Pill } from '@/components/admin/ui/primitives';
+import { AdminButton, NUM } from '@/components/admin/ui/primitives';
 
 export default function TestUnlockModal({ isOpen, onClose, onConfirm, isLoading = false }) {
   const [confirmInput, setConfirmInput] = useState('');
@@ -73,19 +66,13 @@ export default function TestUnlockModal({ isOpen, onClose, onConfirm, isLoading 
                 <DialogTitle className="text-base font-extrabold tracking-tight text-stone-900 dark:text-stone-50">
                   Unlock test changes
                 </DialogTitle>
-                <Pill tone="accent">Protected</Pill>
               </div>
               <DialogDescription className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                Enables editing and deletion for this session.
+                Edit, archive and restore for 30 minutes.
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
-
-        <div className="flex items-center gap-2 rounded-lg border border-stone-200/80 bg-stone-50/70 px-3 py-2 text-[11px] text-stone-600 dark:border-white/[0.08] dark:bg-white/[0.035] dark:text-stone-300">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[#5a63df]" />
-          <span>Auto-locks on save, module change, or editor exit.</span>
-        </div>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs text-stone-600 dark:text-stone-300">

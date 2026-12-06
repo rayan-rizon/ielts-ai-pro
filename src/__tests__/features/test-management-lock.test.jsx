@@ -21,13 +21,13 @@ const tableProps = {
 const input = () => screen.getByRole('textbox', { name: 'Confirmation text' });
 
 describe('Test management accident protection', () => {
-  it('defaults to locked edits and deletes while title opens safe preview', () => {
+  it('defaults to locked edits and archives while title opens safe preview', () => {
     const edit = vi.fn(),
       remove = vi.fn(),
       preview = vi.fn();
-    render(<TestTable {...tableProps} onEdit={edit} onDelete={remove} onPreview={preview} />);
+    render(<TestTable {...tableProps} onEdit={edit} onArchive={remove} onPreview={preview} />);
     expect(screen.getByRole('button', { name: /Edit locked/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Delete locked/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Archive locked/ })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Reading A' }));
     expect(preview).toHaveBeenCalledWith(test);
     expect(edit).not.toHaveBeenCalled();
@@ -126,5 +126,42 @@ describe('Locked test preview snapshots', () => {
       savedPreviewData({ test_type: 'listening', content }, []).sections[0].groups[0].questions[0]
         .id
     ).toBe('embedded');
+  });
+  it('shows restore and permanent delete only in the archive view', () => {
+    const restore = vi.fn(),
+      forever = vi.fn(),
+      edit = vi.fn();
+    const archived = { ...test, is_active: false, archived_at: new Date().toISOString() };
+    render(
+      <TestTable
+        {...tableProps}
+        tests={[archived]}
+        archiveView
+        archiveDetails={{ 'test-a': false }}
+        changesLocked={false}
+        onEdit={edit}
+        onRestore={restore}
+        onDeleteForever={forever}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.getByText('Archived')).toBeInTheDocument();
+    expect(screen.getByText(/30d left/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore as draft' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete forever' }));
+    expect(restore).toHaveBeenCalledWith(archived);
+    expect(forever).toHaveBeenCalledWith(archived);
+  });
+  it('marks archived tests with student results as kept', () => {
+    const archived = { ...test, is_active: false, archived_at: '2026-01-01T00:00:00Z' };
+    render(
+      <TestTable
+        {...tableProps}
+        tests={[archived]}
+        archiveView
+        archiveDetails={{ 'test-a': true }}
+      />
+    );
+    expect(screen.getByText(/Kept, has results/)).toBeInTheDocument();
   });
 });
