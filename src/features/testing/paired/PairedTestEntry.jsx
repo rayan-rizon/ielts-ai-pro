@@ -1,20 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { MICRO, MUTED, PANEL, Pill } from '@/features/dashboard/components/primitives.jsx';
-import { ReiconArrowLeft, ReiconHeadphones, ReiconLock, ReiconUsers } from '@/components/ui/reicon';
+import { m } from 'framer-motion';
+import { useNavigate, useParams } from 'react-router-dom';
+import { PANEL } from '@/features/dashboard/components/primitives.jsx';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { cn } from '@/lib/cn';
 import { pairedRequest, roomLobbyPath } from './pairedApi';
-import { getMemberAvatarUrl } from './utils/avatar';
-import PairedEntryDuoPreview from './components/PairedEntryDuoPreview';
-import PairedEntrySteps from './components/PairedEntrySteps';
-import PairedEntryConsentAndCta from './components/PairedEntryConsentAndCta';
+import PairedRoomHeader from './components/PairedRoomHeader';
+import MemberAvatar from './components/MemberAvatar';
+import PairedEntryCta from './components/PairedEntryCta';
 import PairedEntryHistory from './components/PairedEntryHistory';
-
-function testLabel(type) {
-  return type === 'listening' ? 'Listening' : 'Reading';
-}
+import { rise } from './components/pairedTheme';
+import './components/paired.css';
 
 const ERROR_PATTERNS = [
   {
@@ -43,6 +39,34 @@ function formatErrorMessage(raw) {
   return matched ? matched.message : raw;
 }
 
+function entryCopy(invitation) {
+  return invitation
+    ? {
+        heading: 'You’re invited to test together',
+        intro: 'Join, and the test starts for both of you at the same second.',
+      }
+    : {
+        heading: 'Take this test with a friend',
+        intro: 'Send one link. You start together and compare bands at the end.',
+      };
+}
+
+function SeatPreview({ me, invited }) {
+  return (
+    <div className="mt-6 flex items-center justify-center">
+      <MemberAvatar member={me} isMine size="xl" ring />
+      <span aria-hidden="true" className="paired-wire mx-3 h-0.5 w-10 sm:w-16" />
+      <span className="relative grid h-16 w-16 place-items-center rounded-full border-2 border-dashed border-[#cdd1f7] bg-white text-2xl font-bold text-[#5a63df] dark:border-[#8f97ff]/40 dark:bg-[#141319] dark:text-[#afb5ff]">
+        <span aria-hidden="true" className="paired-seat-pulse absolute inset-0 rounded-full" />
+        <span className="sr-only">
+          {invited ? 'Your seat is saved' : 'Empty seat for your friend'}
+        </span>
+        <span aria-hidden="true">{invited ? '✓' : '+'}</span>
+      </span>
+    </div>
+  );
+}
+
 export default function PairedTestEntry({ type, invitation }) {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -51,20 +75,15 @@ export default function PairedTestEntry({ type, invitation }) {
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [consent, setConsent] = useState(false);
-  const [consentError, setConsentError] = useState(false);
   const [loading, setLoading] = useState(true);
-
-  const studentName = userProfile?.full_name || userProfile?.display_name || 'You';
-  const studentAvatarUrl = getMemberAvatarUrl({ display_name: studentName }, true, userProfile);
+  const me = { display_name: userProfile?.full_name || userProfile?.display_name || 'You' };
+  const copy = entryCopy(invitation);
 
   useEffect(() => {
     let live = true;
     setLoading(true);
     setError('');
     setPreview(null);
-    setConsent(false);
-    setConsentError(false);
 
     if (invitation) {
       pairedRequest('preview', null, { token: invitation })
@@ -88,7 +107,7 @@ export default function PairedTestEntry({ type, invitation }) {
           }
         })
         .catch(() => {
-          // Quietly degrade history on background network error
+          // History is optional; the page works without it.
         });
     }
 
@@ -97,14 +116,10 @@ export default function PairedTestEntry({ type, invitation }) {
     };
   }, [invitation, navigate, type]);
 
+  // Pressing the button is the agreement to share scores (stated under it).
   const proceed = async () => {
-    if (!consent) {
-      setConsentError(true);
-      return;
-    }
     setBusy(true);
     setError('');
-    setConsentError(false);
     try {
       const result = await pairedRequest(
         invitation ? 'join' : 'create',
@@ -120,99 +135,38 @@ export default function PairedTestEntry({ type, invitation }) {
   };
 
   return (
-    <main className="min-h-full w-full bg-[#f4f3fb] dark:bg-[#08080a] py-6 sm:py-10 px-4 sm:px-6 flex flex-col justify-center items-center">
-      <div className="w-full max-w-xl">
-        {/* Navigation Breadcrumb */}
-        <div className="mb-3.5">
-          <Button
-            asChild
-            variant="ghost"
-            size="sm"
-            className="-ml-2 w-fit gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-          >
-            <Link to={`/${type}`}>
-              <ReiconArrowLeft className="h-3.5 w-3.5" /> Back to {testLabel(type)} tests
-            </Link>
-          </Button>
-        </div>
+    <main className="min-h-full w-full bg-[#f4f3fb] px-3 py-4 sm:px-6 sm:py-6 dark:bg-[#08080a]">
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+        <PairedRoomHeader
+          testType={type}
+          title={invitation ? preview?.title || 'Test with a friend' : 'Test with a friend'}
+          duration={preview?.duration_seconds}
+        />
 
-        {/* Main Themed Panel */}
-        <section
-          className={cn(
-            PANEL,
-            'overflow-hidden border-[#5a63df]/25 shadow-sm dark:border-white/[0.08]'
-          )}
+        <m.section
+          {...rise(0)}
+          className={cn(PANEL, 'mx-auto w-full max-w-xl p-5 text-center sm:p-8')}
         >
-          <div className="border-t-2 border-[#5a63df] p-5 sm:p-6">
-            {/* Header */}
-            <div className="flex items-start gap-3.5 sm:gap-4">
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#5a63df]/12 text-[#5a63df] ring-4 ring-[#5a63df]/5 dark:bg-[#8f97ff]/20 dark:text-[#afb5ff] dark:ring-[#8f97ff]/10">
-                {type === 'listening' ? (
-                  <ReiconHeadphones className="h-6 w-6" />
-                ) : (
-                  <ReiconUsers className="h-6 w-6" />
-                )}
-              </div>
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[28px] dark:text-white">
+            {copy.heading}
+          </h2>
+          <p className="mt-2 text-[15px] text-slate-600 dark:text-slate-300">{copy.intro}</p>
+          <SeatPreview me={me} invited={Boolean(invitation)} />
+          <PairedEntryCta
+            error={error}
+            busy={busy}
+            loading={loading}
+            invitation={invitation}
+            preview={preview}
+            proceed={proceed}
+          />
+        </m.section>
 
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <span className={cn(MICRO, 'text-[#5a63df] dark:text-[#afb5ff]')}>
-                    {testLabel(type).toUpperCase()} · PRACTICE TOGETHER
-                  </span>
-                  <Pill tone="accent" className="px-1.5 py-0 text-[8px]">
-                    2 Students
-                  </Pill>
-                </div>
-                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  {preview?.title || 'Test with a friend'}
-                </h1>
-                <p className={cn(MUTED, 'mt-1 text-xs sm:text-sm leading-relaxed')}>
-                  {invitation
-                    ? 'Your study partner invited you to take this test together in real time.'
-                    : 'Invite a study partner, start simultaneously, and compare scores after both finish.'}
-                </p>
-              </div>
-            </div>
-
-            {/* Live 2-Seat Duo Room Preview */}
-            <PairedEntryDuoPreview
-              studentName={studentName}
-              studentAvatarUrl={studentAvatarUrl}
-              invitation={invitation}
-            />
-
-            {/* How It Works - Themed Step Strip */}
-            <PairedEntrySteps invitation={invitation} />
-
-            {/* Privacy Trust Note */}
-            <div className="mt-2 flex items-center gap-2 rounded-lg border border-[#e8e6f5] bg-white/70 px-2.5 py-1.5 text-xs text-slate-600 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-slate-300">
-              <ReiconLock className="h-3.5 w-3.5 shrink-0 text-[#5a63df] dark:text-[#afb5ff]" />
-              <p className="text-[10.5px] leading-snug text-balance">
-                <strong className="font-semibold text-slate-700 dark:text-slate-200">
-                  Answers stay private:
-                </strong>{' '}
-                Your partner only sees final band score, correct total, and skill breakdown.
-              </p>
-            </div>
-
-            {/* Consent & Launch Area */}
-            <PairedEntryConsentAndCta
-              consent={consent}
-              setConsent={setConsent}
-              consentError={consentError}
-              setConsentError={setConsentError}
-              error={error}
-              busy={busy}
-              loading={loading}
-              invitation={invitation}
-              preview={preview}
-              proceed={proceed}
-            />
+        {!invitation && (
+          <div className="mx-auto w-full max-w-xl">
+            <PairedEntryHistory history={history} type={type} passageId={id} />
           </div>
-        </section>
-
-        {/* Previous Paired Sessions List */}
-        {!invitation && <PairedEntryHistory history={history} type={type} passageId={id} />}
+        )}
       </div>
     </main>
   );

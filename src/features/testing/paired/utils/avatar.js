@@ -7,12 +7,29 @@ export function initials(name) {
   return cleaned.slice(0, 2).toUpperCase();
 }
 
+/** Display name without the "(you)" style decorations some rows carry. */
+export function memberName(member, fallback = 'Partner') {
+  const name = (member?.display_name || '').replace(/[()]/g, '').trim();
+  return name || fallback;
+}
+
+/**
+ * The avatar the student chose in Settings (users.avatar_url). For the current
+ * student the live profile wins, so a just-changed avatar shows immediately.
+ * Returns null when there is none: callers show initials rather than a
+ * generated stand-in that would look like a real choice.
+ */
 export function getMemberAvatarUrl(member, isMine = false, userProfile = null) {
-  const custom =
+  return (
     (isMine ? userProfile?.avatar_url || userProfile?.avatar : null) ||
     member?.avatar_url ||
-    member?.avatar;
-  if (custom) return custom;
-  const seed = (member?.display_name || member?.user_id || 'student').replace(/[()]/g, '').trim();
-  return `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(seed || 'student')}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`;
+    member?.avatar ||
+    null
+  );
+}
+
+/** First name for use inside sentences ("Waiting for Sadia"). */
+export function firstName(member, fallback = 'Partner') {
+  const name = memberName(member, '');
+  return name ? name.split(/\s+/)[0] : fallback;
 }

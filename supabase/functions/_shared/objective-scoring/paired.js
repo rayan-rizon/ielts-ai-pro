@@ -141,8 +141,19 @@ export function unfinishedSnapshot(snapshot, testMode, options = {}) {
   return safe;
 }
 
+/**
+ * Right (1) or not (0) for each question in question-number order. Shared only
+ * after both students finish; it never carries the answer itself.
+ */
+function questionMarks(result) {
+  return [...(result.responseDetails || [])]
+    .sort((a, b) => Number(a.questionNumber) - Number(b.questionNumber))
+    .map((detail) => (detail.isCorrect === true ? 1 : 0));
+}
+
 export function comparisonSummary(result) {
   return {
+    questionMarks: questionMarks(result),
     bandScore: result.bandScore,
     correctAnswers: result.correctAnswers,
     totalQuestions: result.totalQuestions,

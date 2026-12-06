@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { PairedContext } from './PairedContext';
@@ -8,6 +8,24 @@ import PairedRoomView, { RoomLoading } from './PairedRoomView';
 import PairedRoomError from './PairedRoomError';
 import PairedTestEntry from './PairedTestEntry';
 import ActiveGateContent from './components/ActiveGateContent';
+
+/**
+ * The shared start countdown is computed from the server clock at render
+ * time, so re-render a few times a second until the start moment passes.
+ */
+function useStartTicker(room, now) {
+  const [, setTick] = useState(0);
+  const startsAt = room?.started_at ? Date.parse(room.started_at) : 0;
+  const pending = room?.state === 'running' && startsAt > 0;
+  useEffect(() => {
+    if (!pending || now() >= startsAt) return undefined;
+    const timer = setInterval(() => {
+      setTick((tick) => tick + 1);
+      if (now() >= startsAt) clearInterval(timer);
+    }, 250);
+    return () => clearInterval(timer);
+  }, [pending, startsAt, now]);
+}
 
 function ActiveGate({ id, review, children, type }) {
   const state = usePairedRoom(id);
@@ -29,6 +47,8 @@ function ActiveGate({ id, review, children, type }) {
   }, [room, route.id, navigate, type]);
 
   const { userProfile } = useAuth();
+
+  useStartTicker(room, now);
 
   useEffect(() => {
     if (review && room?.state === 'complete') {
@@ -136,6 +156,7 @@ function ActiveGate({ id, review, children, type }) {
 
       <ActiveGateContent
         conflict={conflict}
+        room={room}
         countdown={countdown}
         expired={expired}
         initial={initial}

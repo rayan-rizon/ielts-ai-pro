@@ -21,6 +21,7 @@ import PairedRoomHeader from '@/features/testing/paired/components/PairedRoomHea
 import ParticipantCard from '@/features/testing/paired/components/ParticipantCard';
 import SessionSteps from '@/features/testing/paired/components/SessionSteps';
 import TakeWithFriend from '@/features/testing/paired/TakeWithFriend';
+import { sharedWeakTypes, stepForRoom } from '@/features/testing/paired/utils/flow';
 import PairedTestGate from '@/features/testing/paired/PairedTestGate';
 
 vi.mock('@/features/auth/context/AuthContext', () => ({
@@ -156,12 +157,16 @@ describe('authoritative paired scoring', () => {
   it('releases only allowlisted score summaries when the room completes', () => {
     const result = publicRoom(serverRoom('complete'));
     expect(result.members[0].summary.correctAnswers).toBe(1);
+    expect(result.members[0].summary.questionMarks).toHaveLength(40);
+    expect(result.members[0].summary.questionMarks.filter(Boolean)).toHaveLength(1);
+    expect(JSON.stringify(result.members[0].summary)).not.toContain('"A"');
     expect(result.members[1]).not.toHaveProperty('answers');
     expect(Object.keys(result.members[0].summary).sort()).toEqual(
       [
         'bandScore',
         'correctAnswers',
         'percentage',
+        'questionMarks',
         'sectionStats',
         'totalQuestions',
         'typeStats',
@@ -202,10 +207,10 @@ describe('authoritative paired scoring', () => {
 });
 describe('paired comparison interface', () => {
   it.each([
-    ['lobby', 'Join lobby'],
-    ['running', 'Take test'],
-    ['grading', 'Compare results'],
-    ['complete', 'Compare results'],
+    ['lobby', 'Lobby'],
+    ['running', 'Test'],
+    ['grading', 'Results'],
+    ['complete', 'Results'],
   ])('tracks the %s room state in the session progress rail', (state, currentLabel) => {
     render(<SessionSteps state={state} />);
 
@@ -284,7 +289,7 @@ describe('paired comparison interface', () => {
 
     expect(screen.getByText('Both finished')).toBeInTheDocument();
     expect(screen.getByText('Your result')).toBeInTheDocument();
-    expect(screen.getAllByText('Study partner')).toHaveLength(2);
+    expect(screen.getAllByText('Sam').length).toBeGreaterThan(0);
     expect(screen.getByText('1 shared focus area')).toBeInTheDocument();
     expect(screen.getByText('Both below target')).toBeInTheDocument();
     expect(
@@ -351,15 +356,21 @@ describe('paired comparison interface', () => {
     expect(screen.getByText('Reading Library')).toBeInTheDocument();
   });
 
-  it('disables start until both students are ready', () => {
+  it('offers a manual start only once both students are ready', () => {
     const source = serverRoom('lobby');
     source.members[1].ready = false;
-    render(
+    const { rerender } = render(
       <MemoryRouter>
         <PairedRoomView room={publicRoom(source)} act={vi.fn()} />
       </MemoryRouter>
     );
-    expect(screen.getByRole('button', { name: 'Start together' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Start now' })).not.toBeInTheDocument();
+    rerender(
+      <MemoryRouter>
+        <PairedRoomView room={publicRoom(serverRoom('lobby'))} act={vi.fn()} />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('button', { name: 'Start now' })).toBeEnabled();
   });
 });
 
@@ -422,66 +433,55 @@ describe('test-page entry points', () => {
 });
 
 describe('PairedTestEntry component', () => {
-  it('renders correctly with Learner Panel elements and unified 3-step rail', async () => {
+  it('shows one action and states what is shared, with no consent checkbox', async () => {
     vi.spyOn(pairedApi, 'pairedRequest').mockResolvedValue([]);
-
     render(
       <MemoryRouter>
         <PairedTestEntry type="reading" />
       </MemoryRouter>
     );
-
     await waitFor(() => {
       expect(screen.getByText('Back to Reading tests')).toBeInTheDocument();
     });
-    expect(screen.getByText('READING · PRACTICE TOGETHER')).toBeInTheDocument();
-    expect(screen.getByText('Test with a friend')).toBeInTheDocument();
-    expect(screen.getByText('01')).toBeInTheDocument();
-    expect(screen.getByText('02')).toBeInTheDocument();
-    expect(screen.getByText('03')).toBeInTheDocument();
-    expect(screen.getByText('Create & invite')).toBeInTheDocument();
-    expect(screen.getByText('Start together')).toBeInTheDocument();
-    expect(screen.getByText('Compare scores')).toBeInTheDocument();
-    expect(screen.getByText(/Answers stay private:/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Create room & invite/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Test with a friend' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Invite').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.getByText(/Your answers are not/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Create invite link/i })).toBeEnabled();
   });
 
-  it('prompts user when attempting to proceed without consent', async () => {
-    vi.spyOn(pairedApi, 'pairedRequest').mockResolvedValue([]);
-
+  it('creates the room with score sharing agreed by the button press', async () => {
+    const request = vi
+      .spyOn(pairedApi, 'pairedRequest')
+      .mockImplementation(async (action) =>
+        action === 'create' ? { id: 'room', test_type: 'reading', passage_id: 'p' } : []
+      );
     render(
-      <MemoryRouter>
-        <PairedTestEntry type="reading" />
+      <MemoryRouter initialEntries={['/reading-test/p']}>
+        <Routes>
+          <Route path="/reading-test/:id" element={<PairedTestEntry type="reading" />} />
+        </Routes>
       </MemoryRouter>
     );
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Create room & invite/i })).toBeInTheDocument();
-    });
-
-    const submitBtn = screen.getByRole('button', { name: /Create room & invite/i });
-    fireEvent.click(submitBtn);
-
-    expect(
-      screen.getByText('Please check this box to agree before continuing.')
-    ).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: /Create invite link/i }));
+    await waitFor(() =>
+      expect(request).toHaveBeenCalledWith('create', null, { passage_id: 'p', consent: true })
+    );
   });
 
   it('displays human-friendly recovery message and try again button on error', async () => {
-    vi.spyOn(pairedApi, 'pairedRequest').mockRejectedValue(new Error('Invalid request origin'));
-
+    vi.spyOn(pairedApi, 'pairedRequest').mockImplementation(async (action) => {
+      if (action === 'create') throw new Error('Invalid request origin');
+      return [];
+    });
     render(
       <MemoryRouter>
         <PairedTestEntry type="reading" />
       </MemoryRouter>
     );
-
-    const checkbox = screen.getByLabelText(/I agree to share my final test results/i);
-    fireEvent.click(checkbox);
-
-    const submitBtn = screen.getByRole('button', { name: /Create room & invite/i });
-    fireEvent.click(submitBtn);
-
+    fireEvent.click(await screen.findByRole('button', { name: /Create invite link/i }));
     await waitFor(() => {
       expect(
         screen.getByText(/Unable to reach the paired study service from this address/i)
@@ -588,5 +588,95 @@ describe('PairedTestGate and PairedRoomError', () => {
       'href',
       '/reading'
     );
+  });
+});
+
+describe('paired flow redesign behaviour', () => {
+  it('starts the test from the host browser once both students are ready', async () => {
+    vi.useFakeTimers();
+    const act = vi.fn().mockResolvedValue({});
+    render(
+      <MemoryRouter>
+        <PairedRoomView room={publicRoom(serverRoom('lobby'))} act={act} onlineCount={2} />
+      </MemoryRouter>
+    );
+    expect(act).not.toHaveBeenCalledWith('start', {});
+    await vi.advanceTimersByTimeAsync(1600);
+    expect(act).toHaveBeenCalledWith('start', {});
+    expect(act).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
+
+  it('never auto-starts from the guest browser or before both are ready', async () => {
+    vi.useFakeTimers();
+    const guestAct = vi.fn().mockResolvedValue({});
+    const { unmount } = render(
+      <MemoryRouter>
+        <PairedRoomView
+          room={publicRoom({ ...serverRoom('lobby'), actor_id: 'two' })}
+          act={guestAct}
+          onlineCount={2}
+        />
+      </MemoryRouter>
+    );
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(guestAct).not.toHaveBeenCalled();
+    unmount();
+
+    const source = serverRoom('lobby');
+    source.members[1].ready = false;
+    const hostAct = vi.fn().mockResolvedValue({});
+    render(
+      <MemoryRouter>
+        <PairedRoomView room={publicRoom(source)} act={hostAct} onlineCount={2} />
+      </MemoryRouter>
+    );
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(hostAct).not.toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it('attributes shared weak spots to the right student whatever the member order', () => {
+    const mine = { typeStats: { matching: { correct: 1, total: 4 } } };
+    const partner = { typeStats: { matching: { correct: 2, total: 4 } } };
+    expect(sharedWeakTypes(mine, partner)).toEqual([
+      { type: 'matching', mine: 25, partner: 50, average: 37.5 },
+    ]);
+    expect(sharedWeakTypes(mine, { typeStats: { matching: { correct: 3, total: 4 } } })).toEqual(
+      []
+    );
+  });
+
+  it('marks the student ready on arrival so nobody has to press Ready', async () => {
+    const source = serverRoom('lobby');
+    source.members[0].ready = false;
+    source.members[1].ready = false;
+    const act = vi.fn().mockResolvedValue({});
+    render(
+      <MemoryRouter>
+        <PairedRoomView room={publicRoom(source)} act={act} onlineCount={2} />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(act).toHaveBeenCalledWith('ready', { ready: true }));
+    expect(act).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows every question for both students in the results grid', () => {
+    render(
+      <MemoryRouter>
+        <PairedRoomView room={publicRoom(serverRoom('complete'))} act={vi.fn()} />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('heading', { name: 'Every question' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Question 1: you right, Sam wrong')).toBeInTheDocument();
+    expect(screen.getByLabelText('Question 40: you wrong, Sam wrong')).toBeInTheDocument();
+  });
+
+  it('places each room on the right step', () => {
+    expect(stepForRoom(null)).toBe(0);
+    expect(stepForRoom({ state: 'lobby', members: [{}] })).toBe(0);
+    expect(stepForRoom({ state: 'lobby', members: [{}, {}] })).toBe(1);
+    expect(stepForRoom({ state: 'running', members: [{}, {}] })).toBe(2);
+    expect(stepForRoom({ state: 'complete', members: [{}, {}] })).toBe(3);
   });
 });

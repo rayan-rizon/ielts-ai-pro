@@ -1,93 +1,76 @@
 import React from 'react';
-import { cn } from '@/lib/cn';
-import { MICRO, MUTED, NUM } from '@/features/dashboard/components/primitives.jsx';
+import { m } from 'framer-motion';
 import { ReiconCheck } from '@/components/ui/reicon';
+import { cn } from '@/lib/cn';
+import { EASE_OUT } from './pairedTheme';
+import { STEPS, stepForRoom } from '../utils/flow';
 
-const STEPS = [
-  { step: '01', title: 'Join lobby', shortTitle: 'Lobby' },
-  { step: '02', title: 'Take test', shortTitle: 'Test' },
-  { step: '03', title: 'Compare results', shortTitle: 'Results' },
-];
-
-const STEP_STATE_STYLES = {
-  current: {
-    badge: 'bg-[#5a63df] text-white',
-    text: 'text-slate-900 dark:text-white',
-  },
-  complete: {
-    badge: 'bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400',
-    text: 'text-slate-700 dark:text-slate-200',
-  },
-  upcoming: {
-    badge: 'bg-slate-100 text-slate-400 dark:bg-white/[0.06] dark:text-slate-500',
-    text: 'text-slate-400 dark:text-slate-500',
-  },
-};
-
-const STATE_STEP = {
-  lobby: 1,
-  running: 2,
-  grading: 3,
-  complete: 3,
-};
-
-function getStepPhase(activeStep, stepNumber) {
-  if (activeStep > stepNumber) return 'complete';
-  if (activeStep === stepNumber) return 'current';
-  return 'upcoming';
+function stepTone(done, now) {
+  if (now) return 'bg-[#5a63df] text-white dark:bg-[#8f97ff] dark:text-[#14131a]';
+  if (done) return 'bg-[rgb(var(--signal-ok)/0.12)] text-[rgb(var(--signal-ok))]';
+  return 'bg-[#f0eff8] text-slate-500 dark:bg-white/[0.06] dark:text-slate-400';
 }
 
-export default function SessionSteps({ state = 'lobby', stepNumber }) {
-  const activeStep = stepNumber ?? STATE_STEP[state] ?? 1;
-
+function StepItem({ item, index, current }) {
+  const done = index < current;
+  const now = index === current;
   return (
-    <div className="mt-2.5 border-t border-[#eceafa] pt-2.5 dark:border-white/[0.07]">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <p className={cn(MICRO, MUTED)}>Session progress</p>
-        <p className={cn(NUM, MUTED, 'text-[10px]')}>{String(activeStep).padStart(2, '0')} / 03</p>
-      </div>
-      <ol className="flex items-center" aria-label="Session progress">
-        {STEPS.map(({ step, title, shortTitle }, index) => {
-          const phase = getStepPhase(activeStep, index + 1);
-          const style = STEP_STATE_STYLES[phase];
+    <li
+      aria-current={now ? 'step' : undefined}
+      className={cn(
+        'relative flex min-w-0 items-center justify-center gap-2.5 px-3 py-3 sm:justify-start sm:px-5',
+        index > 0 && 'border-l border-[#efeef6] dark:border-white/[0.05]'
+      )}
+    >
+      <span
+        className={cn(
+          'grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold transition-colors duration-200',
+          stepTone(done, now)
+        )}
+      >
+        {done ? <ReiconCheck className="h-3.5 w-3.5" aria-hidden="true" /> : index + 1}
+      </span>
+      <span className="sr-only min-w-0 sm:not-sr-only sm:block">
+        <span
+          className={cn(
+            'block truncate text-[13px] font-bold leading-tight',
+            now ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'
+          )}
+        >
+          {item.label}
+        </span>
+        <span className="block truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          {done ? 'Done' : item.hint}
+        </span>
+      </span>
+      {now && (
+        <m.span
+          layoutId="paired-step-indicator"
+          aria-hidden="true"
+          transition={{ duration: 0.3, ease: EASE_OUT }}
+          className="absolute inset-x-0 bottom-0 h-[3px] bg-[#5a63df] dark:bg-[#8f97ff]"
+        />
+      )}
+    </li>
+  );
+}
 
-          return (
-            <li
-              key={title}
-              className={cn('flex min-w-0 items-center', index < STEPS.length - 1 && 'flex-1')}
-              aria-current={phase === 'current' ? 'step' : undefined}
-              data-phase={phase}
-            >
-              <span className="flex min-w-0 items-center gap-1.5">
-                <span
-                  className={cn(
-                    NUM,
-                    'grid h-5 w-5 shrink-0 place-items-center rounded-md text-[9px] font-bold transition-colors',
-                    style.badge
-                  )}
-                >
-                  {phase === 'complete' ? <ReiconCheck className="h-3 w-3" /> : step}
-                </span>
-                <span className={cn('text-[11px] font-bold leading-none', style.text)}>
-                  <span className="sm:hidden">{shortTitle}</span>
-                  <span className="hidden sm:inline">{title}</span>
-                </span>
-              </span>
-              {index < STEPS.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'mx-2 h-px min-w-3 flex-1 transition-colors sm:mx-3',
-                    activeStep > index + 1
-                      ? 'bg-emerald-400/70 dark:bg-emerald-500/40'
-                      : 'bg-[#dedcea] dark:bg-white/10'
-                  )}
-                />
-              )}
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+function resolveStep(step, room, state) {
+  if (step !== undefined) return step;
+  if (room) return stepForRoom(room);
+  return stepForRoom(state ? { state, members: [{}, {}] } : null);
+}
+
+export default function SessionSteps({ step, room, state }) {
+  const current = resolveStep(step, room, state);
+  return (
+    <ol
+      aria-label="Session steps"
+      className="grid grid-cols-4 border-t border-[#e4e2f0] bg-[#fcfcff] dark:border-white/[0.07] dark:bg-white/[0.015]"
+    >
+      {STEPS.map((item, index) => (
+        <StepItem key={item.label} item={item} index={index} current={current} />
+      ))}
+    </ol>
   );
 }

@@ -1,0 +1,78 @@
+/* Ambient motion for the paired-test flow. Each loop marks a live waiting
+   state (a seat still empty, a partner still working) and stops under
+   prefers-reduced-motion, where the static dashed line and ring remain. */
+
+.paired-wire {
+  background-image: repeating-linear-gradient(90deg, #cdd1f7 0 6px, transparent 6px 11px);
+  background-size: 22px 2px;
+  animation: paired-wire 1s linear infinite;
+}
+
+.dark .paired-wire {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgb(143 151 255 / 0.4) 0 6px,
+    transparent 6px 11px
+  );
+}
+
+@keyframes paired-wire {
+  to {
+    background-position: 22px 0;
+  }
+}
+
+.paired-seat-pulse {
+  box-shadow: 0 0 0 0 rgb(90 99 223 / 0.35);
+  animation: paired-seat-pulse 2s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
+@keyframes paired-seat-pulse {
+  70%,
+  100% {
+    box-shadow: 0 0 0 10px rgb(90 99 223 / 0);
+  }
+}
+
+.paired-breathe {
+  animation: paired-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes paired-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paired-wire,
+  .paired-seat-pulse,
+  .paired-breathe {
+    animation: none;
+  }
+}
+
+/* Answer grid: cells settle in left to right once, when results first appear. */
+.paired-cell {
+  animation: paired-cell 0.32s cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation-delay: calc(var(--i, 0) * 14ms);
+}
+
+@keyframes paired-cell {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paired-cell {
+    animation: paired-cell-fade 0.2s ease both;
+  }
+}
+
+@keyframes paired-cell-fade {
+  from {
+    opacity: 0;
+  }
+}

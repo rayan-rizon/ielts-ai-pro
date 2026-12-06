@@ -1,8 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {
-  MICRO,
-  MUTED,
   PANEL,
   Pill,
   ROW_CHEVRON,
@@ -27,13 +25,13 @@ export default function PairedEntryHistory({ history, type, passageId }) {
   if (!history || history.length === 0) return null;
 
   return (
-    <section
-      className={cn(PANEL, 'mt-4 overflow-hidden border-[#e4e2f0] dark:border-white/[0.08]')}
-    >
-      <div className="p-4 sm:p-5">
+    <section className={cn(PANEL, 'overflow-hidden')}>
+      <div className="p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <p className={cn(MICRO, MUTED)}>Recent paired sessions</p>
-          <Pill tone="neutral" className="px-1.5 py-0 text-[8px]">
+          <h3 className="text-[15px] font-extrabold text-slate-900 dark:text-white">
+            Your recent rooms
+          </h3>
+          <Pill tone="neutral" className="px-2 py-0.5 text-[11px]">
             {history.length} {history.length === 1 ? 'room' : 'rooms'}
           </Pill>
         </div>
@@ -47,7 +45,7 @@ export default function PairedEntryHistory({ history, type, passageId }) {
                   className={cn(
                     TILE,
                     ROW_HOVER,
-                    'group flex items-center justify-between gap-3 p-3 text-xs rounded-lg'
+                    'group flex items-center justify-between gap-3 rounded-lg p-3 text-[13px]'
                   )}
                 >
                   <span className="truncate font-semibold text-slate-800 dark:text-slate-200">
