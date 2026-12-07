@@ -1573,6 +1573,21 @@
     linear-gradient(168deg, #1b1a33 0%, #141322 50%, #151529 100%);
 }
 
+/* Premium card surface: matches the mobile app's violet wash and purple bloom. */
+.paywall-surface--premium {
+  background:
+    radial-gradient(120% 55% at 100% 0%, rgb(147 51 234 / 0.2), transparent 70%),
+    radial-gradient(110% 50% at 0% 100%, rgb(124 58 237 / 0.14), transparent 70%),
+    linear-gradient(168deg, #efe8ff 0%, #f8f4ff 48%, #f2ecff 100%);
+}
+
+.dark .paywall-surface--premium {
+  background:
+    radial-gradient(120% 55% at 100% 0%, rgb(168 85 247 / 0.22), transparent 70%),
+    radial-gradient(110% 50% at 0% 100%, rgb(124 58 237 / 0.16), transparent 70%),
+    linear-gradient(168deg, #241838 0%, #171324 50%, #1b1429 100%);
+}
+
 /* A single soft ring ripples out from "Today". */
 .paywall-now {
   position: relative;

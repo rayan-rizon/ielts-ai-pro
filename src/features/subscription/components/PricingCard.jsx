@@ -14,7 +14,7 @@ function parseFeature(label) {
   return { amount: match[1], text: match[2], unit: match[3]?.slice(1).toLowerCase() || null };
 }
 
-function PricingFeature({ label, unavailable }) {
+function PricingFeature({ label, unavailable, isPremium }) {
   const { amount, text, unit } = parseFeature(label);
   const isUnavailable = unavailable || amount === '0';
   const inherits = !isUnavailable && label.match(/^Everything in (.+)$/);
@@ -35,7 +35,9 @@ function PricingFeature({ label, unavailable }) {
           'mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded-full',
           isUnavailable
             ? 'text-slate-300 dark:text-slate-600'
-            : 'bg-[#5a63df]/12 text-[#5a63df] dark:bg-[#5a63df]/25 dark:text-[#a9afff]'
+            : isPremium
+              ? 'bg-[#7c3aed]/12 text-[#7c3aed] dark:bg-[#7c3aed]/25 dark:text-[#c4b5fd]'
+              : 'bg-[#5a63df]/12 text-[#5a63df] dark:bg-[#5a63df]/25 dark:text-[#a9afff]'
         )}
       >
         {isUnavailable ? (
@@ -120,7 +122,14 @@ function PriceDisplay({ plan, displayPrice, priceNote, isPricingLoading }) {
             {symbol}
             {Number(plan.oldPrice).toLocaleString('en-US')}
           </span>
-          <Pill tone="accent">
+          <Pill
+            tone="accent"
+            className={
+              plan.tier === 'premium'
+                ? 'border-[#7c3aed]/25 bg-[#7c3aed]/10 text-[#7c3aed] dark:border-[#a78bfa]/30 dark:bg-[#7c3aed]/20 dark:text-[#c4b5fd]'
+                : undefined
+            }
+          >
             <Crossfade>{`Save ${discountPercent}%`}</Crossfade>
           </Pill>
         </p>
@@ -143,6 +152,7 @@ function FeatureList({ plan, isPricingLoading }) {
     );
   }
 
+  const isPremium = plan.tier === 'premium';
   const limitations = plan.limitations || [];
   return (
     <>
@@ -151,7 +161,7 @@ function FeatureList({ plan, isPricingLoading }) {
         aria-label={`${plan.name} includes`}
       >
         {plan.features.map((feature) => (
-          <PricingFeature key={feature} label={feature} />
+          <PricingFeature key={feature} label={feature} isPremium={isPremium} />
         ))}
       </ul>
       {limitations.length > 0 && (
@@ -159,7 +169,7 @@ function FeatureList({ plan, isPricingLoading }) {
           <p className={cn(MICRO, 'mb-0.5 text-slate-400 dark:text-slate-500')}>Not included</p>
           <ul className="divide-y divide-[#ebeaf5] dark:divide-white/[0.06]">
             {limitations.map((lim) => (
-              <PricingFeature key={lim} label={lim} unavailable />
+              <PricingFeature key={lim} label={lim} unavailable isPremium={isPremium} />
             ))}
           </ul>
         </div>
@@ -183,13 +193,16 @@ function ActionButton({ plan, isActive, isSubscribed, isLoading, isPricingLoadin
       onClick={() => onUpgrade(plan.tier)}
       disabled={isLoading || isPricingLoading || isActive}
       className={cn(
-        'relative flex h-11 w-full items-center justify-center overflow-hidden whitespace-nowrap rounded-xl px-3 text-sm font-bold tracking-tight transition-[color,background-color,filter,transform] duration-150 ease-smooth-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5a63df] disabled:cursor-not-allowed disabled:opacity-60',
+        'relative flex h-11 w-full items-center justify-center overflow-hidden whitespace-nowrap rounded-xl px-3 text-sm font-bold tracking-tight transition-[color,background-color,filter,transform] duration-150 ease-smooth-out focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
+        plan.tier === 'premium'
+          ? 'focus-visible:outline-[#7c3aed]'
+          : 'focus-visible:outline-[#5a63df]',
         isActive
           ? 'cursor-default border border-[#e2e5f2] bg-[#f4f3fb] text-slate-400 dark:border-white/10 dark:bg-white/5 dark:text-slate-500'
           : isPro
             ? 'paywall-cta cursor-pointer bg-linear-to-r from-[#5a63df] to-[#6c5fd9] text-white hover:brightness-95 active:scale-[0.97]'
             : plan.tier === 'premium'
-              ? 'cursor-pointer bg-[#5a63df] text-white hover:bg-[#4a52c9] active:scale-[0.97]'
+              ? 'cursor-pointer bg-[#7c3aed] text-white hover:bg-[#6d28d9] active:scale-[0.97]'
               : 'cursor-pointer bg-[#eeedfb] text-[#4f57cd] hover:bg-[#e4e2f8] active:scale-[0.97] dark:bg-[#5a63df]/15 dark:text-[#b5baff] dark:hover:bg-[#5a63df]/25'
       )}
     >
@@ -217,16 +230,19 @@ export default function PricingCard({
   onOfferExpired,
 }) {
   const isPro = plan.tier === 'pro';
+  const isPremium = plan.tier === 'premium';
 
   const cardBody = (
     <div
       className={cn(
         isPro
           ? 'dashboard-ai-card__inner paywall-surface flex h-full flex-col overflow-hidden rounded-[15px]'
-          : cn(
-              PANEL,
-              'relative flex h-full w-full flex-col overflow-hidden rounded-2xl transition-colors duration-200 ease-smooth-out hover:border-[#cfd0f5] dark:hover:border-white/15'
-            )
+          : isPremium
+            ? 'paywall-surface--premium relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#7c3aed]/30 transition-colors duration-200 ease-smooth-out hover:border-[#7c3aed]/45 dark:border-[#a78bfa]/30 dark:hover:border-[#a78bfa]/45'
+            : cn(
+                PANEL,
+                'relative flex h-full w-full flex-col overflow-hidden rounded-2xl transition-colors duration-200 ease-smooth-out hover:border-[#cfd0f5] dark:hover:border-white/15'
+              )
       )}
     >
       {offer && (
@@ -276,7 +292,9 @@ export default function PricingCard({
           'flex-1 border-t px-5 pb-3 pt-1',
           isPro
             ? 'border-[#5a63df]/15 bg-white/45 dark:border-white/[0.07] dark:bg-white/[0.03]'
-            : 'border-[#ebeaf5] bg-[#f8f8fc] dark:border-white/[0.06] dark:bg-white/[0.02]'
+            : isPremium
+              ? 'border-[#7c3aed]/15 bg-white/45 dark:border-[#a78bfa]/20 dark:bg-white/[0.03]'
+              : 'border-[#ebeaf5] bg-[#f8f8fc] dark:border-white/[0.06] dark:bg-white/[0.02]'
         )}
       >
         <FeatureList plan={plan} isPricingLoading={isPricingLoading} />
