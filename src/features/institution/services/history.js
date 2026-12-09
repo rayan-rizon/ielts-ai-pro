@@ -19,6 +19,7 @@ export const ACTION_LABELS = {
   refund: 'Payment refunded',
   reconcile_refund: 'Refund reconciled',
   expiry_notice: 'Owner told seats are ending',
+  renewal: 'Students renewed',
 };
 export const PRICING_LABELS = {
   default: 'Standard price',

@@ -124,6 +124,13 @@ async function createInvitedUser(
   );
 }
 
+// Lets the invite page open on "create your password" or "sign in" instead of guessing.
+// Only the holder of this email's invitation token learns the answer. Unknown is null.
+async function emailHasAccount(db: SupabaseClient, email: string): Promise<boolean | null> {
+  const { data, error } = await db.rpc('institution_email_has_account', { p_email: email });
+  return error || typeof data !== 'boolean' ? null : data;
+}
+
 export async function invitationSetup(
   db: SupabaseClient,
   action: string,
@@ -134,7 +141,8 @@ export async function invitationSetup(
   const tokenHash = await hashToken(input.token);
   const { invite, institution } = await fetchInvitationData(db, tokenHash);
   const details = validateSetupInvitation(invite, institution);
-  if (action === 'invitation_info') return details;
+  if (action === 'invitation_info')
+    return { ...details, has_account: await emailHasAccount(db, details.email) };
 
   await assertInstitutionEnabled(db);
   assertValidPassword(input.password);

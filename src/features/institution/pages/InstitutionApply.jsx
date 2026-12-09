@@ -1,27 +1,26 @@
-import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  CheckCircle2,
   Building2,
   User,
   Mail,
   Globe,
   Users,
   ArrowRight,
-  ArrowLeft,
   Loader2,
   ShieldCheck,
   AlertCircle,
 } from 'lucide-react';
+import { useAuth } from '@/features/auth/context/AuthContext';
 import DocumentHead from '@/components/shared/DocumentHead';
 import InstitutionPublicLayout from '../components/InstitutionPublicLayout';
 import { PANEL, MICRO, MUTED } from '@/features/dashboard/components/primitives';
-import { submitInstitutionApplication } from '../services/institutions';
+import { useInstitutionRequest } from '../services/useInstitutionRequest';
+import { RequestSubmitted } from '../components/RequestSubmitted';
+import { ApplyAccountFields } from '../components/ApplyAccountFields';
 import { countries } from '@/lib/countries';
 import InstitutionApprovalSteps from '../components/InstitutionApprovalSteps';
 import { NativeSelect } from '../components/NativeSelect';
 import { cn } from '@/lib/cn';
-import { trackAppEvent } from '@/lib/tracking';
 
 const INPUT =
   'w-full min-w-0 rounded-lg border border-[#e4e2f0] bg-white px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition-all duration-150 focus:border-[#5a63df] focus:ring-2 focus:ring-[#5a63df]/15 hover:border-stone-300 disabled:opacity-60 dark:border-white/10 dark:bg-[#141319] dark:hover:border-white/20 dark:focus:border-[#5a63df]';
@@ -48,27 +47,9 @@ function Field({ label, children, htmlFor, optional }) {
 }
 
 export default function InstitutionApply() {
-  const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState('');
-  const requestKey = useRef(crypto.randomUUID());
-
-  const submit = async (e) => {
-    e.preventDefault();
-    if (busy) return;
-    const data = Object.fromEntries(new FormData(e.currentTarget));
-    setBusy(true);
-    setError('');
-    try {
-      await submitInstitutionApplication({ ...data, request_key: requestKey.current });
-      trackAppEvent('institution_application_submitted', { email: data.email });
-      setSent(true);
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { user } = useAuth();
+  const { busy, outcome, error, submit } = useInstitutionRequest(user);
+  const signedInEmail = user?.email;
 
   return (
     <InstitutionPublicLayout>
@@ -79,110 +60,8 @@ export default function InstitutionApply() {
         noFollow
       />
       <div className="mx-auto w-full max-w-2xl space-y-6">
-        {sent ? (
-          <section
-            className={cn(
-              PANEL,
-              'relative overflow-hidden p-6 sm:p-8 space-y-6 text-left border border-stone-200/90 shadow-xs'
-            )}
-            role="status"
-          >
-            {/* Header with status badge */}
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 shadow-2xs dark:bg-emerald-500/15 dark:text-emerald-400">
-                <CheckCircle2 className="h-6 w-6" />
-              </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Application Submitted</span>
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-                Request received
-              </h1>
-              <p className="text-sm text-stone-600 dark:text-stone-300 leading-relaxed max-w-xl">
-                We’ll review your institution’s details and contact you at the email you provided.
-                If approved, you’ll receive an owner invitation to set up your institution panel.
-              </p>
-            </div>
-
-            {/* Next Steps Timeline */}
-            <div className="rounded-xl border border-stone-200/80 bg-stone-50/60 p-4.5 dark:border-white/[0.07] dark:bg-white/[0.02] space-y-3">
-              <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400 block')}>
-                What happens next
-              </span>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-stone-100">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5a63df]/10 text-[10px] font-mono font-bold text-[#5a63df] dark:bg-[#5a63df]/20 dark:text-[#bfc3ff]">
-                      1
-                    </span>
-                    <span>Admin Review</span>
-                  </div>
-                  <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
-                    Our team verifies institutional credentials and requested capacity.
-                  </p>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-stone-100">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-stone-200/80 text-[10px] font-mono font-bold text-stone-600 dark:bg-white/10 dark:text-stone-300">
-                      2
-                    </span>
-                    <span>Owner Invite</span>
-                  </div>
-                  <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
-                    A secure invitation link is delivered to the contact person's email.
-                  </p>
-                </div>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-stone-900 dark:text-stone-100">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-stone-200/80 text-[10px] font-mono font-bold text-stone-600 dark:bg-white/10 dark:text-stone-300">
-                      3
-                    </span>
-                    <span>Activation</span>
-                  </div>
-                  <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
-                    Set your owner password and invite students into your portal.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Reassurance Notice */}
-            <div className="flex items-start gap-3 rounded-xl border border-stone-200/80 bg-stone-50/50 p-3.5 dark:border-white/[0.07] dark:bg-white/[0.02]">
-              <ShieldCheck className="h-4.5 w-4.5 shrink-0 text-[#5a63df] dark:text-[#bfc3ff] mt-0.5" />
-              <div className="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">
-                <p className="font-semibold text-stone-800 dark:text-stone-200">
-                  No Payment or Commitment Required
-                </p>
-                <p className="text-[11px] text-stone-500 dark:text-stone-400 mt-0.5">
-                  Submitting this form does not create an institution account or start a paid
-                  subscription. You will have full review over student seat quotas before
-                  onboarding.
-                </p>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-stone-200/80 dark:border-white/[0.07]">
-              <Link
-                to="/institution/login"
-                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#e4e2f0] bg-white px-4 py-2 text-xs font-bold text-stone-700 hover:border-[#5a63df]/40 hover:bg-[#f7f6fd] hover:text-[#5a63df] transition-all duration-150 shadow-2xs active:scale-[0.99] dark:border-white/10 dark:bg-[#141319] dark:text-stone-200 dark:hover:bg-white/5"
-              >
-                <span>Already have access? Sign in</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-              <Link
-                to="/"
-                className="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors px-2 py-1"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Return to homepage</span>
-              </Link>
-            </div>
-          </section>
+        {outcome ? (
+          <RequestSubmitted state={outcome.state} email={outcome.email} />
         ) : (
           <>
             <div>
@@ -194,7 +73,9 @@ export default function InstitutionApply() {
                 Request institution access
               </h1>
               <p className={`${MUTED} mt-2 text-xs sm:text-sm leading-relaxed max-w-xl`}>
-                Tell us about your institution. Our team will review your request and contact you.
+                Create your institution account. Your panel opens as soon as your email is
+                confirmed, so you can buy seats and invite students right away. Free pilot seats
+                follow a quick review.
               </p>
             </div>
 
@@ -252,6 +133,7 @@ export default function InstitutionApply() {
                         required
                         maxLength={254}
                         autoComplete="email"
+                        {...(signedInEmail ? { value: signedInEmail, readOnly: true } : {})}
                         placeholder="e.g. director@oxfordacademy.org"
                       />
                     </div>
@@ -297,6 +179,8 @@ export default function InstitutionApply() {
                       />
                     </div>
                   </Field>
+
+                  <ApplyAccountFields signedInEmail={signedInEmail} inputClass={INPUT} />
 
                   <div className="min-w-0 sm:col-span-2">
                     <Field label="Message (optional)" htmlFor="message" optional>
@@ -345,11 +229,13 @@ export default function InstitutionApply() {
                   {busy ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Submitting request…</span>
+                      <span>Creating your account…</span>
                     </>
                   ) : (
                     <>
-                      <span>Submit request</span>
+                      <span>
+                        {signedInEmail ? 'Open my institution panel' : 'Create institution account'}
+                      </span>
                       <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                     </>
                   )}
@@ -360,11 +246,11 @@ export default function InstitutionApply() {
                   <ShieldCheck className="h-4 w-4 shrink-0 text-[#5a63df] dark:text-[#bfc3ff] mt-0.5" />
                   <div className="space-y-0.5 text-xs text-stone-600 dark:text-stone-300">
                     <p className="font-semibold text-stone-800 dark:text-stone-200">
-                      Account & Verification Notice
+                      No payment to start
                     </p>
                     <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
-                      Submitting a request does not create an institution account. We use these
-                      details to review your request and contact you about access.
+                      You only pay if you buy seats. Our team reviews each new institution for free
+                      pilot seats, usually within 24 hours.
                     </p>
                   </div>
                 </div>

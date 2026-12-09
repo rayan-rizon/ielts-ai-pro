@@ -9,11 +9,12 @@ import {
 import { quoteInstitutionSeats } from '../_shared/institutionPricing.ts';
 import {
   attachRenewal,
-  inviteRenewingStudents,
+  assignRenewal,
   isUuid,
   type InviteRow,
 } from '../_shared/institutionRenewal.ts';
 import { getInstitutionHistory } from '../_shared/institutionHistory.ts';
+import { sendPilotReadyEmail } from '../_shared/institutionPilotEmail.ts';
 import {
   deliverInvitation as deliverInvitationEmail,
   hashToken,
@@ -180,12 +181,23 @@ Deno.serve(async (req) => {
           };
         }
       }
+      if (result.self_serve && !result.already_reviewed && action === 'application_approve')
+        delivery = {
+          delivery_error: await sendPilotReadyEmail({
+            ownerEmail: result.owner_email,
+            institutionName: result.institution_name,
+            institutionId: result.application.institution_id,
+            pilotSeats: Number(result.pilot_seats) || 0,
+            frontend,
+          }).catch(() => 'Approved, but the email to the owner failed.'),
+        };
       return json(
         {
           data: {
             application: result.application,
             already_reviewed: !!result.already_reviewed,
             pilot_seats: Number(result.pilot_seats) || 0,
+            self_serve: !!result.self_serve,
             ...delivery,
           },
         },
@@ -195,6 +207,13 @@ Deno.serve(async (req) => {
     }
     if (JOIN_ACTIONS.has(action))
       return json({ data: await joinRequest(actor, action, data) }, 200, headers);
+    if (action === 'claim_request') {
+      const { data: claim, error: claimError } = await db.rpc('institution_application_claim', {
+        p_actor: actor,
+      });
+      if (claimError) throw claimError;
+      return json({ data: claim }, 200, headers);
+    }
     if (action === 'history')
       return json({ data: await getInstitutionHistory(db, actor, data) }, 200, headers);
     // Accept is always bound to Supabase's verified address, never a client-supplied identity.
@@ -322,21 +341,15 @@ Deno.serve(async (req) => {
       );
       return json({ data: { results } }, 200, headers);
     }
-    if (action === 'renew_invite') {
+    if (action === 'renew_assign') {
       if (!isUuid(data.order_id)) throw new Error('Order required');
       await rpc(actor, 'detail', { institution_id: data.institution_id });
-      const renewal = {
+      const result = await assignRenewal({
         db,
         institutionId: String(data.institution_id),
         orderId: String(data.order_id),
-      };
-      const results = await inviteRenewingStudents(renewal, (rows) =>
-        inviteRows(
-          { actor, institution_id: renewal.institutionId, order_id: renewal.orderId },
-          rows
-        )
-      );
-      return json({ data: { results } }, 200, headers);
+      });
+      return json({ data: result }, 200, headers);
     }
     if (action === 'invite' || action === 'invite_owner') {
       return json({ data: await createInvitation(actor, action, data) }, 200, headers);

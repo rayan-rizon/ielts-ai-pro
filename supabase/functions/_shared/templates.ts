@@ -387,17 +387,13 @@ export function getInstitutionInvitationTemplate(input: InstitutionInvitationInp
   const intro = owner
     ? `You have been invited to manage ${strong(institution)} on ${BRAND_NAME}.`
     : `${strong(institution)} has invited you to join its IELTS learning programme on ${BRAND_NAME}.`;
-  const nextSteps = owner
-    ? [
-        'Select Accept invitation to open your invitation link.',
-        'Sign in with the invited email, or set up your password if this is your first visit.',
-        'Accept your invitation to open your institution workspace and manage students.',
-      ]
-    : [
-        'Select Accept invitation to open your invitation link.',
-        'Sign in with the invited email, or set up your password if this is your first visit.',
-        'Accept your invitation to view your institution access.',
-      ];
+  const nextSteps = [
+    'Select Accept invitation.',
+    'New to IELTS AI Pro? Create a password on the next screen. Already have an account? Sign in, or get a sign-in link by email.',
+    owner
+      ? 'You join automatically and your institution workspace opens.'
+      : 'You join automatically and your institution access appears in your account.',
+  ];
   const reason =
     'You received this email because an institution invitation was issued for this address.';
   const content = `
@@ -480,7 +476,7 @@ ${heading(title)}
 ${lead(`Students at ${strong(institution)} lose their paid access on the dates below unless you renew. Their accounts and progress stay.`)}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 20px;border-collapse:collapse">${rows}</table>
 ${more > 0 ? paragraph(`And ${more} more. The full list is in your workspace.`, 14) : ''}
-${notice('info', 'To keep them on', 'Renew opens checkout with these students filled in. After payment, invite them with one click; each continues on the day the current seat ends, with no gap.')}
+${notice('info', 'To keep them on', 'Renew opens checkout with these students filled in. After payment they continue automatically on the day the current seat ends, with no gap and no new invitation.')}
 ${button(url, 'Renew these students')}
 ${footnote(`Dates are in UTC. If the button does not work, copy this link into your browser:<br /><a href="${url}" style="color:${ACCENT};word-break:break-all;overflow-wrap:anywhere">${url}</a>`)}`;
   const lines = input.seats
@@ -500,7 +496,44 @@ ${footnote(`Dates are in UTC. If the button does not work, copy this link into y
         showUnsubscribe: false,
       }
     ),
-    text: `${title}\n\nStudents at ${input.institutionName} lose their paid access on these dates (UTC) unless you renew. Their accounts and progress stay.\n\n${lines}\n\nTo keep them on: Renew opens checkout with these students filled in. After payment, invite them with one click; each continues on the day the current seat ends, with no gap.\n\nRenew these students: ${input.workspaceUrl}\nSupport: ${SUPPORT_EMAIL}\n\n${reason}\n© ${CURRENT_YEAR} ${BRAND_NAME}`,
+    text: `${title}\n\nStudents at ${input.institutionName} lose their paid access on these dates (UTC) unless you renew. Their accounts and progress stay.\n\n${lines}\n\nTo keep them on: Renew opens checkout with these students filled in. After payment they continue automatically on the day the current seat ends, with no gap and no new invitation.\n\nRenew these students: ${input.workspaceUrl}\nSupport: ${SUPPORT_EMAIL}\n\n${reason}\n© ${CURRENT_YEAR} ${BRAND_NAME}`,
+  };
+}
+
+interface InstitutionPilotReadyInput {
+  institutionName: string;
+  pilotSeats: number;
+  workspaceUrl: string;
+}
+
+// Sent when an admin approves a self-serve request. The owner already has an account and a panel,
+// so there is nothing to accept: the email only says the free seats are there.
+export function getInstitutionPilotReadyTemplate(input: InstitutionPilotReadyInput): EmailTemplate {
+  const seats = Math.max(0, Math.floor(Number(input.pilotSeats) || 0));
+  const institution = escapeHtml(input.institutionName);
+  const url = escapeHtml(input.workspaceUrl);
+  const noun = seats === 1 ? 'seat is' : 'seats are';
+  const title = seats > 0 ? `Your ${seats} free Pro ${noun} ready` : 'Your institution is reviewed';
+  const body =
+    seats > 0
+      ? `We reviewed ${strong(institution)}. ${seats} free Pro ${noun} now in your panel, each with 14 days of access. Hand them out within 45 days by inviting students or sharing a join link.`
+      : `We reviewed ${strong(institution)}. Your panel is ready to buy seats and invite students.`;
+  const reason =
+    'You received this email because you requested institution access on IELTS AI Pro.';
+  const content = `
+${eyebrow('Institution request reviewed')}
+${heading(title)}
+${lead(body)}
+${button(url, 'Open your panel')}
+${footnote(`Sign in with the account you used for the request. If the button does not work, copy this link into your browser:<br /><a href="${url}" style="color:${ACCENT};word-break:break-all;overflow-wrap:anywhere">${url}</a>`)}`;
+  return {
+    subject: `${title} | ${BRAND_NAME}`,
+    html: wrapTemplate(content, escapeHtml(title), BASE_URL, reason, '', {
+      manageUrl: `${BASE_URL}/institution/login`,
+      manageLabel: 'Institution sign-in',
+      showUnsubscribe: false,
+    }),
+    text: `${title}\n\n${body.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&')}\n\nOpen your panel: ${input.workspaceUrl}\nSign in with the account you used for the request.\nSupport: ${SUPPORT_EMAIL}\n\n${reason}\n© ${CURRENT_YEAR} ${BRAND_NAME}`,
   };
 }
 

@@ -1,5 +1,5 @@
-import React from 'react';
-import { RefreshCcw, UserPlus, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { RefreshCcw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 import { PANEL } from '@/features/dashboard/components/primitives';
@@ -27,8 +27,8 @@ export function RenewingStudents({ seats, onClear }) {
           Renewing {seats.length} {seats.length === 1 ? 'student' : 'students'}
         </p>
         <p className="text-muted-foreground">
-          {names(seats)}. After payment you invite them with one click, and each continues on the
-          day the current seat ends.
+          {names(seats)}. After payment they continue automatically on the day the current seat
+          ends. No new invitation is needed.
         </p>
       </div>
       <button
@@ -43,44 +43,51 @@ export function RenewingStudents({ seats, onClear }) {
   );
 }
 
-// After payment: one click invites the renewing students into the new seats.
-export function RenewalInviteNotice({ orders, busy, onInvite }) {
+// After payment the server assigns the new seats to the same students (no invitation). The
+// workspace asks for it as soon as it sees the paid order; the scheduled job is the backstop.
+export function RenewalProgress({ orders, onFinish }) {
   const ready = pendingRenewals(orders);
+  const attempted = useRef(new Set());
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    for (const order of ready) {
+      if (attempted.current.has(order.id)) continue;
+      attempted.current.add(order.id);
+      Promise.resolve(onFinish(order.id)).then((ok) => ok || setFailed(true));
+    }
+  }, [ready, onFinish]);
   if (!ready.length) return null;
+  const count = ready.reduce((sum, order) => sum + order.renewal_seat_ids.length, 0);
+  const noun = count === 1 ? 'student' : 'students';
   return (
-    <>
-      {ready.map((order) => {
-        const count = order.renewal_seat_ids.length;
-        const noun = count === 1 ? 'student' : 'students';
-        return (
-          <section
-            key={order.id}
-            aria-label="Renewal ready"
-            className={cn(
-              PANEL,
-              'flex flex-col gap-3 border-[rgb(var(--signal-ok)/0.35)] p-4 sm:flex-row sm:items-center sm:justify-between'
-            )}
-          >
-            <div className="space-y-0.5 text-xs">
-              <p className="font-bold text-foreground">
-                Payment received. Invite your {count} renewing {noun}
-              </p>
-              <p className="text-muted-foreground">
-                They get an email to accept. Each continues on the day the current seat ends.
-              </p>
-            </div>
-            <Button
-              size="sm"
-              disabled={busy}
-              onClick={() => onInvite(order.id)}
-              className="h-8 shrink-0 gap-1.5 bg-[#5a63df] px-3 text-xs font-bold text-white hover:bg-[#4d55c7]"
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              Invite {count} {noun}
-            </Button>
-          </section>
-        );
-      })}
-    </>
+    <section
+      aria-label="Renewal in progress"
+      className={cn(
+        PANEL,
+        'flex flex-col gap-3 border-[rgb(var(--signal-ok)/0.35)] p-4 sm:flex-row sm:items-center sm:justify-between'
+      )}
+    >
+      <div className="space-y-0.5 text-xs">
+        <p className="font-bold text-foreground">
+          Payment received. Renewing {count} {noun}
+        </p>
+        <p className="text-muted-foreground">
+          {failed
+            ? 'This is taking longer than usual. It finishes on its own within a few minutes, or try now.'
+            : 'No new invitation is needed. Each continues on the day the current seat ends.'}
+        </p>
+      </div>
+      {failed && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => ready.forEach((order) => onFinish(order.id))}
+          className="h-8 shrink-0 gap-1.5 px-3 text-xs font-bold"
+        >
+          <RefreshCcw className="h-3.5 w-3.5" />
+          Try now
+        </Button>
+      )}
+    </section>
   );
 }

@@ -9,6 +9,14 @@ import {
 import { validateInstitutionApplication } from '../_shared/institutionApplications.ts';
 import { invitationSetup } from '../_shared/institutionInvitationSetup.ts';
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+// The caller's account when the request carries a user session; anonymous visitors get null.
+async function signedInApplicant(req: Request) {
+  const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token) return null;
+  const { data, error } = await db.auth.getUser(token);
+  if (error || !data.user?.email) return null;
+  return { id: data.user.id, email: data.user.email.toLowerCase() };
+}
 Deno.serve(async (req) => {
   const headers = getCorsHeaders(req);
   const json = (body: unknown, status = 200) =>
@@ -45,7 +53,11 @@ Deno.serve(async (req) => {
     )
       return json({ error: 'Too many requests. Please try again later.' }, 429);
     if (body.data.website) return json({ data: { received: true } }); // Honeypot, never creates a request.
-    const input = validateInstitutionApplication(body.data);
+    const applicant = await signedInApplicant(req);
+    // A signed-in applicant applies with their own account email, never a typed one.
+    const input = validateInstitutionApplication(
+      applicant ? { ...body.data, email: applicant.email } : body.data
+    );
     const hash = await crypto.subtle.digest(
       'SHA-256',
       new TextEncoder().encode(`${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}:${identifier}`)
@@ -63,7 +75,16 @@ Deno.serve(async (req) => {
       console.error('[institution-applications] persistence failed', error.code);
       return json({ error: 'We could not save your request. Please try again.' }, 503);
     }
-    return json({ data });
+    if (!applicant) return json({ data });
+    // Verified applicant: the institution exists right away and they go straight to the panel.
+    const { data: claim, error: claimError } = await db.rpc('institution_application_claim', {
+      p_actor: applicant.id,
+    });
+    if (claimError) {
+      console.error('[institution-applications] claim failed', claimError.code);
+      return json({ data });
+    }
+    return json({ data: { ...data, ...claim } });
   } catch (error) {
     return json(
       {

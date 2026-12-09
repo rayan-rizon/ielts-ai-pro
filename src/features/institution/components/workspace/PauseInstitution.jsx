@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { Clock, Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
 
@@ -90,6 +90,27 @@ export function PausedNotice({ status, admin }) {
             : admin
               ? `${PAUSE_EFFECT} Resume it from the header when ready.`
               : 'New purchases, invitations and join links are on hold. Your students who already have access keep it. Contact support to resume.'}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+// Self-serve institutions while their free pilot seats are under review.
+export function PilotReviewNotice({ review }) {
+  if (review !== 'pending') return null;
+  return (
+    <section
+      role="status"
+      aria-label="Pilot seats under review"
+      className="flex items-start gap-3 rounded-xl border border-[#5a63df]/25 bg-[#5a63df]/[0.05] px-4 py-3 text-xs text-slate-700 dark:text-slate-200"
+    >
+      <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#5a63df]" />
+      <div className="space-y-0.5">
+        <p className="font-bold">Free pilot seats are under review</p>
+        <p>
+          Usually within 24 hours. You can already buy seats, share a join link and invite students;
+          we email you when the free seats are ready.
         </p>
       </div>
     </section>

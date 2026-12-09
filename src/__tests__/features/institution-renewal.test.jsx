@@ -191,7 +191,7 @@ describe('renewal flow in the owner workspace', () => {
     vi.unstubAllGlobals();
   });
 
-  it('after payment, one click invites the renewing students', async () => {
+  it('after payment the students are renewed automatically, without an invite step', async () => {
     const paid = {
       id: 'renewal',
       tier: 'pro',
@@ -206,13 +206,16 @@ describe('renewal flow in the owner workspace', () => {
       renewal_seat_ids: ['rina', 'karim'],
       renewal_invited_at: null,
     };
-    let invited = false;
+    let done = false;
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
     state.request.mockImplementation(async (action) => {
       if (action === 'detail')
-        return detail([invited ? { ...paid, renewal_invited_at: at(0) } : paid]);
-      if (action === 'renew_invite') {
-        invited = true;
-        return { results: [{ email: 'rina@x.test' }, { email: 'karim@x.test' }] };
+        return detail([done ? { ...paid, renewal_invited_at: at(0) } : paid]);
+      if (action === 'renew_assign') {
+        await gate;
+        done = true;
+        return { assigned: 2, skipped: 0 };
       }
       return {};
     });
@@ -223,17 +226,55 @@ describe('renewal flow in the owner workspace', () => {
         <InstitutionWorkspace institutionId="school" />
       </MemoryRouter>
     );
-    const notice = await screen.findByRole('region', { name: 'Renewal ready' });
-    expect(notice).toHaveTextContent('Payment received. Invite your 2 renewing students');
-    fireEvent.click(screen.getByRole('button', { name: 'Invite 2 students' }));
+    const progress = await screen.findByRole('region', { name: 'Renewal in progress' });
+    expect(progress).toHaveTextContent('Payment received. Renewing 2 students');
+    expect(progress).toHaveTextContent('No new invitation is needed');
+    expect(screen.queryByRole('button', { name: /Invite/ })).not.toBeInTheDocument();
     await waitFor(() =>
-      expect(state.request).toHaveBeenCalledWith('renew_invite', {
+      expect(state.request).toHaveBeenCalledWith('renew_assign', {
         institution_id: 'school',
         order_id: 'renewal',
       })
     );
+    release();
     await waitFor(() =>
-      expect(screen.queryByRole('region', { name: 'Renewal ready' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: 'Renewal in progress' })).not.toBeInTheDocument()
+    );
+    expect(state.request.mock.calls.filter(([action]) => action === 'renew_assign')).toHaveLength(
+      1
+    );
+  });
+
+  it('offers a retry when finishing the renewal fails', async () => {
+    const paid = {
+      id: 'renewal',
+      tier: 'pro',
+      status: 'paid',
+      source: 'paid',
+      quantity: 1,
+      months: 1,
+      amount_minor: 999,
+      currency: 'USD',
+      activation_deadline: at(90),
+      created_at: at(0),
+      renewal_seat_ids: ['rina'],
+      renewal_invited_at: null,
+    };
+    state.request.mockImplementation(async (action) => {
+      if (action === 'detail') return detail([paid]);
+      if (action === 'renew_assign') throw new Error('down');
+      return {};
+    });
+    render(
+      <MemoryRouter initialEntries={['/institution?institution=school&tab=overview']}>
+        <InstitutionWorkspace institutionId="school" />
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Try now' }));
+    await waitFor(() =>
+      expect(state.request.mock.calls.filter(([action]) => action === 'renew_assign')).toHaveLength(
+        2
+      )
     );
   });
 });

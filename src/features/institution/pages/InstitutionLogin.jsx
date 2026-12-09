@@ -19,6 +19,8 @@ import InstitutionAuthIntro from '../components/InstitutionAuthIntro';
 import InstitutionPublicLayout from '../components/InstitutionPublicLayout';
 import { institutionDestination } from '../services/entry';
 import { institutionInvitationRequest } from '../services/institutions';
+import { institutionLoginCopy } from './institutionLoginCopy';
+import { EmailSignInLink } from '../components/EmailSignInLink';
 
 export default function InstitutionLogin() {
   const { user, loading, authCheckComplete, signIn } = useAuth();
@@ -71,6 +73,8 @@ export default function InstitutionLogin() {
         if (!cancelled) {
           setInvite(details);
           setEmail(details.email);
+          // New email: open on "create a password". Existing account: sign in.
+          setMode(details.has_account === false ? 'setup' : 'signin');
         }
       })
       .catch((e) => {
@@ -159,13 +163,8 @@ export default function InstitutionLogin() {
     setError('');
     setInfo('');
   };
-  const heading = recovery
-    ? 'Set a new password'
-    : mode === 'setup'
-      ? 'Set up your invited account'
-      : mode === 'forgot'
-        ? 'Reset institution password'
-        : 'Institution sign in';
+  const copy = institutionLoginCopy({ recovery, mode, invite });
+  const heading = copy.heading;
 
   return (
     <InstitutionPublicLayout>
@@ -183,15 +182,7 @@ export default function InstitutionLogin() {
             <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
               {heading}
             </h1>
-            <p className={`${MUTED} mt-2 text-xs leading-relaxed`}>
-              {recovery
-                ? 'Choose a password for your institution account.'
-                : mode === 'setup'
-                  ? `You’ve been invited to ${invite?.institution_name || 'an institution'}. Set your password to continue.`
-                  : mode === 'forgot'
-                    ? 'Enter your invited email address to receive a reset link.'
-                    : 'For approved institutions. Use the email address on your admin invitation.'}
-            </p>
+            <p className={`${MUTED} mt-2 text-xs leading-relaxed`}>{copy.subtitle}</p>
             {loading || checking || (user && !recovery) ? (
               <div role="status" className="flex justify-center py-12">
                 <Loader2 className="h-6 w-6 animate-spin text-[#5a63df]" />
@@ -300,15 +291,7 @@ export default function InstitutionLogin() {
                     </>
                   ) : (
                     <>
-                      <span>
-                        {recovery
-                          ? 'Save password'
-                          : mode === 'forgot'
-                            ? 'Send reset link'
-                            : mode === 'setup'
-                              ? 'Set password and continue'
-                              : 'Sign in'}
-                      </span>
+                      <span>{copy.submit}</span>
                     </>
                   )}
                 </Button>
@@ -334,7 +317,16 @@ export default function InstitutionLogin() {
                         ← Back to institution sign in
                       </button>
                     )}
-                    {invite && mode === 'signin' && (
+                    {mode === 'signin' && (
+                      <div className="flex justify-center">
+                        <EmailSignInLink
+                          email={email.trim()}
+                          destination={destination}
+                          disabled={busy}
+                        />
+                      </div>
+                    )}
+                    {invite && mode === 'signin' && invite.has_account !== true && (
                       <button
                         type="button"
                         disabled={busy}

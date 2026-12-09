@@ -5,7 +5,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Login from '@/features/auth/pages/Login';
 import InstitutionLogin from '@/features/institution/pages/InstitutionLogin';
 const auth = vi.hoisted(() => ({ signIn: vi.fn(), signUp: vi.fn(), user: null }));
-const api = vi.hoisted(() => ({ invitation: vi.fn(), reset: vi.fn(), update: vi.fn() }));
+const api = vi.hoisted(() => ({
+  invitation: vi.fn(),
+  reset: vi.fn(),
+  update: vi.fn(),
+  otp: vi.fn(),
+}));
 vi.mock('@/features/auth/context/AuthContext', () => ({
   useAuth: () => ({ loading: false, authCheckComplete: true, ...auth }),
 }));
@@ -13,7 +18,9 @@ vi.mock('@/features/auth/services/User', () => ({ User: { updatePassword: api.up
 vi.mock('@/features/institution/services/institutions', () => ({
   institutionInvitationRequest: api.invitation,
 }));
-vi.mock('@/lib/supabase', () => ({ supabase: { auth: { resetPasswordForEmail: api.reset } } }));
+vi.mock('@/lib/supabase', () => ({
+  supabase: { auth: { resetPasswordForEmail: api.reset, signInWithOtp: api.otp } },
+}));
 vi.mock('@/lib/tracking', () => ({ trackAppEvent: vi.fn() }));
 vi.mock('@/components/shared/DocumentHead', () => ({ default: () => null }));
 vi.mock('@/components/theme-provider', () => ({
@@ -88,7 +95,7 @@ describe('institution sign-in integration', () => {
     mount(true, invited);
     await screen.findByRole('button', { name: /First time/ });
     credentials();
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in and join' }));
     await screen.findByText('Destination: /institution/accept?token=single-use');
     expect(auth.signIn).toHaveBeenCalledWith('owner@example.test', 'StrongPassword123!');
   });
@@ -130,13 +137,38 @@ describe('institution sign-in integration', () => {
     fireEvent.change(screen.getByLabelText('Confirm password'), {
       target: { value: 'StrongPassword123!' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Set password and continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account and join' }));
     await screen.findByText('Destination: /institution/accept?token=single-use');
     expect(api.invitation).toHaveBeenCalledWith('invitation_setup', {
       token: 'single-use',
       password: 'StrongPassword123!',
     });
     expect(auth.signUp).not.toHaveBeenCalled();
+  });
+  it('opens a new invited email straight on "create a password", with no extra click', async () => {
+    api.invitation.mockResolvedValue({ ...details, has_account: false });
+    mount(true, invited);
+    await screen.findByRole('heading', { name: 'Join Approved Centre' });
+    expect(screen.getByLabelText('New password')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create account and join' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /First time/ })).not.toBeInTheDocument();
+  });
+  it('lets an existing account without a password sign in by email link and come back to the invitation', async () => {
+    api.invitation.mockResolvedValue({ ...details, has_account: true });
+    api.otp.mockResolvedValue({ error: null });
+    mount(true, invited);
+    await screen.findByRole('heading', { name: 'Sign in to join Approved Centre' });
+    expect(screen.queryByRole('button', { name: /First time/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Email me a sign-in link instead' }));
+    await screen.findByText(/Sign-in link sent to/);
+    expect(api.otp).toHaveBeenCalledWith({
+      email: 'owner@example.test',
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: `${window.location.origin}/institution/login`,
+      },
+    });
+    expect(localStorage.getItem('auth_destination')).toBe('/institution/accept?token=single-use');
   });
   it('does not expose setup for an invalid invitation', async () => {
     api.invitation.mockRejectedValue(new Error('Invitation expired'));
@@ -156,7 +188,7 @@ describe('institution sign-in integration', () => {
     fireEvent.change(screen.getByLabelText('Confirm password'), {
       target: { value: 'StrongPassword123!' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Set password and continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account and join' }));
     await screen.findByText(/already has an account/);
     expect(auth.signIn).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Password')).toHaveValue('');

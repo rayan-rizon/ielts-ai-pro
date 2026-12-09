@@ -112,11 +112,13 @@ function ApplicationResultBanner({ result, onDismiss }) {
             {result.delivery_error ||
               (result.already_reviewed
                 ? 'This request was already approved. Open the institution to manage or resend the owner invitation.'
-                : `The owner invitation has been sent and lasts 30 days. ${
-                    result.pilot_seats > 0
-                      ? `${result.pilot_seats} free Pro pilot seats are ready for them. `
-                      : ''
-                  }Access starts after they accept it.`)}
+                : result.self_serve
+                  ? `${result.pilot_seats} free Pro pilot ${result.pilot_seats === 1 ? 'seat is' : 'seats are'} in their panel, and the owner has been emailed.`
+                  : `The owner invitation has been sent and lasts 30 days. ${
+                      result.pilot_seats > 0
+                        ? `${result.pilot_seats} free Pro pilot seats are ready for them. `
+                        : ''
+                    }Access starts after they accept it.`)}
           </p>
           <Link
             className="inline-flex items-center gap-2 text-xs font-bold text-[#5a63df] dark:text-[#bfc3ff]"
@@ -197,7 +199,7 @@ function ApplicationItem({ a, saving, onStartReview }) {
         {isPending ? (
           <>
             <button className={BUTTON} disabled={saving} onClick={() => onStartReview(a, true)}>
-              Approve & invite owner
+              {a.self_serve ? 'Approve pilot seats' : 'Approve & invite owner'}
             </button>
             <button className={SECONDARY} disabled={saving} onClick={() => onStartReview(a, false)}>
               Decline
@@ -218,28 +220,34 @@ function ApplicationItem({ a, saving, onStartReview }) {
   );
 }
 
-function getReviewDialogTexts(approve, institutionName, email) {
-  if (approve) {
+function getReviewDialogTexts(approve, application) {
+  const { institution_name: institutionName, email, self_serve: selfServe } = application;
+  if (approve && selfServe)
+    return {
+      title: 'Approve free pilot seats',
+      description: `${institutionName} already has its panel; ${email} is its owner. Approving grants the free pilot seats below and emails the owner. No payment starts.`,
+      submitLabel: 'Approve pilot seats',
+    };
+  if (approve)
     return {
       title: 'Approve institution request',
       description: `Create ${institutionName} and invite ${email} as its owner. The invitation lasts 30 days, with reminders on day 2 and day 5. No payment starts.`,
       submitLabel: 'Approve and send invitation',
     };
-  }
   return {
     title: 'Decline institution request',
-    description: 'Record why this request is being declined. No access will be granted.',
+    description: selfServe
+      ? 'No free pilot seats. The institution keeps its panel and can still buy seats; pause it from its page if the request is not genuine.'
+      : 'Record why this request is being declined. No access will be granted.',
     submitLabel: 'Decline request',
   };
 }
 
 function ApplicationReviewForm({ review, saving, error, onClose, onSubmit }) {
   const isApprove = Boolean(review.approve);
-  const texts = getReviewDialogTexts(
-    isApprove,
-    review.application.institution_name,
-    review.application.email
-  );
+  const texts = getReviewDialogTexts(isApprove, review.application);
+  const pilotDefault = review.application.pilot_default ?? 1;
+  const pilotMax = review.application.pilot_max ?? pilotDefault;
   const submitText = saving ? 'Saving…' : texts.submitLabel;
 
   return (
@@ -249,7 +257,7 @@ function ApplicationReviewForm({ review, saving, error, onClose, onSubmit }) {
         <DialogDescription>{texts.description}</DialogDescription>
       </DialogHeader>
       <form onSubmit={onSubmit} className="space-y-4">
-        {isApprove && (
+        {isApprove && !review.application.self_serve && (
           <label className="block space-y-1.5 text-xs font-semibold">
             Billing currency
             <NativeSelect name="currency" aria-label="Billing currency" className="h-9 text-xs">
@@ -266,14 +274,16 @@ function ApplicationReviewForm({ review, saving, error, onClose, onSubmit }) {
               type="number"
               name="pilot_seats"
               aria-label="Free pilot seats"
-              defaultValue={5}
+              defaultValue={pilotDefault}
               min={0}
-              max={20}
+              max={pilotMax}
               step={1}
               required
             />
             <span className="block font-normal text-muted-foreground">
-              Pro access for 14 days each, to hand out within 45 days. Use 0 for none.
+              Suggested {pilotDefault} for {review.application.expected_seats} requested seats (10%,
+              at most {pilotMax}). Pro access for 14 days each, to hand out within 45 days. Use 0
+              for none.
             </span>
           </label>
         )}
@@ -472,9 +482,9 @@ export default function InstitutionApplications({ onApproved, onPendingCountChan
       <div>
         <h2 className="text-lg font-extrabold">Institution requests</h2>
         <p className={`${MUTED} mt-1 text-sm`}>
-          Review new institutions before granting access. Approval creates an institution, grants
-          free pilot seats and sends a 30-day owner invitation. Set pricing in the institution’s
-          details.
+          Applicants with a confirmed email already have their panel and can buy seats. Approval
+          grants free pilot seats (10% of the request, 5 by default). Older requests without an
+          account are created and invited on approval. Set pricing in the institution’s details.
         </p>
       </div>
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Building, ArrowRight, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/AuthContext';
@@ -15,6 +15,7 @@ export default function AcceptInvitation() {
   const navigate = useNavigate();
   const cache = useQueryClient();
   const { refreshProfile } = useAuth();
+  const started = useRef(false);
 
   const accept = async () => {
     setBusy(true);
@@ -35,6 +36,14 @@ export default function AcceptInvitation() {
     }
   };
 
+  // Signing in from the invitation is the acceptance: no second click.
+  useEffect(() => {
+    if (started.current || !params.get('token')) return;
+    started.current = true;
+    accept();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <InstitutionLayout navigation={false}>
       <Card className="mx-auto my-10 max-w-lg space-y-6 p-6 sm:p-8 shadow-sm">
@@ -44,7 +53,7 @@ export default function AcceptInvitation() {
           </div>
           <div className="min-w-0 flex-1">
             <h1 className="text-xl font-extrabold tracking-tight text-foreground">
-              Accept your institution invitation
+              {error ? 'Your invitation needs attention' : 'Joining your institution…'}
             </h1>
             <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
               Use the email address this invitation was sent to. Owner invitations open the
@@ -69,7 +78,7 @@ export default function AcceptInvitation() {
 
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <Button size="default" disabled={busy || !params.get('token')} onClick={accept}>
-            {busy ? 'Accepting…' : 'Accept invitation'}
+            {busy ? 'Joining…' : 'Try again'}
             <ArrowRight className="ml-1.5 h-4 w-4" />
           </Button>
           <Button asChild variant="ghost" size="default">

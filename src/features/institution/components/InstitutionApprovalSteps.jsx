@@ -2,14 +2,17 @@ import { MICRO, MUTED, NUM } from '@/features/dashboard/components/primitives';
 import { cn } from '@/lib/cn';
 
 const steps = [
-  ['Apply', 'Submit your institution details.'],
-  ['Admin review', 'Our team will review your request.'],
-  ['Owner invitation', 'If approved, we’ll send an invitation to your institution’s owner.'],
+  ['Create account', 'Fill in your institution and choose a password.'],
+  ['Confirm email', 'Open the link we email you. Your panel opens straight away.'],
+  [
+    'Pilot review',
+    'We review free pilot seats, usually within 24 hours. You can buy seats before.',
+  ],
 ];
 
 export default function InstitutionApprovalSteps() {
   return (
-    <ol aria-label="Institution approval steps" className="grid gap-5 sm:grid-cols-3 sm:gap-6">
+    <ol aria-label="How institution access works" className="grid gap-5 sm:grid-cols-3 sm:gap-6">
       {steps.map(([title, description], index) => {
         const isCurrent = index === 0;
         return (

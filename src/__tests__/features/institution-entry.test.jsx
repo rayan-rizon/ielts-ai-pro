@@ -1,6 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import InstitutionApply from '@/features/institution/pages/InstitutionApply';
 import InstitutionApplications from '@/features/institution/components/InstitutionApplications';
@@ -9,7 +9,16 @@ import { historyChanges, ACTION_LABELS } from '@/features/institution/services/h
 import { institutionDestination } from '@/features/institution/services/entry';
 import { saveRequestedDestination } from '@/features/auth/utils/authDestination';
 import { validateInstitutionApplication } from '../../../supabase/functions/_shared/institutionApplications.ts';
-const state = vi.hoisted(() => ({ submit: vi.fn(), request: vi.fn() }));
+const state = vi.hoisted(() => ({
+  submit: vi.fn(),
+  request: vi.fn(),
+  signUp: vi.fn(),
+  user: null,
+}));
+vi.mock('@/features/auth/context/AuthContext', () => ({ useAuth: () => ({ user: state.user }) }));
+vi.mock('@/lib/supabase', () => ({
+  supabase: { auth: { signUp: state.signUp, signInWithOtp: vi.fn() } },
+}));
 vi.mock('@/features/institution/services/institutions', () => ({
   submitInstitutionApplication: state.submit,
   institutionRequest: state.request,
@@ -21,6 +30,8 @@ vi.mock('@/components/shared/DocumentHead', () => ({ default: () => null }));
 beforeEach(() => {
   state.submit.mockReset();
   state.request.mockReset();
+  state.signUp.mockReset();
+  state.user = null;
   sessionStorage.clear();
   localStorage.clear();
 });
@@ -106,58 +117,111 @@ function fillApplication() {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
 }
+function Where() {
+  const location = useLocation();
+  return <p>At {location.pathname + location.search}</p>;
+}
+function renderApply() {
+  render(
+    <MemoryRouter initialEntries={['/institution/apply']}>
+      <Routes>
+        <Route path="/institution/apply" element={<InstitutionApply />} />
+        <Route path="*" element={<Where />} />
+      </Routes>
+    </MemoryRouter>
+  );
+}
+function fillPasswords(password = 'StrongPassword123', confirmation = password) {
+  fireEvent.change(screen.getByLabelText('Create a password'), { target: { value: password } });
+  fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: confirmation } });
+}
 describe('public institution requests', () => {
-  it('requires a country selection and explains the approval steps before submission', () => {
-    render(
-      <MemoryRouter initialEntries={['/institution/apply']}>
-        <InstitutionApply />
-      </MemoryRouter>
-    );
+  it('requires a country, asks for a password and explains how access works', () => {
+    renderApply();
     const country = screen.getByRole('combobox', { name: 'Country' });
     expect(country).toBeRequired();
     expect(country).toHaveValue('');
     expect(country.checkValidity()).toBe(false);
     fireEvent.change(country, { target: { value: 'Bangladesh' } });
     expect(country.checkValidity()).toBe(true);
-    expect(screen.getByRole('list', { name: 'Institution approval steps' })).toHaveTextContent(
-      'Apply'
-    );
-    expect(screen.getByRole('list', { name: 'Institution approval steps' })).toHaveTextContent(
-      'Admin review'
-    );
-    expect(screen.getByRole('list', { name: 'Institution approval steps' })).toHaveTextContent(
-      'Owner invitation'
-    );
+    const steps = screen.getByRole('list', { name: 'How institution access works' });
+    for (const step of ['Create account', 'Confirm email', 'Pilot review'])
+      expect(steps).toHaveTextContent(step);
+    expect(screen.getByLabelText('Create a password')).toBeRequired();
     expect(screen.getByRole('link', { name: 'Request access' })).toHaveAttribute(
       'aria-current',
       'page'
     );
   });
-  it('keeps details and the idempotency key on retry, then explains approval and billing', async () => {
+  it('keeps details and the idempotency key on retry, then asks to confirm the email', async () => {
     state.submit
       .mockRejectedValueOnce(new Error('Please try again'))
       .mockResolvedValueOnce({ received: true });
-    render(
-      <MemoryRouter>
-        <InstitutionApply />
-      </MemoryRouter>
-    );
+    state.signUp.mockResolvedValue({
+      data: { user: { identities: [{ id: 'new' }] }, session: null },
+      error: null,
+    });
+    renderApply();
     fillApplication();
-    fireEvent.click(screen.getByRole('button', { name: 'Submit request' }));
+    fillPasswords();
+    fireEvent.click(screen.getByRole('button', { name: 'Create institution account' }));
     await screen.findByRole('alert');
     expect(screen.getByLabelText('Work email')).toHaveValue('owner@example.test');
-    expect(screen.getByLabelText('Country')).toHaveValue('Bangladesh');
     expect(state.submit.mock.calls[0][0].country).toBe('Bangladesh');
-    fireEvent.click(screen.getByRole('button', { name: 'Submit request' }));
-    await screen.findByRole('heading', { name: 'Request received' });
+    expect(state.submit.mock.calls[0][0]).not.toHaveProperty('password');
+    fireEvent.click(screen.getByRole('button', { name: 'Create institution account' }));
+    await screen.findByRole('heading', { name: 'Confirm your email' });
     expect(state.submit.mock.calls[0][0].request_key).toBe(
       state.submit.mock.calls[1][0].request_key
     );
-    expect(screen.getByText(/does not create an institution account/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Already have access/ })).toHaveAttribute(
+    expect(state.signUp).toHaveBeenCalledWith({
+      email: 'owner@example.test',
+      password: 'StrongPassword123',
+      options: {
+        emailRedirectTo: `${window.location.origin}/institution`,
+        data: { full_name: 'Owner Name' },
+      },
+    });
+  });
+  it('refuses mismatched passwords before saving anything', async () => {
+    renderApply();
+    fillApplication();
+    fillPasswords('StrongPassword123', 'StrongPassword124');
+    fireEvent.click(screen.getByRole('button', { name: 'Create institution account' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Passwords do not match');
+    expect(state.submit).not.toHaveBeenCalled();
+    expect(state.signUp).not.toHaveBeenCalled();
+  });
+  it('sends an existing account to sign in, with a sign-in link for Google users', async () => {
+    state.submit.mockResolvedValue({ received: true });
+    state.signUp.mockResolvedValue({
+      data: { user: { identities: [] }, session: null },
+      error: null,
+    });
+    renderApply();
+    fillApplication();
+    fillPasswords();
+    fireEvent.click(screen.getByRole('button', { name: 'Create institution account' }));
+    await screen.findByRole('heading', { name: 'You already have an account' });
+    expect(screen.getByRole('link', { name: /Sign in to your panel/ })).toHaveAttribute(
       'href',
       '/institution/login'
     );
+    expect(
+      screen.getByRole('button', { name: 'Email me a sign-in link instead' })
+    ).toBeInTheDocument();
+  });
+  it('opens the panel at once for a signed-in applicant, using their account email', async () => {
+    state.user = { id: 'me', email: 'me@centre.test' };
+    state.submit.mockResolvedValue({ received: true, claimed: true, institution_id: 'school' });
+    renderApply();
+    fillApplication();
+    expect(screen.getByLabelText('Work email')).toHaveAttribute('readonly');
+    expect(screen.queryByLabelText('Create a password')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open my institution panel' }));
+    await screen.findByText('At /institution?institution=school');
+    expect(state.submit.mock.calls[0][0].email).toBe('me@centre.test');
+    expect(state.signUp).not.toHaveBeenCalled();
   });
 });
 const application = {
@@ -169,6 +233,8 @@ const application = {
   expected_seats: 50,
   status: 'pending',
   created_at: '2026-10-03T00:00:00Z',
+  pilot_default: 5,
+  pilot_max: 5,
 };
 describe('admin request inbox', () => {
   it('opens pending applications from the main admin page and keeps an explicit partner selection', async () => {
@@ -263,6 +329,45 @@ describe('admin request inbox', () => {
     );
     expect(screen.getByText(/email is disabled/)).toBeInTheDocument();
     expect(onApproved).toHaveBeenCalledOnce();
+  });
+  it('suggests pilot seats from the request size and never invites a self-serve owner', async () => {
+    const small = {
+      ...application,
+      id: 'app-small',
+      expected_seats: 5,
+      institution_id: 'small-school',
+      self_serve: true,
+      pilot_default: 1,
+      pilot_max: 1,
+    };
+    state.request.mockImplementation(async (action) =>
+      action === 'applications_list'
+        ? { entries: [small], pending_count: 1, next_cursor: null }
+        : {
+            application: { ...small, status: 'approved' },
+            pilot_seats: 1,
+            self_serve: true,
+          }
+    );
+    render(
+      <MemoryRouter>
+        <InstitutionApplications onApproved={vi.fn()} />
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve pilot seats' }));
+    const seats = screen.getByLabelText('Free pilot seats');
+    expect(seats).toHaveValue(1);
+    expect(seats).toHaveAttribute('max', '1');
+    expect(screen.getByRole('dialog')).toHaveTextContent('Suggested 1 for 5 requested seats');
+    expect(screen.queryByLabelText('Billing currency')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Review reason'), { target: { value: 'Real centre' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Approve pilot seats' }));
+    await screen.findByText(/1 free Pro pilot seat is in their panel/);
+    expect(state.request).toHaveBeenCalledWith('application_approve', {
+      application_id: 'app-small',
+      pilot_seats: '1',
+      reason: 'Real centre',
+    });
   });
   it('loads older requests and server filters without stale entries', async () => {
     state.request.mockImplementation(async (_action, data) =>

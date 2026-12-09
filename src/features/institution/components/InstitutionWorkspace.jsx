@@ -17,8 +17,8 @@ import SettingsTab from './tabs/SettingsTab';
 import { TABS, ADMIN_TABS } from './institutionUtils';
 import { WorkspaceHeader, WorkspaceTabs } from './workspace/WorkspaceHeader';
 import { OwnerJoinNotice } from './workspace/OwnerJoinNotice';
-import { PausedNotice } from './workspace/PauseInstitution';
-import { RenewalInviteNotice, RenewingStudents } from './workspace/Renewal';
+import { PausedNotice, PilotReviewNotice } from './workspace/PauseInstitution';
+import { RenewalProgress, RenewingStudents } from './workspace/Renewal';
 import { useRenewal } from './workspace/useRenewal';
 import { InstitutionWorkspaceSkeleton } from './InstitutionSkeletons';
 
@@ -393,11 +393,25 @@ export default function InstitutionWorkspace({
     }
   };
 
-  const inviteRenewal = async (renewalOrderId) => {
-    const result = await act('renew_invite', { order_id: renewalOrderId });
-    const failed = (result?.results || []).filter((r) => r.error).length;
-    if (failed) toast.error(`${failed} renewal invitation(s) need attention in Students`);
-  };
+  const finishRenewal = useCallback(
+    async (renewalOrderId) => {
+      try {
+        const result = await institutionRequest('renew_assign', {
+          institution_id: institutionId,
+          order_id: renewalOrderId,
+        });
+        if (result?.assigned)
+          toast.success(
+            `${result.assigned} ${result.assigned === 1 ? 'student' : 'students'} renewed`
+          );
+        await load();
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [institutionId, load]
+  );
 
   const importCsv = async () => {
     setBusy(true);
@@ -500,7 +514,8 @@ export default function InstitutionWorkspace({
       )}
 
       <PausedNotice status={i.status} admin={admin} />
-      <RenewalInviteNotice orders={data.orders} busy={busy} onInvite={inviteRenewal} />
+      {!admin && <PilotReviewNotice review={i.pilot_review} />}
+      <RenewalProgress orders={data.orders} onFinish={finishRenewal} />
 
       {inviteResult && (
         <InviteResultBanner result={inviteResult} onDismiss={() => setInviteResult(null)} />

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   attachRenewal,
-  inviteRenewingStudents,
+  assignRenewal,
   renewalSeatIds,
 } from '../../../supabase/functions/_shared/institutionRenewal';
 
@@ -48,36 +48,20 @@ describe('institution renewal (server)', () => {
     await expect(attachRenewal(refused.order, [SEAT])).rejects.toThrow('Buy at least 2 seats');
   });
 
-  it('invites the claimed students and keeps the claim when any invitation worked', async () => {
+  it('assigns the paid seats to the renewing students without an invitation step', async () => {
     const { order: o, calls } = order({
-      institution_renewal_claim: { data: [{ email: 'a@x.test' }, { email: 'b@x.test' }] },
+      institution_renewal_assign: { data: { assigned: 2, skipped: 0 } },
     });
-    const invite = vi.fn(async (rows: { email?: unknown }[]) =>
-      rows.map((r, i) => ({ email: String(r.email), ...(i ? { error: 'Seat taken' } : {}) }))
-    );
-    const results = await inviteRenewingStudents(o, invite);
-    expect(invite).toHaveBeenCalledWith([{ email: 'a@x.test' }, { email: 'b@x.test' }]);
-    expect(results).toHaveLength(2);
-    expect(calls.map((c) => c.fn)).toEqual(['institution_renewal_claim']);
-  });
-
-  it('gives the claim back when no invitation could be created', async () => {
-    const { order: o, calls } = order({
-      institution_renewal_claim: { data: [{ email: 'a@x.test' }] },
-    });
-    await inviteRenewingStudents(o, async () => [{ email: 'a@x.test', error: 'Network' }]);
-    expect(calls.map((c) => c.fn)).toEqual([
-      'institution_renewal_claim',
-      'institution_renewal_release',
+    expect(await assignRenewal(o)).toEqual({ assigned: 2, skipped: 0 });
+    expect(calls).toEqual([
+      { fn: 'institution_renewal_assign', args: { p_institution: 'school', p_order: 'order-1' } },
     ]);
   });
 
-  it('does not invite when the claim is refused', async () => {
+  it('surfaces an assignment refusal', async () => {
     const { order: o } = order({
-      institution_renewal_claim: { error: new Error('already invited') },
+      institution_renewal_assign: { error: new Error('Order not found') },
     });
-    const invite = vi.fn();
-    await expect(inviteRenewingStudents(o, invite)).rejects.toThrow('already invited');
-    expect(invite).not.toHaveBeenCalled();
+    await expect(assignRenewal(o)).rejects.toThrow('Order not found');
   });
 });

@@ -87,6 +87,42 @@ describe('separate institution panel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await screen.findByRole('heading', { name: 'Your institution panel' });
   });
+  it('turns a confirmed self-serve request into the panel on the first visit', async () => {
+    const school = { id: 'school', name: 'New Centre', status: 'active', currency: 'USD' };
+    let claimed = false;
+    state.request.mockImplementation(async (action) => {
+      if (action === 'claim_request') {
+        claimed = true;
+        return { claimed: true, institution_id: 'school' };
+      }
+      if (action === 'list') return { enabled: true, institutions: claimed ? [school] : [] };
+      return null;
+    });
+    render(
+      <MemoryRouter>
+        <InstitutionPanel />
+      </MemoryRouter>
+    );
+    await waitFor(() =>
+      expect(state.request.mock.calls.map(([action]) => action).slice(0, 3)).toEqual([
+        'list',
+        'claim_request',
+        'list',
+      ])
+    );
+  });
+  it('does not claim for admins', async () => {
+    state.admin = true;
+    state.request.mockResolvedValue({ enabled: true, institutions: [] });
+    render(
+      <MemoryRouter>
+        <InstitutionPanel />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(state.request).toHaveBeenCalledWith('list'));
+    expect(state.request).not.toHaveBeenCalledWith('claim_request');
+    state.admin = false;
+  });
 });
 describe('institution history interactions', () => {
   const entry = {

@@ -13,9 +13,14 @@ const invite = {
   cancelled_at: null,
 };
 const institution = { name: 'Approved Centre', status: 'active', owner_email: invite.email };
-function client(overrides = {}, error = null) {
+function client(overrides = {}, error = null, hasAccount: unknown = false) {
   const createUser = vi.fn().mockResolvedValue({ error });
   const db = {
+    rpc: vi.fn(async () =>
+      hasAccount instanceof Error
+        ? { data: null, error: hasAccount }
+        : { data: hasAccount, error: null }
+    ),
     from: vi.fn((table: string) => ({
       select: () => ({
         eq: () => ({
@@ -60,8 +65,22 @@ describe('invitation-only account setup', () => {
       email: invite.email,
       kind: 'owner',
       institution_name: institution.name,
+      has_account: false,
     });
     expect(createUser).not.toHaveBeenCalled();
+    expect(db.rpc).toHaveBeenCalledWith('institution_email_has_account', {
+      p_email: invite.email,
+    });
+  });
+  it('tells the invite page when the email already has an account, or that it is unknown', async () => {
+    const existing = client({}, null, true);
+    expect(await invitationSetup(existing.db as never, 'invitation_info', { token })).toMatchObject(
+      { has_account: true }
+    );
+    const failing = client({}, null, new Error('down'));
+    expect(await invitationSetup(failing.db as never, 'invitation_info', { token })).toMatchObject({
+      has_account: null,
+    });
   });
   it('creates only the invited email, ignores client-supplied identity and role, and leaves ownership to acceptance', async () => {
     const { db, createUser } = client();

@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { AlertCircle, PauseCircle, RefreshCw, MailCheck } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/AuthContext';
-import { institutionRequest } from '../services/institutions';
+import { useInstitutionList } from '../services/useInstitutionList';
 import InstitutionWorkspace from '../components/InstitutionWorkspace';
 import InstitutionLayout from '../components/InstitutionLayout';
 import { Card } from '@/components/ui/card';
@@ -56,21 +55,7 @@ export function InstitutionPanelSkeleton() {
 export default function InstitutionPanel() {
   const [params] = useSearchParams();
   const { isAdmin } = useAuth();
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
-
-  const load = useCallback(async () => {
-    try {
-      setError('');
-      setData(await institutionRequest('list'));
-    } catch (e) {
-      setError(e.message);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const { data, error, load } = useInstitutionList(isAdmin);
 
   const selected =
     data?.institutions.find((i) => i.id === params.get('institution')) || data?.institutions[0];

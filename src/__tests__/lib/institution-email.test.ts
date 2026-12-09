@@ -25,15 +25,17 @@ describe('institution invitation emails', () => {
     expect(email.html).toContain('Institution sign-in');
     expect(email.html).not.toContain('Unsubscribe');
     expect(email.html).not.toContain('/settings?tab=subscription');
-    expect(email.text).toContain('set up your password');
+    expect(email.text).toContain('Create a password on the next screen');
+    expect(email.text).toContain('get a sign-in link by email');
+    expect(email.text).toContain('institution workspace opens');
   });
 
   it('distinguishes student access from owner management', () => {
     const email = getInstitutionInvitationTemplate({ ...input, kind: 'student' });
     expect(email.subject).toContain('student invitation');
     expect(email.html).toContain('Student invitation');
-    expect(email.text).toContain('view your institution access');
-    expect(email.text).not.toContain('manage students');
+    expect(email.text).toContain('institution access appears in your account');
+    expect(email.text).not.toContain('workspace opens');
   });
 
   it('uses each recipient and stored expiry without a fixed invitation duration', () => {

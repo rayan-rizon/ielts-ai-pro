@@ -1,5 +1,5 @@
 // One-click renewal: checkout records which ending students an order renews, and after payment
-// those students are invited into the new order once. The database validates and claims.
+// the database gives those same students the new seats directly. Students are not asked again.
 
 // deno-lint-ignore no-explicit-any
 type Db = { rpc: (fn: string, args: Record<string, unknown>) => any };
@@ -11,7 +11,6 @@ export interface RenewalOrder {
 }
 
 export type InviteRow = { email?: unknown; name?: unknown };
-type InviteResult = { email: string; error?: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_RENEWALS = 1000;
@@ -44,14 +43,11 @@ export async function attachRenewal(order: RenewalOrder, seatIds: unknown) {
   await call(order, 'institution_renewal_attach', { ...orderArgs(order), p_seats: ids });
 }
 
-// Not one invitation created: give the claim back so the owner can try again.
-export async function inviteRenewingStudents(
-  order: RenewalOrder,
-  inviteRows: (rows: InviteRow[]) => Promise<InviteResult[]>
-) {
-  const students = (await call(order, 'institution_renewal_claim', orderArgs(order))) || [];
-  const results = await inviteRows(students as InviteRow[]);
-  if (!results.some((result) => !result.error))
-    await call(order, 'institution_renewal_release', orderArgs(order));
-  return results;
+// Assigns the paid order's seats to the renewing students now (the reconcile job does it too).
+export async function assignRenewal(order: RenewalOrder) {
+  return (await call(order, 'institution_renewal_assign', orderArgs(order))) as {
+    assigned: number;
+    skipped: number;
+    already_done?: boolean;
+  };
 }

@@ -48,38 +48,51 @@ begin
  if not (public.institution_action(owner,'detail',jsonb_build_object('institution_id',institution))->'orders' @> jsonb_build_array(jsonb_build_object('id',renewal,'renewal_seat_ids',jsonb_build_array(rina_seat)))) then
    raise exception 'Owner detail does not show the renewal list'; end if;
 
- -- Nothing to invite until payment arrives.
- begin perform public.institution_renewal_claim(institution,renewal); raise exception 'Claimed before payment';
- exception when others then if SQLERRM='Claimed before payment' then raise; end if; end;
+ -- Nothing happens until payment arrives.
+ if (public.institution_renewal_assign(institution,renewal)->>'already_done')::boolean is not true then raise exception 'Assigned before payment'; end if;
+ if (select count(*) from public.institution_seats where order_id=renewal)<>0 then raise exception 'Setup: seats before payment'; end if;
 
- -- Settlement: paid, seats created.
- update public.institution_orders set status='paid',paid_at=now(),activation_deadline=now()+interval '90 days' where id=renewal;
- insert into public.institution_seats(order_id,institution_id,status) values(renewal,institution,'available');
+ -- Settlement: paid, seats created (one paid seat plus one spare).
+ update public.institution_orders set status='paid',paid_at=now(),activation_deadline=now()+interval '90 days',quantity=2 where id=renewal;
+ insert into public.institution_seats(order_id,institution_id,status) values(renewal,institution,'available'),(renewal,institution,'available');
  -- A paid order keeps its list even if attach is called again.
  if public.institution_renewal_attach(institution,renewal,'{}')<>1 then raise exception 'Paid renewal list changed'; end if;
+ begin perform public.institution_renewal_assign(other,renewal); raise exception 'Assigned through another institution';
+ exception when others then if SQLERRM='Assigned through another institution' then raise; end if; end;
 
- students:=public.institution_renewal_claim(institution,renewal);
- if students<>'[{"email":"rina@renew.test","name":"Rina"}]'::jsonb then raise exception 'Wrong students to invite: %',students; end if;
- begin perform public.institution_renewal_claim(institution,renewal); raise exception 'Claimed twice';
- exception when others then if SQLERRM='Claimed twice' then raise; end if; end;
- perform public.institution_renewal_release(institution,renewal);
- if jsonb_array_length(public.institution_renewal_claim(institution,renewal))<>1 then raise exception 'Release did not allow a retry'; end if;
+ -- The scheduled job assigns the new seat to Rina directly: no invitation, no second acceptance.
+ perform institution_private.reconcile_all();
+ select id into new_seat from public.institution_seats where order_id=renewal and user_auth_id=rina;
+ if new_seat is null then raise exception 'Renewal seat not assigned'; end if;
+ if (select status from public.institution_seats where id=new_seat)<>'waiting' then raise exception 'Renewal seat did not wait for the current one'; end if;
+ if (select recipient_email from public.institution_seats where id=new_seat)<>'rina@renew.test' then raise exception 'Renewal seat lost the student email'; end if;
+ if exists(select 1 from public.institution_invitations where seat_id=new_seat) then raise exception 'Renewal sent an invitation'; end if;
+ if (select count(*) from public.institution_seats where order_id=renewal and status='available')<>1 then raise exception 'Spare seat not left for the owner'; end if;
+ if (select renewal_invited_at from public.institution_orders where id=renewal) is null then raise exception 'Renewal not marked done'; end if;
+ if not exists(select 1 from public.institution_audit where institution_id=institution and action='renewal') then raise exception 'Renewal not in history'; end if;
+ -- Running again changes nothing.
+ if (public.institution_renewal_assign(institution,renewal)->>'already_done')::boolean is not true then raise exception 'Renewal ran twice'; end if;
+ perform institution_private.reconcile_all();
+ if (select count(*) from public.institution_seats where order_id=renewal and user_auth_id=rina)<>1 then raise exception 'Duplicate renewal seat'; end if;
 
- -- The invitation the edge function sends next: Rina accepts while active and waits, then continues without a gap.
- result:=public.institution_action(owner,'invite',jsonb_build_object('institution_id',institution,'email','rina@renew.test','name','Rina','token_hash','renew-again','order_id',renewal)); new_seat:=(result->>'seat_id')::uuid;
- perform public.institution_action(rina,'accept','{"token_hash":"renew-again"}');
- if (select status from public.institution_seats where id=new_seat)<>'waiting' then raise exception 'Renewal seat did not wait'; end if;
+ -- Rina continues exactly when the current seat ends.
  update public.institution_seats set accepted_at=now()-interval '2 days' where id=new_seat;
  update public.institution_seats set activated_at=now()-interval '14 days',access_until=now()-interval '1 hour' where id=rina_seat returning access_until into old_end;
  if (institution_private.access(rina)->'institution_access'->>'seat_id')::uuid<>new_seat then raise exception 'Renewal seat did not take over'; end if;
  if (select activated_at from public.institution_seats where id=new_seat)<>old_end then raise exception 'Renewal left a gap'; end if;
+
+ -- The invite page can tell new emails from existing accounts.
+ if not public.institution_email_has_account(' RINA@renew.test ') then raise exception 'Existing account not found'; end if;
+ if public.institution_email_has_account('new@renew.test') then raise exception 'Unknown email reported as account'; end if;
  raise notice 'Institution renewal checks passed';
 end $$;
 
 set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',true);
 do $$ begin
- begin perform public.institution_renewal_claim(gen_random_uuid(),gen_random_uuid()); raise exception 'Learner claimed a renewal';
+ begin perform public.institution_renewal_assign(gen_random_uuid(),gen_random_uuid()); raise exception 'Learner assigned a renewal';
+ exception when insufficient_privilege then null; end;
+ begin perform public.institution_email_has_account('rina@renew.test'); raise exception 'Learner probed accounts';
  exception when insufficient_privilege then null; end;
  begin perform public.institution_renewal_attach(gen_random_uuid(),gen_random_uuid(),'{}'); raise exception 'Learner attached a renewal';
  exception when insufficient_privilege then null; end;

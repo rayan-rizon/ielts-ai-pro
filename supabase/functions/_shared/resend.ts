@@ -6,6 +6,7 @@ import { marketingEmailBlockReason } from './marketingEmailHealth.ts';
 export type EmailType =
   | 'institution_invitation'
   | 'institution_seat_expiry'
+  | 'institution_pilot_ready'
   | 'welcome'
   | 'renewal_confirmation'
   | 'payment_failed'
