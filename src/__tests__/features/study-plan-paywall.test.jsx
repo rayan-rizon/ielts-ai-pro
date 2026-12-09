@@ -81,26 +81,18 @@ describe('StudyPlanPaywall and LearningPath gating', () => {
     });
   });
 
-  it('renders the interactive live reschedule preview and 7-day risk-free paywall', () => {
+  it('previews the real Study plan with a sample plan beside the offer', () => {
     renderWithRouter(<StudyPlanPaywall user={authState.user} />);
 
-    expect(screen.getByText(/How your plan bridges to Band/i)).toBeInTheDocument();
-    expect(screen.getByText('68%')).toBeInTheDocument();
-    expect(screen.getByText('4-Skill target bridge')).toBeInTheDocument();
-    expect(screen.getByText('Roadmap phases')).toBeInTheDocument();
+    expect(screen.getByText('Sample plan')).toBeInTheDocument();
+    expect(screen.getByText(/This is how your plan to Band 7.5 looks/i)).toBeInTheDocument();
+    expect(screen.getByText('days to your exam')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Next week' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'What to improve' })).toBeInTheDocument();
     expect(screen.getByText('Unlock your Study Plan')).toBeInTheDocument();
-    expect(screen.getAllByText('Balanced · 45 min/day').length).toBeGreaterThanOrEqual(1);
-
-    // Clicking a day slot updates the session detail bar
-    fireEvent.click(screen.getByRole('button', { name: /TUE/i }));
-    expect(screen.getByText(/TUE: Writing Task 2 Coherence Drill/i)).toBeInTheDocument();
-
-    // Simulate skipping Wednesday and confirm rebalancing updates Thu & Fri
-    const simBtn = screen.getByRole('button', { name: /Simulate: Skip Wed/i });
-    fireEvent.click(simBtn);
-    expect(screen.getByText('Rebalanced! Wed shifted to Thu & Fri')).toBeInTheDocument();
-    expect(screen.getByText('Skipped')).toBeInTheDocument();
-    expect(screen.getByText('Listen + P2')).toBeInTheDocument();
+    // The old mock widgets are gone.
+    expect(screen.queryByText('Roadmap phases')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Simulate: Skip Wed/i)).not.toBeInTheDocument();
 
     // Pro selected by default, switching to Premium updates CTA & pricing link
     const ctaLink = screen.getByRole('link', { name: /Continue with Pro · ৳499\/mo/i });

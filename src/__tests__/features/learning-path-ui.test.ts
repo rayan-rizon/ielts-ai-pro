@@ -63,7 +63,7 @@ describe('Learning Path main page composition', () => {
     expect(dashboard.indexOf('<NextWeekCard')).toBeGreaterThan(dashboard.indexOf('<TaskPanel'));
     expect(dashboard.indexOf('<FocusSkillsCard')).toBeGreaterThan(dashboard.indexOf('<TaskPanel'));
     expect(dashboard).toContain('onStart={startTask}');
-    expect(calendar).toContain('md:grid-cols-7');
+    expect(calendar).toContain('@min-[860px]/week:grid-cols-7');
   });
 
   it('leaves scores, streaks and weekly charts to Analytics instead of repeating them', () => {

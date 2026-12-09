@@ -14,7 +14,7 @@ const shortDate = (dateKey) =>
 
 // A day with sessions is a tile; a rest day sinks into a quiet well.
 const COLUMN =
-  'flex flex-col rounded-xl md:min-h-[200px] border border-[#ebeaf7] bg-[#fbfbfe] transition-colors duration-150 dark:border-white/[0.07] dark:bg-white/[0.04]';
+  'flex flex-col rounded-xl @min-[460px]/week:min-h-[150px] @min-[860px]/week:min-h-[200px] border border-[#ebeaf7] bg-[#fbfbfe] transition-colors duration-150 dark:border-white/[0.07] dark:bg-white/[0.04]';
 const HATCH = 'border-transparent bg-[#f4f3fb] dark:border-transparent dark:bg-white/[0.025]';
 
 function TaskBlock({ task, selected, draggable, onSelect, onDragStart, onDragEnd }) {
@@ -101,13 +101,13 @@ function PlanDay({ day, today, selectedKey, canReschedule, drag, onSelect, onDro
         COLUMN,
         !day.tasks.length && HATCH,
         // On phones a day without sessions collapses to one short row.
-        !day.tasks.length && 'max-md:flex-row max-md:items-center',
+        !day.tasks.length && '@max-[459px]/week:flex-row @max-[459px]/week:items-center',
         isToday && 'border-[#d5d8fb] bg-white dark:border-[#8f97ff]/30 dark:bg-white/[0.06]',
         over &&
           'border-[#5a63df] bg-[#5a63df]/[0.12] dark:border-[#8f97ff] dark:bg-[#8f97ff]/[0.16]'
       )}
     >
-      <header className="flex items-center gap-2 px-2.5 pb-1.5 pt-2.5 md:flex-col md:items-start md:justify-between md:gap-1">
+      <header className="flex items-center gap-2 px-2.5 pb-1.5 pt-2.5 @min-[460px]/week:flex-col @min-[460px]/week:items-start @min-[460px]/week:justify-between @min-[460px]/week:gap-1">
         <span className={cn('text-[10px] font-bold uppercase tracking-[0.08em]', SECONDARY_TEXT)}>
           {isToday ? 'Today' : weekday(day.date)}
         </span>
@@ -124,7 +124,8 @@ function PlanDay({ day, today, selectedKey, canReschedule, drag, onSelect, onDro
       <div
         className={cn(
           'flex flex-1 flex-col gap-1.5 px-2 pb-2',
-          !day.tasks.length && 'max-md:items-end max-md:pb-0 max-md:pr-3'
+          !day.tasks.length &&
+            '@max-[459px]/week:items-end @max-[459px]/week:pb-0 @max-[459px]/week:pr-3'
         )}
       >
         {day.tasks.map((task) => (
@@ -148,7 +149,7 @@ function PlanDay({ day, today, selectedKey, canReschedule, drag, onSelect, onDro
         {!day.tasks.length && (
           <p
             className={cn(
-              'm-auto px-1 py-3 text-center text-[11px] max-md:mr-0 max-md:py-0',
+              'm-auto px-1 py-3 text-center text-[11px] @max-[459px]/week:mr-0 @max-[459px]/week:py-0',
               day.isExamDay ? 'font-semibold text-[#5a63df] dark:text-[#afb5ff]' : SECONDARY_TEXT
             )}
           >
@@ -173,7 +174,7 @@ function HistoryDay({ day }) {
           'border-[rgb(var(--signal-fault)/0.4)] bg-[rgb(var(--signal-fault)/0.06)] dark:bg-[rgb(var(--signal-fault)/0.08)]'
       )}
     >
-      <header className="flex items-center justify-between px-2.5 pb-1.5 pt-2.5 md:flex-col md:items-start md:gap-1">
+      <header className="flex items-center justify-between px-2.5 pb-1.5 pt-2.5 @min-[460px]/week:flex-col @min-[460px]/week:items-start @min-[460px]/week:gap-1">
         <span className={cn('text-[10px] font-bold uppercase tracking-[0.08em]', SECONDARY_TEXT)}>
           {weekday(new Date(`${day.dateKey}T12:00:00`))}
         </span>
@@ -555,8 +556,10 @@ export default function PlanCalendar({
             onSelect={onSelect}
           />
         ) : (
-          <div className="flex flex-1 flex-col overflow-x-auto">
-            <div className="grid flex-1 gap-2 p-3 md:min-w-[680px] md:grid-cols-7">
+          // Seven across when the card is wide; on narrower cards the week wraps
+          // into two rows (4 + 3) so titles never break mid-word.
+          <div className="@container/week flex flex-1 flex-col">
+            <div className="grid flex-1 grid-cols-1 gap-2 p-3 @min-[460px]/week:grid-cols-4 @min-[860px]/week:grid-cols-7">
               {inHistory
                 ? historyDays.map((day) => <HistoryDay key={day.dateKey} day={day} />)
                 : visible.map((day) => (

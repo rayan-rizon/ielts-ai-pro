@@ -13,7 +13,7 @@ import { FocusSkillsCard } from './EvidenceCards';
 import NextWeekCard from './NextWeekCard';
 import PlanRunway from './PlanRunway';
 import TaskPanel from './TaskPanel';
-import { findNextByDate } from './runwayModel';
+import { findNextByDate, heldSkills } from './runwayModel';
 import { formatMinutes } from './dashboardUtils';
 import { buildPracticeHistory, summarizeWeek, taskKey } from './studyPlanModel';
 import { useLearningPathDashboard } from './useLearningPathDashboard';
@@ -109,6 +109,8 @@ function StudyPlanView({ dashboard, history, todayKey }) {
     planDays,
     sevenDays,
     phases,
+    readiness,
+    targetBand,
     primaryTask,
     startTask,
     toggleTask,
@@ -174,6 +176,7 @@ function StudyPlanView({ dashboard, history, todayKey }) {
         nextKey={taskKey(nextTask)}
         onSelect={selectTask}
         onCustomize={openCustomize}
+        held={heldSkills(readiness, targetBand)}
       />
 
       {/* Calendar and the selected session share one row and one height. */}

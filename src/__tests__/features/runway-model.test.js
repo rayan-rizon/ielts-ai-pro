@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildRunway, findNextByDate } from '@/features/learning/components/dashboard/runwayModel';
+import {
+  buildRunway,
+  findNextByDate,
+  heldSkills,
+} from '@/features/learning/components/dashboard/runwayModel';
 
 const day = (dateKey, tasks = [], extra = {}) => ({
   dateKey,
@@ -67,5 +71,23 @@ describe('study plan runway', () => {
   it('treats the first unfinished session by date as next', () => {
     expect(findNextByDate(planDays)?.activity_key).toBe('a');
     expect(findNextByDate([day('2026-12-08', [task('x', { is_completed: true })])])).toBeNull();
+  });
+});
+
+describe('heldSkills', () => {
+  const at = (median, count, low) => ({ median, sample_count: count, observed_range: [low, 8] });
+  it('marks a skill held only when it stays at the target across three tests', () => {
+    const held = heldSkills(
+      {
+        modules: {
+          writing: at(7, 22, 6.5),
+          reading: at(7, 2, 7),
+          listening: at(7.5, 5, 6),
+          speaking: at(6.5, 5, 6),
+        },
+      },
+      7
+    );
+    expect(held).toEqual({ writing: 7 });
   });
 });

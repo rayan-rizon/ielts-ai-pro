@@ -68,18 +68,42 @@ const isFixedTask = (task: any, eveDateKey: string | null) =>
   ['exam_assessment', 'timed_assessment', 'vocabulary_review'].includes(task.activity_type);
 
 /**
+ * Whether a week is a rotation week for skills already held at the target. It
+ * follows the calendar, not the plan, so regenerating a plan keeps the rhythm.
+ */
+export function isHeldSkillWeek(weekStart: Date | string) {
+  const days = Math.floor(new Date(weekStart).getTime() / 86_400_000);
+  // 1970-01-01 was a Thursday; +3 makes weeks start on Monday.
+  return Math.floor((days + 3) / 7) % 2 === 0;
+}
+
+/**
  * Sessions each IELTS module needs this week, most urgent first. Every module is
  * planned every week so the plan builds the whole band score; modules further
  * below the target come first and a band or more short gets a second session.
+ *
+ * When a week has fewer sessions than modules, the last in line misses out, and
+ * that is always a skill already held at the target. On held-skill weeks such a
+ * skill moves ahead of the least urgent other module, so it comes back every
+ * other week instead of disappearing until the exam.
  */
-export function getWeeklyModuleDemand(readiness: any, targetBand = 7) {
+export function getWeeklyModuleDemand(
+  readiness: any,
+  targetBand = 7,
+  { heldSkillWeek = false }: { heldSkillWeek?: boolean } = {}
+) {
   const standing = getModuleStanding(readiness, targetBand);
   const rank = { below: 0, unscored: 1, unconfirmed: 2, confirmed: 3 } as const;
   const ordered = [...BAND_MODULES].sort(
     (a, b) =>
       rank[standing[a].status] - rank[standing[b].status] || standing[b].gap - standing[a].gap
   );
-  const firstPass = ordered.map((module) => module as string);
+  let firstPass = ordered.map((module) => module as string);
+  const held = firstPass.filter((module) => standing[module].status === 'confirmed');
+  const working = firstPass.filter((module) => standing[module].status !== 'confirmed');
+  if (heldSkillWeek && held.length && working.length) {
+    firstPass = [...working.slice(0, -1), ...held, working.at(-1) as string];
+  }
   const secondPass = ordered.filter((module) => standing[module].gap >= 1) as string[];
   return { standing, demand: [...firstPass, ...secondPass] };
 }
@@ -106,7 +130,7 @@ function moduleBalanceActivity(module: string, info: ModuleStanding, targetBand:
       stage_key: 'repair',
       evidence_key: `maintenance:${module}`,
       evidence: { class: 'maintenance', observations: info.sample_count },
-      reason: `${label} has been at your target across ${info.sample_count} recent tests. One session a week keeps it there.`,
+      reason: `${label} has been at your target across ${info.sample_count} recent tests. A regular session keeps it there.`,
       success_criterion: `Complete a scored ${label} attempt and check it stays at band ${targetBand} or above.`,
     };
   }
@@ -234,9 +258,15 @@ export function applyWeeklyModuleBalance(
     readiness,
     targetBand = 7,
     eveDateKey = null,
-  }: { readiness: any; targetBand?: number; eveDateKey?: string | null }
+    heldSkillWeek = false,
+  }: {
+    readiness: any;
+    targetBand?: number;
+    eveDateKey?: string | null;
+    heldSkillWeek?: boolean;
+  }
 ) {
-  const { standing, demand } = getWeeklyModuleDemand(readiness, targetBand);
+  const { standing, demand } = getWeeklyModuleDemand(readiness, targetBand, { heldSkillWeek });
   const state: BalanceState = {
     tasks: Object.values(schedule).flat(),
     reserved: {},

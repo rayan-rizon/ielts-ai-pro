@@ -102,3 +102,27 @@ export function findNextByDate(days = []) {
   }
   return null;
 }
+
+/**
+ * Skills held at the target: at or above it across at least three scored tests,
+ * with no recent test more than half a band short. Mirrors the plan generator's
+ * "confirmed" standing, so the page explains a skill the plan rests on purpose.
+ */
+export function heldSkills(readiness, targetBand) {
+  const target = Number(targetBand);
+  const held = {};
+  Object.entries(readiness?.modules || {}).forEach(([module, data]) => {
+    const median = Number(data?.median);
+    const lowest = Number(data?.observed_range?.[0] ?? data?.median);
+    if (
+      Number.isFinite(target) &&
+      Number(data?.sample_count) >= 3 &&
+      Number.isFinite(median) &&
+      median >= target &&
+      lowest >= target - 0.5
+    ) {
+      held[module] = median;
+    }
+  });
+  return held;
+}

@@ -1367,6 +1367,7 @@ export function buildSevenDaySchedule({
     readiness,
     targetBand,
     eveDateKey,
+    heldSkillWeek: moduleBalance.isHeldSkillWeek(start),
   });
   assignedMinutes -= balance.minutesSaved;
   grammarMinutes -= balance.removedGrammarMinutes;

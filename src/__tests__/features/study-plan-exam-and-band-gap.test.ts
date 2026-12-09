@@ -9,6 +9,10 @@ import {
   normalizeStudyAvailability,
   recommendAssessmentMode,
 } from '../../../supabase/functions/_shared/learningPathV2';
+import {
+  getWeeklyModuleDemand,
+  isHeldSkillWeek,
+} from '../../../supabase/functions/_shared/learningPathModuleBalance';
 
 const TODAY = '2026-11-23';
 const addDays = (key: string, days: number) =>
@@ -274,6 +278,21 @@ describe('every module is planned every week, weakest first', () => {
     });
   });
 
+  it('brings a held skill back every other week when there are fewer sessions than skills', () => {
+    const threeDays = normalizeStudyAvailability({
+      timezone: 'UTC',
+      days: { monday: 40, wednesday: 40, saturday: 40 },
+    });
+    const held = weeks(plan(moduleAt(7.5, 5, [7, 8]), threeDays)).map((week) =>
+      count(week, 'speaking')
+    );
+    // Some weeks have no room for it, but it is never gone two weeks running.
+    expect(held.filter(Boolean).length).toBeGreaterThanOrEqual(2);
+    held.slice(1).forEach((sessions, index) => {
+      expect(sessions + held[index]).toBeGreaterThanOrEqual(1);
+    });
+  });
+
   it('never plans more minutes on a day than the learner has', () => {
     const result = plan(moduleAt(6.5, 3, [6, 6.5]));
     const byDate: Record<string, number> = {};
@@ -322,6 +341,31 @@ describe('every module is planned every week, weakest first', () => {
     allTasks(result)
       .filter((task: any) => task.scheduled_date >= addDays(TODAY, 2))
       .forEach((task: any) => expect(task.reason).toMatch(/tomorrow or today/));
+  });
+});
+
+describe('held-skill weeks', () => {
+  it('alternates by calendar week, Monday to Sunday', () => {
+    const monday = isHeldSkillWeek('2026-11-23');
+    expect(isHeldSkillWeek('2026-11-29')).toBe(monday);
+    expect(isHeldSkillWeek('2026-11-30')).toBe(!monday);
+    expect(isHeldSkillWeek('2026-12-07')).toBe(monday);
+  });
+
+  it('moves a held skill ahead of the least urgent working skill on its week', () => {
+    const readiness = {
+      missing_diagnostics: [],
+      modules: {
+        reading: { median: 6, sample_count: 5, observed_range: [5.5, 6.5] },
+        listening: { median: 6.5, sample_count: 5, observed_range: [6, 7] },
+        speaking: { median: 6.5, sample_count: 5, observed_range: [6, 7] },
+        writing: { median: 7, sample_count: 22, observed_range: [6.5, 8] },
+      },
+    };
+    const usual = getWeeklyModuleDemand(readiness, 7).demand;
+    const rotated = getWeeklyModuleDemand(readiness, 7, { heldSkillWeek: true }).demand;
+    expect(usual.indexOf('writing')).toBe(3);
+    expect(rotated.indexOf('writing')).toBe(2);
   });
 });
 

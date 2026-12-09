@@ -20,7 +20,11 @@ function useCountIn(target) {
   const [value, setValue] = useState(target);
   const ran = useRef(false);
   useEffect(() => {
-    if (ran.current || !Number.isFinite(target) || target <= 0) return undefined;
+    // Count in once per visit; later changes (a new exam date) show straight away.
+    if (ran.current || !Number.isFinite(target) || target <= 0) {
+      setValue(target);
+      return undefined;
+    }
     ran.current = true;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
     const from = target + 15;
@@ -56,17 +60,17 @@ function Countdown({ runway, daysLeft, examDate, examDatePassed, onCustomize }) 
       />
       {runway.hasExam ? (
         <>
-          <p className="flex items-baseline gap-3 md:flex-col md:items-start md:gap-0">
+          <p className="flex items-baseline gap-3 lg:flex-col lg:items-start lg:gap-0">
             <span
               className={cn(
                 NUM,
-                'text-[44px] font-semibold leading-[0.9] tracking-[-0.05em] text-[#3f47b8] sm:text-[56px] md:text-[60px] lg:text-[72px] dark:text-[#c3c7ff]'
+                'text-[44px] font-semibold leading-[0.9] tracking-[-0.05em] text-[#3f47b8] sm:text-[56px] lg:text-[72px] dark:text-[#c3c7ff]'
               )}
             >
               <span className="sr-only">{daysLeft}</span>
               <span aria-hidden="true">{shown}</span>
             </span>
-            <span className="plan-runway-rise text-[15px] font-extrabold tracking-tight text-slate-900 md:mt-3 dark:text-white">
+            <span className="plan-runway-rise text-[15px] font-extrabold tracking-tight text-slate-900 lg:mt-3 dark:text-white">
               days to your exam
             </span>
           </p>
@@ -151,6 +155,7 @@ export default function PlanRunway({
   nextKey,
   onSelect,
   onCustomize,
+  held,
 }) {
   const runway = useMemo(
     () => buildRunway({ planDays, phases, daysLeft, examDatePassed }),
@@ -171,7 +176,7 @@ export default function PlanRunway({
     <section
       aria-label="Route to exam day"
       data-focus={activeFocus || undefined}
-      className="plan-runway grid min-w-0 overflow-hidden rounded-xl border border-[#d8dbf6] bg-linear-to-b from-white to-[#faf9ff] md:grid-cols-[196px_minmax(0,1fr)] lg:grid-cols-[236px_minmax(0,1fr)] dark:border-white/[0.08] dark:from-[#141319] dark:to-[#100f15]"
+      className="plan-runway grid min-w-0 overflow-hidden rounded-xl border border-[#d8dbf6] bg-linear-to-b from-white to-[#faf9ff] lg:grid-cols-[236px_minmax(0,1fr)] dark:border-white/[0.08] dark:from-[#141319] dark:to-[#100f15]"
     >
       <Countdown
         runway={runway}
@@ -182,145 +187,144 @@ export default function PlanRunway({
       />
 
       <div className="flex min-w-0 flex-col px-4 pb-3.5 pt-4 sm:px-6 lg:pl-7">
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-4 sm:grid-cols-[minmax(0,1fr)_56px]">
-          <div className="min-w-0">
-            {/* Bracket over the whole span: what is left on this route. */}
-            <div className="plan-runway-span relative mb-2.5 h-[26px] text-center">
-              <span className="relative inline-flex items-baseline gap-4 bg-white px-3 text-xs text-slate-500 dark:bg-[#141319] dark:text-slate-400">
-                <span>
-                  <b
-                    className={cn(
-                      NUM,
-                      'mr-1 text-base font-semibold text-slate-900 dark:text-white'
-                    )}
-                  >
-                    {runway.sessionsLeft}
-                  </b>
-                  sessions planned
-                </span>
-                <span>
-                  <b
-                    className={cn(
-                      NUM,
-                      'mr-1 text-base font-semibold text-slate-900 dark:text-white'
-                    )}
-                  >
-                    {formatMinutes(runway.minutesLeft)}
-                  </b>
-                  of study
-                </span>
-              </span>
-            </div>
-
-            <div className="relative h-[150px]">
-              {runway.stages.length > 0 && (
-                <div className="absolute inset-x-0 top-0 h-[34px]">
-                  {runway.stages.map((stage, index) => (
-                    <div
-                      key={stage.key}
+        {/* Below ~700px the route scrolls sideways instead of squeezing its
+            stage names and dates together. */}
+        <div className="plan-runway-scroll -mx-4 overflow-x-auto overscroll-x-contain px-4 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:-mx-6 sm:px-6">
+          <div className="grid min-w-[600px] grid-cols-[minmax(0,1fr)_56px] items-start gap-x-4">
+            <div className="min-w-0">
+              {/* Bracket over the whole span: what is left on this route. */}
+              <div className="plan-runway-span relative mb-2.5 h-[26px] text-center">
+                <span className="relative inline-flex items-baseline gap-4 bg-white px-3 text-xs text-slate-500 dark:bg-[#141319] dark:text-slate-400">
+                  <span>
+                    <b
                       className={cn(
-                        'plan-runway-stage absolute top-0 pl-0.5 text-[11px] font-bold leading-tight sm:truncate sm:text-xs',
-                        stage.current
-                          ? 'text-[#3f47b8] dark:text-[#c3c7ff]'
-                          : 'text-slate-500 dark:text-slate-400'
+                        NUM,
+                        'mr-1 text-base font-semibold text-slate-900 dark:text-white'
                       )}
-                      style={{
-                        left: pct(stage.start, span),
-                        width: `calc(${pct(stage.end - stage.start, span)} - 4px)`,
-                        '--i': index,
-                      }}
                     >
-                      {stage.name}
-                      {stage.dateRange && (
-                        <span
-                          className={cn('block font-medium', !stage.current && 'max-sm:hidden')}
-                        >
-                          {stage.dateRange}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* The line: planned stretch, then the part planned after this one. */}
-              <div className="absolute inset-x-0 top-[46px] flex h-1.5 gap-1">
-                <span
-                  className="plan-runway-line h-1.5 rounded-full bg-linear-to-r from-[#5a63df] from-[3%] to-[#cdd1fb] to-[3%] dark:to-[#3a3d78]"
-                  style={{ flex: runway.planEnd }}
-                />
-                {runway.planEnd < span && (
-                  <span
-                    className="plan-runway-line h-1.5 rounded-full bg-[repeating-linear-gradient(90deg,#dddcea_0_6px,transparent_6px_10px)] dark:bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.12)_0_6px,transparent_6px_10px)]"
-                    style={{ flex: span - runway.planEnd, animationDelay: '120ms' }}
-                  />
-                )}
-              </div>
-              <span
-                aria-hidden="true"
-                className="plan-runway-pin absolute left-0 top-8 h-[34px] w-0.5 rounded-full bg-slate-900 dark:bg-white"
-              />
-
-              <div className="absolute inset-x-0 top-[49px] h-0">
-                {runway.sessions.map((session, index) => (
-                  <RunwayDot
-                    key={taskKey(session.task)}
-                    session={session}
-                    span={span}
-                    index={index}
-                    selected={taskKey(session.task) === selectedKey}
-                    isNext={taskKey(session.task) === nextKey}
-                    onSelect={onSelect}
-                  />
-                ))}
-              </div>
-
-              <div className="absolute inset-x-0 top-[84px] h-5" aria-hidden="true">
-                {runway.ticks.map((tick, index) => (
-                  <span
-                    key={tick.offset}
-                    className={cn(
-                      'plan-runway-tick absolute -translate-x-1/2 whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400',
-                      index % 2 === 1 && 'max-sm:hidden'
-                    )}
-                    style={{ left: pct(tick.offset + 0.5, span) }}
-                  >
-                    {shortDate(tick.date)}
+                      {runway.sessionsLeft}
+                    </b>
+                    sessions planned
                   </span>
-                ))}
+                  <span>
+                    <b
+                      className={cn(
+                        NUM,
+                        'mr-1 text-base font-semibold text-slate-900 dark:text-white'
+                      )}
+                    >
+                      {formatMinutes(runway.minutesLeft)}
+                    </b>
+                    of study
+                  </span>
+                </span>
               </div>
 
-              {/* Small bracket under the first week: this week's time. */}
-              <div
-                className="plan-runway-week absolute -left-1.5 top-[108px]"
-                style={{ width: `calc(${pct(firstWeekEnd, span)} + 12px)` }}
-              >
+              <div className="relative h-[150px]">
+                {runway.stages.length > 0 && (
+                  <div className="absolute inset-x-0 top-0 h-[34px]">
+                    {runway.stages.map((stage, index) => (
+                      <div
+                        key={stage.key}
+                        className={cn(
+                          'plan-runway-stage absolute top-0 truncate pl-0.5 text-[11px] font-bold leading-tight sm:text-xs',
+                          stage.current
+                            ? 'text-[#3f47b8] dark:text-[#c3c7ff]'
+                            : 'text-slate-500 dark:text-slate-400'
+                        )}
+                        style={{
+                          left: pct(stage.start, span),
+                          width: `calc(${pct(stage.end - stage.start, span)} - 4px)`,
+                          '--i': index,
+                        }}
+                      >
+                        {stage.name}
+                        {stage.dateRange && (
+                          <span className="block font-medium">{stage.dateRange}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* The line: planned stretch, then the part planned after this one. */}
+                <div className="absolute inset-x-0 top-[46px] flex h-1.5 gap-1">
+                  <span
+                    className="plan-runway-line h-1.5 rounded-full bg-linear-to-r from-[#5a63df] from-[3%] to-[#cdd1fb] to-[3%] dark:to-[#3a3d78]"
+                    style={{ flex: runway.planEnd }}
+                  />
+                  {runway.planEnd < span && (
+                    <span
+                      className="plan-runway-line h-1.5 rounded-full bg-[repeating-linear-gradient(90deg,#dddcea_0_6px,transparent_6px_10px)] dark:bg-[repeating-linear-gradient(90deg,rgba(255,255,255,0.12)_0_6px,transparent_6px_10px)]"
+                      style={{ flex: span - runway.planEnd, animationDelay: '120ms' }}
+                    />
+                  )}
+                </div>
                 <span
                   aria-hidden="true"
-                  className="block h-2 rounded-b-md border-x-[1.5px] border-b-[1.5px] border-[#d5d8fb] dark:border-[#3a3d78]"
+                  className="plan-runway-pin absolute left-0 top-8 h-[34px] w-0.5 rounded-full bg-slate-900 dark:bg-white"
                 />
-                <p className="mt-1.5 whitespace-nowrap pl-1.5 text-xs text-slate-500 dark:text-slate-400">
-                  <b className={cn(NUM, 'text-sm font-semibold text-slate-900 dark:text-white')}>
-                    {formatMinutes(doneMinutes)}
-                  </b>{' '}
-                  of {formatMinutes(plannedMinutes)} done this week
-                </p>
+
+                <div className="absolute inset-x-0 top-[49px] h-0">
+                  {runway.sessions.map((session, index) => (
+                    <RunwayDot
+                      key={taskKey(session.task)}
+                      session={session}
+                      span={span}
+                      index={index}
+                      selected={taskKey(session.task) === selectedKey}
+                      isNext={taskKey(session.task) === nextKey}
+                      onSelect={onSelect}
+                    />
+                  ))}
+                </div>
+
+                <div className="absolute inset-x-0 top-[84px] h-5" aria-hidden="true">
+                  {runway.ticks.map((tick) => (
+                    <span
+                      key={tick.offset}
+                      className={cn(
+                        'plan-runway-tick absolute -translate-x-1/2 whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400'
+                      )}
+                      style={{ left: pct(tick.offset + 0.5, span) }}
+                    >
+                      {shortDate(tick.date)}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Small bracket under the first week: this week's time. */}
+                <div
+                  className="plan-runway-week absolute -left-1.5 top-[108px]"
+                  style={{ width: `calc(${pct(firstWeekEnd, span)} + 12px)` }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="block h-2 rounded-b-md border-x-[1.5px] border-b-[1.5px] border-[#d5d8fb] dark:border-[#3a3d78]"
+                  />
+                  <p className="mt-1.5 whitespace-nowrap pl-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <b className={cn(NUM, 'text-sm font-semibold text-slate-900 dark:text-white')}>
+                      {formatMinutes(doneMinutes)}
+                    </b>{' '}
+                    of {formatMinutes(plannedMinutes)} done this week
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
 
-          {runway.hasExam && (
-            <div className="plan-runway-exam hidden flex-col items-start gap-1.5 pt-[72px] sm:flex">
-              <i
-                aria-hidden="true"
-                className="block h-3.5 w-3.5 rotate-45 rounded-[3px] bg-slate-900 dark:bg-white"
-              />
-              <b className="text-[13px] text-slate-900 dark:text-white">Exam</b>
-              <span className="text-xs text-slate-500 dark:text-slate-400">
-                {shortDate(keyDate(String(examDate).slice(0, 10)))}
-              </span>
-            </div>
-          )}
+            {runway.hasExam && (
+              <div className="plan-runway-exam flex flex-col items-start gap-1.5 pt-[72px]">
+                <i
+                  aria-hidden="true"
+                  className="block h-3.5 w-3.5 rotate-45 rounded-[3px] bg-slate-900 dark:bg-white"
+                />
+                <b className="text-[13px] text-slate-900 dark:text-white">Exam</b>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {shortDate(keyDate(String(examDate).slice(0, 10)))}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#eceafa] pt-3 text-xs text-slate-500 dark:border-white/[0.07] dark:text-slate-400">
@@ -342,6 +346,16 @@ export default function PlanRunway({
                 <i aria-hidden="true" className={cn('plan-runway-key', `plan-skill-${skill}`)} />
                 {getModuleStyle(skill).label}
               </button>
+            ) : held?.[skill] !== undefined ? (
+              // Held at the target: the plan rests it and brings it back every other week.
+              <span
+                key={skill}
+                className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300"
+                title={`${getModuleStyle(skill).label} is holding at band ${held[skill].toFixed(1)}, your target, so the plan gives the time to weaker skills. It comes back every other week to keep it there.`}
+              >
+                <Check aria-hidden="true" className="h-3 w-3" strokeWidth={3} />
+                {getModuleStyle(skill).label} · on target
+              </span>
             ) : (
               // A skill with no sessions stays in the key, so its absence reads as a
               // choice the plan made rather than a missing feature.
