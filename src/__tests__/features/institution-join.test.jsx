@@ -19,8 +19,9 @@ vi.mock('@/components/shared/DocumentHead', () => ({ default: () => null }));
 import JoinInstitution from '@/features/institution/pages/JoinInstitution';
 import { joinLinkState, normalizeJoinCode } from '@/features/institution/services/joinLinks';
 import { JoinLinkPanel } from '@/features/institution/components/JoinLinkPanel';
-import { PendingOwnersBanner } from '@/features/institution/components/OwnerInviteStatus';
-import { ownerInviteSummary } from '@/features/institution/services/ownerInvites';
+import { AttentionQueue } from '@/features/institution/components/admin/AttentionQueue';
+import { ownerInviteSummary, ownerStatus } from '@/features/institution/services/ownerInvites';
+import { pricingGrid } from '@/features/institution/services/pricingGrid';
 
 function renderJoin(path = '/institution/join?code=JQ7K-M2XA') {
   return render(
@@ -188,22 +189,77 @@ describe('owner invitation status for admins', () => {
   };
   it('summarises age, reminders and expiry', () => {
     expect(ownerInviteSummary(waiting, now)).toMatch(
-      /^Owner has not joined: invited 3 days ago · 1 reminder sent · expires /
+      /^Invited 3 days ago · 1 reminder sent · expires /
     );
     expect(ownerInviteSummary({ ...waiting, owner_invitation: null }, now)).toBe(
-      'Owner invitation expired or missing. Open and resend it.'
+      'No working invitation. Resending gives the owner 30 more days.'
     );
   });
-  it('lists only institutions without an owner and opens them', () => {
-    const onSelect = vi.fn();
+  it('labels owner status for the institutions table', () => {
+    expect(ownerStatus(waiting, now)).toEqual({ tone: 'warn', label: 'Invite sent' });
+    expect(ownerStatus({ ...waiting, owner_invitation: null }, now).label).toBe('Invite expired');
+    expect(ownerStatus({ ...waiting, owner_auth_id: 'u' }, now).label).toBe('Owner joined');
+  });
+  it('queues requests first, then owners who have not joined, with a direct resend', () => {
+    const onResend = vi.fn();
+    const onReviewRequests = vi.fn();
     render(
-      <PendingOwnersBanner
+      <AttentionQueue
         institutions={[waiting, { ...waiting, id: 'joined', name: 'Joined', owner_auth_id: 'u' }]}
-        onSelect={onSelect}
+        pendingCount={2}
+        resendingId={null}
+        onReviewRequests={onReviewRequests}
+        onOpen={vi.fn()}
+        onResend={onResend}
       />
     );
-    expect(screen.queryByText('Joined')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Open to resend' }));
-    expect(onSelect).toHaveBeenCalledWith('school');
+    expect(screen.getByText('Needs attention ·', { exact: false })).toHaveTextContent('3');
+    expect(screen.queryByText(/Joined: owner/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Review' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Resend invite' }));
+    expect(onReviewRequests).toHaveBeenCalled();
+    expect(onResend).toHaveBeenCalledWith(waiting);
+  });
+  it('renders nothing when nothing needs attention', () => {
+    const { container } = render(
+      <AttentionQueue institutions={[]} pendingCount={0} enabled onOpen={vi.fn()} />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('global pricing grid', () => {
+  // `${kind} ${tier} ${months} ${currency} ${quantity} ${amount}`, plus any overrides.
+  const rule = (spec, extra = {}) => {
+    const [kind, tier, months, currency, quantity, amount] = spec.split(' ');
+    return {
+      id: spec,
+      institution_id: null,
+      kind,
+      tier,
+      months: Number(months),
+      currency,
+      quantity: Number(quantity),
+      amount: Number(amount),
+      enabled: true,
+      ...extra,
+    };
+  };
+
+  it('groups by currency with plan rows and bulk threshold columns', () => {
+    const grid = pricingGrid([
+      rule('default premium 1 USD 1 14.99'),
+      rule('default pro 1 USD 1 9.99'),
+      rule('bulk pro 1 USD 50 8.49'),
+      rule('bulk pro 1 USD 10 8.99'),
+      rule('default pro 1 BDT 1 699'),
+      rule('override pro 1 USD 1 5', { institution_id: 'school' }),
+    ]);
+    expect(grid.map((g) => g.currency)).toEqual(['BDT', 'USD']);
+    const usd = grid[1];
+    expect(usd.thresholds).toEqual([10, 50]);
+    expect(usd.rows.map((r) => r.key)).toEqual(['pro-1', 'premium-1']);
+    expect(usd.rows[0].bulk[50].amount).toBe(8.49);
+    expect(usd.rows[1].bulk[10]).toBeUndefined();
   });
 });

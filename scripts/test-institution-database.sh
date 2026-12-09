@@ -34,11 +34,16 @@ PYCODE
  -f "$repo_root/supabase/migrations/20261015130423_institution_dashboard_branding.sql" \
  -f "$repo_root/supabase/migrations/20261209185743_institution_bulk_offers_and_access_fast_path.sql" \
  -f "$repo_root/supabase/migrations/20261210120000_institution_owner_onboarding_and_join_links.sql" \
+ -f "$repo_root/supabase/migrations/20261210160000_institution_seat_expiry_owner_notices.sql" \
+ -f "$repo_root/supabase/migrations/20261210170000_institution_seat_renewal.sql" \
  -f "$repo_root/supabase/tests/institution/lifecycle.sql" \
  -f "$repo_root/supabase/tests/institution/branding.sql" \
  -f "$repo_root/supabase/tests/institution/applications.sql" \
  -f "$repo_root/supabase/tests/institution/bulk-offers.sql" \
- -f "$repo_root/supabase/tests/institution/onboarding-join.sql"
+ -f "$repo_root/supabase/tests/institution/onboarding-join.sql" \
+ -f "$repo_root/supabase/tests/institution/expiry.sql" \
+ -f "$repo_root/supabase/tests/institution/expiry-notices.sql" \
+ -f "$repo_root/supabase/tests/institution/renewal.sql"
 python3 "$repo_root/supabase/tests/institution/concurrency.py" "$pg_bin/psql" "$scratch/socket"
 python3 "$repo_root/supabase/tests/institution/access_lock.py" "$pg_bin/psql" "$scratch/socket"
 python3 "$repo_root/supabase/tests/institution/join_concurrency.py" "$pg_bin/psql" "$scratch/socket"

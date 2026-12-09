@@ -111,10 +111,11 @@ describe('InstitutionWorkspace', () => {
     );
 
     await screen.findByRole('heading', { name: 'Oxford English Academy' });
-    expect(screen.getByText('Available seats')).toBeInTheDocument();
-    expect(screen.getByText('Invitations sent')).toBeInTheDocument();
-    expect(screen.getByText('Active students')).toBeInTheDocument();
-    expect(screen.getByText('Seat balance')).toBeInTheDocument();
+    // The owner view lists setup steps and one seat ledger instead of four stat cards.
+    const progress = screen.getByRole('region', { name: 'Setup progress' });
+    expect(progress).toHaveTextContent('Students invited');
+    expect(screen.getByRole('region', { name: 'Seat ledger' })).toHaveTextContent('To hand out');
+    expect(screen.queryByRole('region', { name: 'Owner has not joined' })).not.toBeInTheDocument();
   });
 
   it('renders students tab and filters students list', async () => {
@@ -188,10 +189,65 @@ describe('InstitutionWorkspace', () => {
       </MemoryRouter>
     );
 
-    await screen.findByText('Platform admin management');
+    await screen.findByRole('heading', { name: 'Oxford English Academy' });
+    expect(screen.getByRole('link', { name: /Owner view/ })).toHaveAttribute(
+      'href',
+      '/institution?institution=school'
+    );
+    // This fixture's owner has not joined, so the admin sees the resend prompt first.
+    expect(screen.getByRole('region', { name: 'Owner has not joined' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Resend owner invite' }));
+    await waitFor(() =>
+      expect(state.request).toHaveBeenCalledWith('invite_owner', {
+        institution_id: 'school',
+        email: 'owner@academy.org',
+      })
+    );
     expect(screen.getByRole('button', { name: 'Grant free seats' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit institution' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Institution pricing' })).toBeInTheDocument();
+  });
+
+  it('pauses an institution only after confirmation and shows the paused state', async () => {
+    let status = 'active';
+    state.request.mockImplementation(async (action, payload) => {
+      if (action === 'update') status = payload.status;
+      return { ...mockDetailData, institution: { ...mockDetailData.institution, status } };
+    });
+    render(
+      <MemoryRouter initialEntries={['/admin?tab=institutions']}>
+        <InstitutionWorkspace institutionId="school" admin />
+      </MemoryRouter>
+    );
+    await screen.findByRole('heading', { name: 'Oxford English Academy' });
+    expect(screen.queryByRole('status', { name: 'Institution paused' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pause institution' }));
+    expect(state.request).not.toHaveBeenCalledWith('update', expect.anything());
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm pause' }));
+    await waitFor(() =>
+      expect(state.request).toHaveBeenCalledWith('update', {
+        institution_id: 'school',
+        status: 'suspended',
+        reason: 'Institution paused by platform admin',
+      })
+    );
+    const notice = await screen.findByRole('status', { name: 'Institution paused' });
+    expect(notice).toHaveTextContent('keep it until their seat ends');
+    expect(screen.getByText('Paused')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Resume institution' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm resume' }));
+    await waitFor(() =>
+      expect(state.request).toHaveBeenCalledWith('update', {
+        institution_id: 'school',
+        status: 'active',
+        reason: 'Institution resumed by platform admin',
+      })
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('status', { name: 'Institution paused' })).not.toBeInTheDocument()
+    );
   });
 });
 
@@ -233,11 +289,27 @@ describe('InstitutionAdmin', () => {
     );
 
     await screen.findByRole('heading', { name: 'Institutions' });
-    expect(screen.getByRole('heading', { name: 'Oxford English Academy' })).toBeInTheDocument();
-    // No owner has joined this fixture yet, so it is also listed as waiting for its owner.
     expect(
-      screen.getByRole('region', { name: 'Institutions waiting for their owner' })
-    ).toHaveTextContent('Owner invitation expired or missing');
-    expect(screen.getByText('Disable new institution operations')).toBeInTheDocument();
+      screen.getByRole('button', { name: 'Manage Oxford English Academy' })
+    ).toBeInTheDocument();
+    // The fixture has no owner yet, so the attention queue offers a one-click resend.
+    const queue = screen.getByRole('region', { name: 'Needs attention' });
+    expect(queue).toHaveTextContent('Oxford English Academy: owner has not joined');
+    fireEvent.click(screen.getByRole('button', { name: 'Resend invite' }));
+    await waitFor(() =>
+      expect(state.request).toHaveBeenCalledWith('invite_owner', {
+        institution_id: 'school',
+        email: 'owner@academy.org',
+        reason: 'Owner invitation resent from the attention queue',
+      })
+    );
+    // The program-wide switch is gone: the system stays on.
+    expect(
+      screen.queryByRole('button', { name: /pause access|turn on access/i })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Pricing' }));
+    expect(
+      await screen.findByRole('region', { name: 'Default and bulk pricing' })
+    ).toBeInTheDocument();
   });
 });

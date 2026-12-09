@@ -1,68 +1,33 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { RefreshCw, ShieldAlert, CheckCircle2, Copy, DollarSign, Gift } from 'lucide-react';
+import { CheckCircle2, Copy } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { cn } from '@/lib/cn';
 import { institutionRequest } from '../services/institutions';
 import InstitutionHistory from './InstitutionHistory';
 import PricingTable from './PricingTable';
 import OperationDialog from './OperationDialog';
-import StatusBadge from './StatusBadge';
 import OverviewTab from './tabs/OverviewTab';
 import StudentsTab from './tabs/StudentsTab';
 import SubscriptionTab from './tabs/SubscriptionTab';
 import BillingTab from './tabs/BillingTab';
 import SettingsTab from './tabs/SettingsTab';
-import { TABS, ADMIN_TABS, TAB_LABELS } from './institutionUtils';
+import { TABS, ADMIN_TABS } from './institutionUtils';
+import { WorkspaceHeader, WorkspaceTabs } from './workspace/WorkspaceHeader';
+import { OwnerJoinNotice } from './workspace/OwnerJoinNotice';
+import { PausedNotice } from './workspace/PauseInstitution';
+import { RenewalInviteNotice, RenewingStudents } from './workspace/Renewal';
+import { useRenewal } from './workspace/useRenewal';
+import { InstitutionWorkspaceSkeleton } from './InstitutionSkeletons';
+
+const ADMIN_ONLY_TABS = ADMIN_TABS.filter((t) => !TABS.includes(t));
 
 // Re-export shared components for backwards compatibility
 export { PricingTable } from './PricingTable';
 export { InstitutionAdmin } from './InstitutionAdmin';
 export { StatusBadge } from './StatusBadge';
-
-function AdminToolbar({ busy, open, act, ownerEmail }) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-8 border-[#e4e2f0] text-xs font-semibold hover:bg-[#f7f6fd] hover:border-[#5a63df]/40 hover:text-[#5a63df] dark:border-white/10 dark:hover:bg-white/5 dark:hover:text-white cursor-pointer"
-        onClick={() => open('update', 'Edit institution')}
-      >
-        Edit institution
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={busy}
-        className="h-8 border-[#e4e2f0] text-xs font-semibold hover:bg-[#f7f6fd] hover:border-[#5a63df]/40 hover:text-[#5a63df] dark:border-white/10 dark:hover:bg-white/5 dark:hover:text-white cursor-pointer"
-        onClick={() => act('invite_owner', { email: ownerEmail })}
-      >
-        Invite owner
-      </Button>
-      <Button
-        size="sm"
-        className="h-8 bg-[#5a63df] text-white hover:bg-[#4d55c7] active:scale-[0.98] text-xs font-bold shadow-xs cursor-pointer"
-        onClick={() => open('grant', 'Grant free seats')}
-      >
-        <Gift className="mr-1.5 h-3.5 w-3.5" />
-        Grant free seats
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-8 border-[#e4e2f0] text-xs font-semibold hover:bg-[#f7f6fd] hover:border-[#5a63df]/40 hover:text-[#5a63df] dark:border-white/10 dark:hover:bg-white/5 dark:hover:text-white cursor-pointer"
-        onClick={() => open('pricing', 'Set institution pricing')}
-      >
-        <DollarSign className="mr-1.5 h-3.5 w-3.5" />
-        Set pricing
-      </Button>
-    </div>
-  );
-}
 
 function InviteResultBanner({ result, onDismiss }) {
   const handleCopy = async () => {
@@ -99,33 +64,6 @@ function InviteResultBanner({ result, onDismiss }) {
         </Button>
       </div>
     </Card>
-  );
-}
-
-function TabNavigation({ tabs, activeTab, onTabSelect }) {
-  return (
-    <nav
-      aria-label="Institution sections"
-      className="flex flex-wrap gap-1.5 border-b border-[#e4e2f0] dark:border-white/10 pb-3"
-    >
-      {tabs.map((t) => (
-        <Button
-          key={t}
-          variant="ghost"
-          size="sm"
-          aria-current={activeTab === t ? 'page' : undefined}
-          onClick={() => onTabSelect(t)}
-          className={cn(
-            'h-8 px-3 text-xs font-semibold transition-all cursor-pointer',
-            activeTab === t
-              ? 'bg-[#5a63df] text-white hover:bg-[#4d55c7] hover:text-white shadow-xs'
-              : 'border border-[#e4e2f0] bg-white text-muted-foreground hover:bg-[#f7f6fd] hover:border-[#5a63df]/40 hover:text-[#5a63df] dark:border-white/10 dark:bg-[#141319] dark:hover:bg-white/5 dark:hover:text-white'
-          )}
-        >
-          {TAB_LABELS[t]}
-        </Button>
-      ))}
-    </nav>
   );
 }
 
@@ -195,37 +133,6 @@ function buildOperationPayload(operation, fields, institutionId) {
   return payload;
 }
 
-function WorkspaceHeader({ institution, refreshing, busy, onRefresh }) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-4">
-      <div className="min-w-0">
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
-            {institution.name}
-          </h1>
-          <StatusBadge status={institution.status} />
-        </div>
-        <p className="text-xs text-muted-foreground mt-1">
-          Student subscription access · Currency:{' '}
-          <span className="font-mono font-medium text-foreground">{institution.currency}</span> ·
-          Owner: <span className="font-medium text-foreground">{institution.owner_email}</span>
-        </p>
-      </div>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={onRefresh}
-        disabled={busy || refreshing}
-        aria-label="Refresh institution details"
-        className="h-9 font-medium"
-      >
-        <RefreshCw className={cn('mr-1.5 h-3.5 w-3.5', refreshing && 'animate-spin')} />
-        {refreshing ? 'Refreshing…' : 'Refresh'}
-      </Button>
-    </div>
-  );
-}
-
 function WorkspaceAdminPricingSection({ pricing, onOpenPricing }) {
   return (
     <Card className="p-5 sm:p-6 space-y-4">
@@ -283,6 +190,8 @@ function WorkspaceTabContent({
   buy,
   checkoutSuccess,
   institutionId,
+  onOverviewAction,
+  renewal,
 }) {
   if (admin) {
     const adminTab = WorkspaceAdminTabContent({
@@ -296,7 +205,16 @@ function WorkspaceTabContent({
   }
 
   if (tab === 'overview') {
-    return <OverviewTab counts={counts} seats={seats} />;
+    return (
+      <OverviewTab
+        institution={data.institution}
+        seats={seats}
+        orders={data.orders}
+        counts={counts}
+        admin={admin}
+        onAction={onOverviewAction}
+      />
+    );
   }
 
   if (tab === 'students') {
@@ -329,14 +247,17 @@ function WorkspaceTabContent({
 
   if (tab === 'subscription') {
     return (
-      <SubscriptionTab
-        institution={data.institution}
-        purchase={purchase}
-        setPurchase={setPurchase}
-        quote={quote}
-        buy={buy}
-        busy={busy}
-      />
+      <div className="space-y-3">
+        <RenewingStudents seats={renewal.seats} onClear={renewal.clear} />
+        <SubscriptionTab
+          institution={data.institution}
+          purchase={purchase}
+          setPurchase={setPurchase}
+          quote={quote}
+          buy={buy}
+          busy={busy}
+        />
+      </div>
     );
   }
 
@@ -387,6 +308,7 @@ export default function InstitutionWorkspace({
   const [purchase, setPurchase] = useState({ tier: 'pro', months: 1, quantity: 10 });
   const [quote, setQuote] = useState(null);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const renewal = useRenewal({ data, params, setParams, setPurchase });
 
   const load = useCallback(async () => {
     try {
@@ -460,6 +382,7 @@ export default function InstitutionWorkspace({
         institution_id: institutionId,
         ...purchase,
         request_id: requestId,
+        ...(renewal.ids.length ? { renew_seat_ids: renewal.ids } : {}),
       });
       if (checkout) window.location.assign(result.url);
       else setQuote(result);
@@ -468,6 +391,12 @@ export default function InstitutionWorkspace({
     } finally {
       setBusy(false);
     }
+  };
+
+  const inviteRenewal = async (renewalOrderId) => {
+    const result = await act('renew_invite', { order_id: renewalOrderId });
+    const failed = (result?.results || []).filter((r) => r.error).length;
+    if (failed) toast.error(`${failed} renewal invitation(s) need attention in Students`);
   };
 
   const importCsv = async () => {
@@ -495,20 +424,36 @@ export default function InstitutionWorkspace({
   };
 
   if (!data) {
+    if (!error) return <InstitutionWorkspaceSkeleton />;
     return (
-      <Card className="p-8 space-y-4 text-center" role="status">
-        <RefreshCw className="h-6 w-6 animate-spin text-primary dark:text-[#afb5ff] mx-auto" />
-        <p className="text-sm font-semibold text-foreground">{error || 'Loading institution…'}</p>
-        {error && (
-          <Button variant="outline" size="sm" onClick={load}>
-            Retry
-          </Button>
-        )}
+      <Card className="space-y-3 p-6 text-center" role="alert">
+        <p className="text-sm font-bold text-foreground">This institution could not load</p>
+        <p className="text-xs text-muted-foreground">{error}</p>
+        <Button variant="outline" size="sm" onClick={load}>
+          Try again
+        </Button>
       </Card>
     );
   }
 
   const i = data.institution;
+  const selectTab = (selectedTab) =>
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set(sectionKey, selectedTab);
+      return next;
+    });
+  const overviewAction = (action) => {
+    if (action === 'grant') open('grant', 'Grant free seats');
+    else if (action === 'renew')
+      setParams((previous) => {
+        const next = new URLSearchParams(previous);
+        next.set(sectionKey, 'subscription');
+        next.set('renew', '1');
+        return next;
+      });
+    else selectTab(action);
+  };
   const seats = data.seats;
   const counts = computeSeatCounts(seats);
   const allocations = filterAllocations(data.orders);
@@ -528,56 +473,45 @@ export default function InstitutionWorkspace({
         </Card>
       )}
 
-      {admin && (
-        <Card className="p-4 text-xs border-primary/30 dark:border-[#8f97ff]/25 bg-primary/5 dark:bg-[#8f97ff]/[0.06]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <strong className="text-foreground font-bold">Platform admin management</strong>
-              <p className="text-muted-foreground mt-0.5 text-xs">
-                Manage the institution, pricing, access, and history here.
-              </p>
-            </div>
-            <Button asChild variant="outline" size="sm">
-              <Link to={`/institution?institution=${i.id}`}>Open institution panel</Link>
-            </Button>
-          </div>
-        </Card>
-      )}
-
       <WorkspaceHeader
         institution={i}
+        admin={admin}
         refreshing={refreshing}
         busy={busy}
         onRefresh={handleRefresh}
+        open={open}
+        onStatusChange={(status) =>
+          act('update', {
+            status,
+            reason:
+              status === 'suspended'
+                ? 'Institution paused by platform admin'
+                : 'Institution resumed by platform admin',
+          })
+        }
       />
 
-      {admin && <AdminToolbar busy={busy} open={open} act={act} ownerEmail={i.owner_email} />}
-
-      {i.status !== 'active' && (
-        <Card className="flex items-start gap-3 border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200">
-          <ShieldAlert className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
-          <span>
-            New purchases and invitations are paused. Activated student access continues unless
-            admin explicitly revokes it.
-          </span>
-        </Card>
+      {admin && (
+        <OwnerJoinNotice
+          institution={i}
+          busy={busy}
+          onResend={() => act('invite_owner', { email: i.owner_email })}
+        />
       )}
+
+      <PausedNotice status={i.status} admin={admin} />
+      <RenewalInviteNotice orders={data.orders} busy={busy} onInvite={inviteRenewal} />
 
       {inviteResult && (
         <InviteResultBanner result={inviteResult} onDismiss={() => setInviteResult(null)} />
       )}
 
       {!standalone && (
-        <TabNavigation
+        <WorkspaceTabs
           tabs={tabs}
+          adminTabs={ADMIN_ONLY_TABS}
           activeTab={tab}
-          onTabSelect={(selectedTab) =>
-            setParams((previous) => {
-              const next = new URLSearchParams(previous);
-              next.set(sectionKey, selectedTab);
-              return next;
-            })
-          }
+          onTabSelect={selectTab}
         />
       )}
 
@@ -609,6 +543,8 @@ export default function InstitutionWorkspace({
         buy={buy}
         checkoutSuccess={params.get('checkout') === 'success'}
         institutionId={institutionId}
+        onOverviewAction={overviewAction}
+        renewal={renewal}
       />
 
       <OperationDialog

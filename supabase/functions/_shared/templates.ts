@@ -430,6 +430,80 @@ ${footnote(`If the button does not work, copy this link into your browser:<br />
   };
 }
 
+interface InstitutionSeatExpiryInput {
+  institutionName: string;
+  ownerEmail: string;
+  workspaceUrl: string;
+  seats: { email?: string | null; name?: string | null; tier: string; access_until: string }[];
+}
+
+const SEAT_EXPIRY_LIST_LIMIT = 25;
+
+const utcDay = (value: string) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) throw new Error('Invalid seat end date');
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+};
+
+// One email per institution listing the student seats that end within 7 days.
+export function getInstitutionSeatExpiryTemplate(input: InstitutionSeatExpiryInput): EmailTemplate {
+  if (!input.seats.length) throw new Error('No seats to report');
+  const count = input.seats.length;
+  const noun = count === 1 ? 'student seat ends' : 'student seats end';
+  const institution = escapeHtml(input.institutionName);
+  const url = escapeHtml(input.workspaceUrl);
+  const shown = input.seats.slice(0, SEAT_EXPIRY_LIST_LIMIT);
+  const more = count - shown.length;
+  const label = (seat: InstitutionSeatExpiryInput['seats'][number]) =>
+    seat.name ? `${seat.name} (${seat.email || 'no email'})` : seat.email || 'Student';
+  const plan = (tier: string) => (tier === 'premium' ? 'Premium' : 'Pro');
+  const rows = shown
+    .map(
+      (seat) => `<tr>
+  <td style="padding:8px 0;border-bottom:1px solid ${RULE};font-size:14px;color:${BODY_TEXT};word-break:break-all">${escapeHtml(label(seat))}</td>
+  <td style="padding:8px 0 8px 12px;border-bottom:1px solid ${RULE};font-size:14px;color:${BODY_TEXT};white-space:nowrap">${plan(seat.tier)}</td>
+  <td style="padding:8px 0 8px 12px;border-bottom:1px solid ${RULE};font-size:14px;color:${HEADING};font-weight:600;white-space:nowrap;text-align:right">${escapeHtml(utcDay(seat.access_until))}</td>
+</tr>`
+    )
+    .join('');
+  const title = `${count} ${noun} within 7 days`;
+  const reason =
+    'You received this email because you manage this institution workspace. These notices are sent once for each seat end date.';
+  const content = `
+${eyebrow('Seats ending soon')}
+${heading(title)}
+${lead(`Students at ${strong(institution)} lose their paid access on the dates below unless you renew. Their accounts and progress stay.`)}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 20px;border-collapse:collapse">${rows}</table>
+${more > 0 ? paragraph(`And ${more} more. The full list is in your workspace.`, 14) : ''}
+${notice('info', 'To keep them on', 'Renew opens checkout with these students filled in. After payment, invite them with one click; each continues on the day the current seat ends, with no gap.')}
+${button(url, 'Renew these students')}
+${footnote(`Dates are in UTC. If the button does not work, copy this link into your browser:<br /><a href="${url}" style="color:${ACCENT};word-break:break-all;overflow-wrap:anywhere">${url}</a>`)}`;
+  const lines = input.seats
+    .map((seat) => `- ${label(seat)}: ${plan(seat.tier)}, ends ${utcDay(seat.access_until)}`)
+    .join('\n');
+  return {
+    subject: `${title} at ${input.institutionName} | ${BRAND_NAME}`,
+    html: wrapTemplate(
+      content,
+      escapeHtml(`${count} ${noun} at ${input.institutionName} within 7 days.`),
+      BASE_URL,
+      reason,
+      '',
+      {
+        manageUrl: `${BASE_URL}/institution/login`,
+        manageLabel: 'Institution sign-in',
+        showUnsubscribe: false,
+      }
+    ),
+    text: `${title}\n\nStudents at ${input.institutionName} lose their paid access on these dates (UTC) unless you renew. Their accounts and progress stay.\n\n${lines}\n\nTo keep them on: Renew opens checkout with these students filled in. After payment, invite them with one click; each continues on the day the current seat ends, with no gap.\n\nRenew these students: ${input.workspaceUrl}\nSupport: ${SUPPORT_EMAIL}\n\n${reason}\n© ${CURRENT_YEAR} ${BRAND_NAME}`,
+  };
+}
+
 export function getEmailTemplate(type: string, data: any): EmailTemplate {
   const baseUrl = BASE_URL;
   const name = escapeHtml(data?.full_name || 'there');

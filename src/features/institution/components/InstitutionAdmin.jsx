@@ -1,113 +1,21 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import {
-  Building2,
-  Plus,
-  RefreshCw,
-  Search,
-  ChevronRight,
-  Mail,
-  ShieldAlert,
-  ArrowLeft,
-} from 'lucide-react';
+import { Plus, Search, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  PANEL,
-  MICRO,
-  MUTED,
-  Kpi,
-  AdminPageHeader,
-  LiveDot,
-  Empty,
-  Pill,
-} from '@/components/admin/ui/primitives';
+import { AdminButton, AdminPageHeader, NUM, PANEL } from '@/components/admin/ui/primitives';
 import { cn } from '@/lib/cn';
 import { institutionRequest } from '../services/institutions';
-import { StatusBadge } from './StatusBadge';
-import { PricingTable } from './PricingTable';
 import { OperationDialog } from './OperationDialog';
 import InstitutionWorkspace from './InstitutionWorkspace';
 import InstitutionApplications from './InstitutionApplications';
+import { AttentionQueue } from './admin/AttentionQueue';
+import { InstitutionRows } from './admin/InstitutionRows';
+import { PricingMatrix } from './admin/PricingMatrix';
+import { InstitutionAdminSkeleton } from './InstitutionSkeletons';
 
-import { OwnerInviteNote, PendingOwnersBanner } from './OwnerInviteStatus';
-
-function InstitutionCard({ institution, onSelect }) {
-  const formattedDate = useMemo(() => {
-    if (!institution.updated_at) return null;
-    const d = new Date(institution.updated_at);
-    if (Number.isNaN(d.getTime())) return null;
-    return d.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  }, [institution.updated_at]);
-
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      className={cn(
-        PANEL,
-        'group relative flex flex-col justify-between p-4 sm:p-4.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs hover:border-[#5a63df]/35 active:scale-[0.99] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df]'
-      )}
-      onClick={() => onSelect(institution.id)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect(institution.id);
-        }
-      }}
-    >
-      <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5 min-w-0 flex-1">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#5a63df]/10 text-[#5a63df] dark:bg-[#8f97ff]/15 dark:text-[#bfc3ff] transition-transform duration-200 group-hover:scale-105 mt-0.5">
-              <Building2 className="h-4.5 w-4.5" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3
-                className="text-sm font-bold text-foreground group-hover:text-[#5a63df] transition-colors leading-tight line-clamp-1"
-                title={institution.name}
-              >
-                {institution.name}
-              </h3>
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1 min-w-0">
-                <Mail className="h-3 w-3 shrink-0 text-muted-foreground/70" />
-                <span className="truncate">{institution.owner_email}</span>
-              </div>
-              <OwnerInviteNote institution={institution} />
-            </div>
-          </div>
-          <div className="shrink-0 pt-0.5">
-            <StatusBadge status={institution.status} />
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-4 pt-3 border-t border-stone-200/80 dark:border-white/[0.07] flex items-center justify-between text-xs gap-2">
-        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
-          {institution.currency && (
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-stone-100 text-stone-700 border border-stone-200/80 dark:bg-white/5 dark:text-stone-300 dark:border-white/10 shrink-0">
-              {institution.currency}
-            </span>
-          )}
-          {formattedDate && (
-            <span className={cn(MICRO, MUTED, 'whitespace-nowrap font-normal truncate')}>
-              Updated {formattedDate}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1 font-semibold text-[#5a63df] dark:text-[#bfc3ff] text-xs shrink-0 whitespace-nowrap group-hover:translate-x-0.5 transition-transform">
-          <span>Manage</span>
-          <ChevronRight className="h-3.5 w-3.5" />
-        </div>
-      </div>
-    </div>
-  );
-}
+const VIEWS = ['partners', 'requests', 'pricing'];
 
 function shouldRedirectToRequests(selected, hasViewParam, pendingCount) {
   if (selected) return false;
@@ -116,238 +24,88 @@ function shouldRedirectToRequests(selected, hasViewParam, pendingCount) {
 }
 
 function InstitutionAdminLoading({ error, onRetry }) {
+  if (!error) return <InstitutionAdminSkeleton />;
   return (
-    <div className={cn(PANEL, 'p-12 space-y-4 text-center')}>
-      <RefreshCw className="h-7 w-7 animate-spin text-[#5a63df] mx-auto" />
-      <p className="text-sm font-semibold text-foreground">{error || 'Loading institutions…'}</p>
-      {error && (
-        <Button variant="outline" size="sm" onClick={onRetry} className="mt-2 text-xs">
-          Retry
-        </Button>
+    <div role="alert" className={cn(PANEL, 'space-y-3 p-6 text-center')}>
+      <p className="text-sm font-bold text-foreground">Institutions could not load</p>
+      <p className="text-xs text-muted-foreground">{error}</p>
+      <Button variant="outline" size="sm" onClick={onRetry} className="text-xs">
+        Try again
+      </Button>
+    </div>
+  );
+}
+
+function ViewTab({ id, label, count, countLabel, active, onSelect }) {
+  return (
+    <button
+      type="button"
+      aria-current={active ? 'page' : undefined}
+      onClick={() => onSelect(id)}
+      className={cn(
+        'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df]',
+        active
+          ? 'bg-white text-stone-900 shadow-2xs dark:bg-[#1f1e24] dark:text-white'
+          : 'text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-white'
       )}
-    </div>
-  );
-}
-
-function InstitutionRolloutBanner() {
-  return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
-      <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-      <div className="flex-1">
-        <span className="font-bold">Rollout gate paused:</span> New institution registrations and
-        self-service student onboarding are temporarily restricted.
-      </div>
-    </div>
-  );
-}
-
-function InstitutionAdminHeader({ enabled, busy, onTogglePilotGate, onCreateClick }) {
-  return (
-    <AdminPageHeader
-      title="Institutions"
-      description="Manage institutional partners, pilot availability, seat grants, and negotiated pricing."
-      responsive="xl"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <Pill
-          tone={enabled ? 'ok' : 'warn'}
-          className="h-8 px-2.5 rounded-lg border text-[10px] font-bold tracking-wider uppercase inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-        >
-          <LiveDot tone={enabled ? 'ok' : 'warn'} />
-          <span>{enabled ? 'Operations active' : 'Pilot paused'}</span>
-        </Pill>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={busy}
-          onClick={onTogglePilotGate}
-          className="h-8 rounded-lg border-stone-200/80 bg-white px-3 text-xs font-semibold text-stone-700 hover:border-[#5a63df]/40 hover:text-[#5a63df] hover:bg-[#f7f6fd] dark:border-white/10 dark:bg-[#141319] dark:text-stone-300 dark:hover:bg-white/5 transition-all shadow-2xs active:scale-[0.98] cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-        >
-          <LiveDot tone={enabled ? 'ok' : 'warn'} />
-          <span>
-            {enabled ? 'Disable new institution operations' : 'Enable institution access'}
-          </span>
-        </Button>
-
-        <Button
-          type="button"
-          size="sm"
-          onClick={onCreateClick}
-          className="h-8 px-3.5 bg-[#5a63df] text-white hover:bg-[#4d55c7] text-xs font-bold rounded-lg shadow-xs active:scale-[0.98] transition-all cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Create institution</span>
-        </Button>
-      </div>
-    </AdminPageHeader>
-  );
-}
-
-function InstitutionAdminStats({
-  totalCount,
-  activeCount,
-  archivedCount,
-  pricingRulesCount,
-  isEnabled,
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      <Kpi label="Total Partners" value={totalCount} sub="Enrolled institutions" />
-      <Kpi
-        label="Active Partners"
-        value={activeCount}
-        sub={archivedCount > 0 ? `${archivedCount} archived` : 'Operational accounts'}
-        live={activeCount > 0}
-      />
-      <Kpi label="Global Pricing" value={pricingRulesCount} sub="Tier & bulk rules" />
-      <Kpi
-        label="Rollout Status"
-        value={isEnabled ? 'Open' : 'Gated'}
-        sub={isEnabled ? 'Operations active' : 'New operations blocked'}
-      />
-    </div>
-  );
-}
-
-function InstitutionAdminToolbar({
-  showRequests,
-  totalCount,
-  pendingCount,
-  search,
-  onSearchChange,
-  onSelectView,
-}) {
-  return (
-    <div
-      className={cn(PANEL, 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2.5')}
-    >
-      <nav
-        aria-label="Institution administration"
-        className="inline-flex items-center gap-1 rounded-lg bg-stone-100/80 dark:bg-white/5 p-1"
-      >
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className={cn(
-            'h-7 px-3 text-xs font-semibold transition-all cursor-pointer',
-            !showRequests
-              ? 'bg-white text-stone-900 shadow-xs hover:bg-white hover:text-stone-900 dark:bg-[#1f1e24] dark:text-white dark:hover:bg-[#1f1e24]'
-              : 'text-stone-500 hover:text-stone-900 hover:bg-stone-200/50 dark:text-stone-400 dark:hover:text-white dark:hover:bg-white/5'
-          )}
-          aria-current={!showRequests ? 'page' : undefined}
-          onClick={() => onSelectView('partners')}
-        >
-          <Building2 className="mr-1.5 h-3.5 w-3.5 text-[#5a63df]" />
-          Institutions
-          <span className="ml-1.5 rounded-full bg-stone-200/80 dark:bg-white/10 px-1.5 py-0.2 text-[10px] font-bold">
-            {totalCount}
-          </span>
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className={cn(
-            'h-7 px-3 text-xs font-semibold transition-all cursor-pointer',
-            showRequests
-              ? 'bg-white text-stone-900 shadow-xs hover:bg-white hover:text-stone-900 dark:bg-[#1f1e24] dark:text-white dark:hover:bg-[#1f1e24]'
-              : 'text-stone-500 hover:text-stone-900 hover:bg-stone-200/50 dark:text-stone-400 dark:hover:text-white dark:hover:bg-white/5'
-          )}
-          aria-current={showRequests ? 'page' : undefined}
-          onClick={() => onSelectView('requests')}
-        >
-          Institution requests
-          {pendingCount !== null && (
-            <span
-              className="ml-1.5 font-mono tabular-nums"
-              aria-label={`${pendingCount} pending requests`}
-            >
-              {pendingCount}
-            </span>
-          )}
-        </Button>
-      </nav>
-
-      {!showRequests && (
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-          <Input
-            className="h-8 pl-8 pr-7 text-xs bg-background/80"
-            aria-label="Search institutions"
-            placeholder="Search by name, email, currency…"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
-          {search && (
-            <button
-              type="button"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-              onClick={() => onSearchChange('')}
-            >
-              ✕
-            </button>
-          )}
-        </div>
+      {label}
+      {count !== null && count !== undefined && (
+        <span aria-label={countLabel} className={cn(NUM, 'text-[10px] opacity-70')}>
+          {count}
+        </span>
       )}
-    </div>
+    </button>
   );
 }
 
-function InstitutionPartnersList({ institutions, search, onSelect }) {
-  if (institutions.length === 0) {
-    return (
-      <div className={cn(PANEL, 'p-8 text-center')}>
-        <Empty
-          icon={Building2}
-          title={search ? 'No matching institutions' : 'No institutions yet'}
-          message={
-            search
-              ? `No partner matches "${search}". Try another search term.`
-              : 'Create an institution, configure its pricing, and invite the owner.'
-          }
-        />
-      </div>
-    );
-  }
-
+function ViewTabs({ view, counts, onSelect }) {
   return (
-    <div className="space-y-3.5">
-      <PendingOwnersBanner institutions={institutions} onSelect={onSelect} />
-      <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
-        {institutions.map((i) => (
-          <InstitutionCard key={i.id} institution={i} onSelect={onSelect} />
-        ))}
-      </div>
-    </div>
+    <nav
+      aria-label="Institution administration"
+      className="no-scrollbar inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-stone-100 p-0.5 dark:bg-white/5"
+    >
+      <ViewTab
+        id="partners"
+        label="Institutions"
+        count={counts.institutions}
+        active={view === 'partners'}
+        onSelect={onSelect}
+      />
+      <ViewTab
+        id="requests"
+        label="Requests"
+        count={counts.requests}
+        countLabel={`${counts.requests} pending requests`}
+        active={view === 'requests'}
+        onSelect={onSelect}
+      />
+      <ViewTab id="pricing" label="Pricing" active={view === 'pricing'} onSelect={onSelect} />
+    </nav>
   );
 }
 
-function InstitutionGlobalPricingSection({ rules, onAddPricing, onEditPricing }) {
+function InstitutionSearch({ search, onSearchChange }) {
   return (
-    <div className={cn(PANEL, 'overflow-hidden')}>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/80 p-4">
-        <div>
-          <h2 className="text-sm font-extrabold text-foreground">Default and bulk pricing</h2>
-          <p className={cn(MICRO, MUTED, 'mt-0.5 normal-case tracking-normal')}>
-            Fallback rates used when an institution does not have negotiated custom rates.
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-8 text-xs font-semibold hover:border-[#5a63df]/40 hover:text-[#5a63df]"
-          onClick={onAddPricing}
+    <div className="relative w-full sm:w-64">
+      <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+      <Input
+        className="h-8 bg-background/80 pl-8 pr-7 text-xs"
+        aria-label="Search institutions"
+        placeholder="Search institutions"
+        value={search}
+        onChange={(e) => onSearchChange(e.target.value)}
+      />
+      {search && (
+        <button
+          type="button"
+          aria-label="Clear search"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-xs text-muted-foreground hover:text-foreground"
+          onClick={() => onSearchChange('')}
         >
-          <Plus className="mr-1.5 h-3.5 w-3.5" />
-          Add pricing
-        </Button>
-      </div>
-      <div className="p-4 sm:p-5">
-        <PricingTable rules={rules} onEdit={onEditPricing} />
-      </div>
+          ✕
+        </button>
+      )}
     </div>
   );
 }
@@ -425,19 +183,23 @@ function useInstitutionAdmin() {
 function useInstitutionMutations(data, load, setParams) {
   const [operation, setOperation] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [resendingId, setResendingId] = useState(null);
 
-  const togglePilotGate = async () => {
-    setBusy(true);
+  const resendOwner = async (institution) => {
+    setResendingId(institution.id);
     try {
-      await institutionRequest('enable', {
-        enabled: !data?.enabled,
-        reason: 'Admin changed institution rollout gate',
+      const result = await institutionRequest('invite_owner', {
+        institution_id: institution.id,
+        email: institution.owner_email,
+        reason: 'Owner invitation resent from the attention queue',
       });
+      if (result?.delivery_error) toast.warning(result.delivery_error);
+      else toast.success(`New 30-day invitation sent to ${institution.owner_email}`);
       await load();
     } catch (e) {
       toast.error(e.message);
     } finally {
-      setBusy(false);
+      setResendingId(null);
     }
   };
 
@@ -463,13 +225,7 @@ function useInstitutionMutations(data, load, setParams) {
     }
   };
 
-  return {
-    operation,
-    setOperation,
-    busy,
-    togglePilotGate,
-    submit,
-  };
+  return { operation, setOperation, busy, resendingId, resendOwner, submit };
 }
 
 function InstitutionSelectedView({ selected, onBack, onInstitutionChanged }) {
@@ -506,133 +262,93 @@ function InstitutionRequestsErrorBanner({ error, onRetry }) {
   );
 }
 
-function InstitutionPartnersTab({
-  institutions,
-  search,
-  onSelectInstitution,
-  pricingRules,
-  onAddPricing,
-  onEditPricing,
-}) {
-  return (
-    <>
-      <InstitutionPartnersList
-        institutions={institutions}
-        search={search}
-        onSelect={onSelectInstitution}
+function InstitutionViewContent({ view, data, search, filtered, admin }) {
+  if (view === 'requests') {
+    return (
+      <InstitutionApplications
+        onApproved={admin.load}
+        onPendingCountChanged={admin.setPendingCount}
       />
-      <InstitutionGlobalPricingSection
-        rules={pricingRules}
-        onAddPricing={onAddPricing}
-        onEditPricing={onEditPricing}
-      />
-    </>
-  );
-}
-
-function computeInstitutionStats(data) {
-  const institutions = data?.institutions ?? [];
-  let active = 0;
-  let archived = 0;
-  for (const item of institutions) {
-    if (item.status === 'active') {
-      active += 1;
-    } else if (item.status === 'archived') {
-      archived += 1;
-    }
+    );
   }
-  const globalPricingRules = (data?.pricing ?? []).filter((r) => !r.institution_id);
-  return {
-    totalCount: institutions.length,
-    activeCount: active,
-    archivedCount: archived,
-    globalPricingRules,
-  };
+  if (view === 'pricing') {
+    return (
+      <PricingMatrix
+        rules={data.pricing}
+        onAdd={() =>
+          admin.setOperation({
+            action: 'pricing',
+            title: 'Add default or bulk pricing',
+            kind: 'default',
+          })
+        }
+        onEdit={(pricing) =>
+          admin.setOperation({
+            action: 'pricing',
+            title: 'Edit global pricing',
+            pricing,
+            kind: pricing.kind,
+          })
+        }
+      />
+    );
+  }
+  return <InstitutionRows institutions={filtered} search={search} onSelect={admin.open} />;
 }
 
-function InstitutionAdminDashboard({
-  data,
-  busy,
-  togglePilotGate,
-  setOperation,
-  stats,
-  showRequests,
-  pendingCount,
-  setPendingCount,
-  search,
-  setSearch,
-  setParams,
-  requestsError,
-  loadRequests,
-  load,
-  filteredInstitutions,
-  operation,
-  submit,
-}) {
+function InstitutionAdminDashboard({ data, view, search, setSearch, filtered, admin }) {
   return (
-    <div className="min-w-0 space-y-5">
-      <InstitutionAdminHeader
-        enabled={data.enabled}
-        busy={busy}
-        onTogglePilotGate={togglePilotGate}
-        onCreateClick={() => setOperation({ action: 'create', title: 'Create institution' })}
+    <div className="min-w-0 space-y-3.5">
+      <AdminPageHeader
+        title="Institutions"
+        description="Schools and coaching centres that buy seats for their students."
+        responsive="md"
+      >
+        <AdminButton
+          variant="accent"
+          onClick={() => admin.setOperation({ action: 'create', title: 'Create institution' })}
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Create institution
+        </AdminButton>
+      </AdminPageHeader>
+
+      <AttentionQueue
+        institutions={data.institutions}
+        pendingCount={admin.pendingCount}
+        resendingId={admin.resendingId}
+        onReviewRequests={() => admin.selectView('requests')}
+        onOpen={admin.open}
+        onResend={admin.resendOwner}
       />
 
-      {!data.enabled && <InstitutionRolloutBanner />}
-
-      <InstitutionAdminStats
-        totalCount={stats.totalCount}
-        activeCount={stats.activeCount}
-        archivedCount={stats.archivedCount}
-        pricingRulesCount={stats.globalPricingRules.length}
-        isEnabled={data.enabled}
-      />
-
-      <InstitutionAdminToolbar
-        showRequests={showRequests}
-        totalCount={stats.totalCount}
-        pendingCount={pendingCount}
-        search={search}
-        onSearchChange={setSearch}
-        onSelectView={(view) => setParams({ tab: 'institutions', view })}
-      />
-
-      {!showRequests && (
-        <InstitutionRequestsErrorBanner error={requestsError} onRetry={loadRequests} />
-      )}
-
-      {showRequests ? (
-        <InstitutionApplications onApproved={load} onPendingCountChanged={setPendingCount} />
-      ) : (
-        <InstitutionPartnersTab
-          institutions={filteredInstitutions}
-          search={search}
-          onSelectInstitution={(id) => setParams({ tab: 'institutions', institution: id })}
-          pricingRules={stats.globalPricingRules}
-          onAddPricing={() =>
-            setOperation({
-              action: 'pricing',
-              title: 'Add default or bulk pricing',
-              kind: 'default',
-            })
-          }
-          onEditPricing={(pricing) =>
-            setOperation({
-              action: 'pricing',
-              title: 'Edit global pricing',
-              pricing,
-              kind: pricing.kind,
-            })
-          }
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <ViewTabs
+          view={view}
+          counts={{ institutions: data.institutions.length, requests: admin.pendingCount }}
+          onSelect={admin.selectView}
         />
+        {view === 'partners' && <InstitutionSearch search={search} onSearchChange={setSearch} />}
+      </div>
+
+      {view !== 'requests' && (
+        <InstitutionRequestsErrorBanner error={admin.requestsError} onRetry={admin.loadRequests} />
       )}
+
+      <InstitutionViewContent
+        view={view}
+        data={data}
+        search={search}
+        filtered={filtered}
+        admin={admin}
+      />
 
       <OperationDialog
-        key={operation?.title}
-        operation={operation}
-        onClose={() => setOperation(null)}
-        onSubmit={submit}
-        busy={busy}
+        key={admin.operation?.title}
+        operation={admin.operation}
+        onClose={() => admin.setOperation(null)}
+        onSubmit={admin.submit}
+        busy={admin.busy}
       />
     </div>
   );
@@ -642,34 +358,26 @@ export function InstitutionAdmin() {
   const [search, setSearch] = useState('');
   const [params, setParams] = useSearchParams();
   const selected = params.get('institution');
-  const showRequests = params.get('view') === 'requests';
+  const view = VIEWS.includes(params.get('view')) ? params.get('view') : 'partners';
 
-  const { data, error, pendingCount, setPendingCount, requestsError, load, loadRequests } =
-    useInstitutionAdmin();
-
-  const { operation, setOperation, busy, togglePilotGate, submit } = useInstitutionMutations(
-    data,
-    load,
-    setParams
-  );
+  const loader = useInstitutionAdmin();
+  const mutations = useInstitutionMutations(loader.data, loader.load, setParams);
 
   useEffect(() => {
-    if (shouldRedirectToRequests(selected, params.has('view'), pendingCount)) {
+    if (shouldRedirectToRequests(selected, params.has('view'), loader.pendingCount)) {
       const next = new URLSearchParams(params);
       next.set('view', 'requests');
       setParams(next, { replace: true });
     }
-  }, [selected, params, pendingCount, setParams]);
+  }, [selected, params, loader.pendingCount, setParams]);
 
-  const stats = useMemo(() => computeInstitutionStats(data), [data]);
-
-  const filteredInstitutions = useMemo(
-    () => filterInstitutions(data?.institutions, search),
-    [data?.institutions, search]
+  const filtered = useMemo(
+    () => filterInstitutions(loader.data?.institutions, search),
+    [loader.data?.institutions, search]
   );
 
-  if (!data) {
-    return <InstitutionAdminLoading error={error} onRetry={load} />;
+  if (!loader.data) {
+    return <InstitutionAdminLoading error={loader.error} onRetry={loader.load} />;
   }
 
   if (selected) {
@@ -677,30 +385,25 @@ export function InstitutionAdmin() {
       <InstitutionSelectedView
         selected={selected}
         onBack={() => setParams({ tab: 'institutions' })}
-        onInstitutionChanged={load}
+        onInstitutionChanged={loader.load}
       />
     );
   }
 
+  const admin = {
+    ...loader,
+    ...mutations,
+    open: (id) => setParams({ tab: 'institutions', institution: id }),
+    selectView: (next) => setParams({ tab: 'institutions', view: next }),
+  };
   return (
     <InstitutionAdminDashboard
-      data={data}
-      busy={busy}
-      togglePilotGate={togglePilotGate}
-      setOperation={setOperation}
-      stats={stats}
-      showRequests={showRequests}
-      pendingCount={pendingCount}
-      setPendingCount={setPendingCount}
+      data={loader.data}
+      view={view}
       search={search}
       setSearch={setSearch}
-      setParams={setParams}
-      requestsError={requestsError}
-      loadRequests={loadRequests}
-      load={load}
-      filteredInstitutions={filteredInstitutions}
-      operation={operation}
-      submit={submit}
+      filtered={filtered}
+      admin={admin}
     />
   );
 }

@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 import { sendEmail } from '../_shared/resend.ts';
 import { getEmailTemplate } from '../_shared/templates.ts';
 import { sendInstitutionOwnerReminders } from '../_shared/institutionInvitations.ts';
+import { sendInstitutionSeatExpiryNotices } from '../_shared/institutionExpiryNotices.ts';
 import {
   buildScheduledEmailIdempotencyKey,
   isRetryableScheduledRun,
@@ -249,6 +250,15 @@ serve(async (req) => {
     // 4. Institution owner invitation reminders (day 2 and day 5 after the first invitation)
     console.log('Checking institution owners who have not joined');
     for (const dispatch of await sendInstitutionOwnerReminders({
+      db: supabase,
+      frontend: frontendUrl,
+    })) {
+      captureDispatch(dispatch);
+    }
+
+    // 5. Institution owners: student seats that end within 7 days (owners only, once per end date)
+    console.log('Checking institution seats that end within 7 days');
+    for (const dispatch of await sendInstitutionSeatExpiryNotices({
       db: supabase,
       frontend: frontendUrl,
     })) {

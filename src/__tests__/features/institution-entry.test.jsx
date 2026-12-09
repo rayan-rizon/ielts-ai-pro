@@ -188,7 +188,7 @@ describe('admin request inbox', () => {
     await screen.findByText('No institutions yet');
     fireEvent(window, new Event('focus'));
     await waitFor(() => expect(screen.queryByText('Request Centre')).not.toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: /Institution requests/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Requests/ }));
     await screen.findByText('Request Centre');
   });
 

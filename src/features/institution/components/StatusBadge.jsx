@@ -6,10 +6,10 @@ export function StatusBadge({ status }) {
   const label = STATUS_LABELS[status] || status;
   let tone = 'neutral';
   if (status === 'active' || status === 'paid') tone = 'ok';
-  else if (status === 'waiting' || status === 'pending') tone = 'warn';
+  else if (status === 'waiting' || status === 'pending' || status === 'suspended') tone = 'warn';
   else if (status === 'invited') tone = 'accent';
   else if (status === 'revoked' || status === 'failed') tone = 'fault';
-  else if (status === 'archived' || status === 'suspended') tone = 'neutral';
+  else if (status === 'archived') tone = 'neutral';
 
   return (
     <Pill

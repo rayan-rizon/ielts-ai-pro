@@ -18,6 +18,7 @@ export const ACTION_LABELS = {
   payment: 'Payment received',
   refund: 'Payment refunded',
   reconcile_refund: 'Refund reconciled',
+  expiry_notice: 'Owner told seats are ending',
 };
 export const PRICING_LABELS = {
   default: 'Standard price',
@@ -38,7 +39,7 @@ export const STATUS_LABELS = {
   failed: 'Not completed',
   refunded: 'Refunded',
   reconciliation: 'Refund needs review',
-  suspended: 'Suspended',
+  suspended: 'Paused',
   archived: 'Archived',
 };
 const FIELDS = {

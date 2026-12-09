@@ -24,7 +24,7 @@ function Notice({ tone, title, children }) {
   const Icon = tone === 'ok' ? CheckCircle2 : AlertCircle;
   const color =
     tone === 'ok'
-      ? 'border-[rgba(var(--signal-ok),0.3)] bg-[rgba(var(--signal-ok),0.06)] text-[rgb(var(--signal-ok))]'
+      ? 'border-[rgb(var(--signal-ok)/0.3)] bg-[rgb(var(--signal-ok)/0.06)] text-[rgb(var(--signal-ok))]'
       : 'border-destructive/30 bg-destructive/10 text-destructive';
   return (
     <div

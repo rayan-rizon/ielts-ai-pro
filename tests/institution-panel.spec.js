@@ -125,7 +125,7 @@ test('owner sees seats, students and a calculated prepaid price', async ({ page 
 test('admin grants seats and section navigation remains inside Institutions', async ({ page }) => {
   const calls = await renderFixture(page, { admin: true });
   await page.getByRole('button', { name: /IELTS Centre/ }).click();
-  await expect(page.getByText('Platform admin management', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Owner view' })).toBeVisible();
   await page.getByRole('button', { name: 'Grant free seats' }).click();
   await page.getByLabel('Seats', { exact: true }).fill('5');
   await page.getByLabel('Access days').fill('14');

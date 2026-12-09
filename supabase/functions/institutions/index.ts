@@ -7,6 +7,12 @@ import {
   checkRateLimit,
 } from '../_shared/security.ts';
 import { quoteInstitutionSeats } from '../_shared/institutionPricing.ts';
+import {
+  attachRenewal,
+  inviteRenewingStudents,
+  isUuid,
+  type InviteRow,
+} from '../_shared/institutionRenewal.ts';
 import { getInstitutionHistory } from '../_shared/institutionHistory.ts';
 import {
   deliverInvitation as deliverInvitationEmail,
@@ -43,6 +49,38 @@ function deliverInvitation(
   options: { pilotSeats?: number } = {}
 ) {
   return deliverInvitationEmail({ db, frontend }, result, raw, options);
+}
+// Invites one row at a time, paced for email dispatch; each reservation has its own transaction.
+type InviteTarget = { actor: string; institution_id: unknown; order_id: unknown };
+async function inviteRows(target: InviteTarget, rows: InviteRow[]) {
+  const results = [];
+  const seen = new Set();
+  for (const [index, row] of rows.entries()) {
+    if (index > 0) await new Promise((resolve) => setTimeout(resolve, 600));
+    const email = String(row.email || '')
+      .trim()
+      .toLowerCase();
+    if (seen.has(email)) {
+      results.push({ email, error: 'Duplicate email' });
+      continue;
+    }
+    seen.add(email);
+    try {
+      const result = await createInvitation(target.actor, 'invite', {
+        institution_id: target.institution_id,
+        order_id: target.order_id,
+        email,
+        name: String(row.name || '').slice(0, 160),
+      });
+      results.push({ email, ...result });
+    } catch (error) {
+      results.push({
+        email,
+        error: String((error as { message?: string }).message || 'Invitation failed'),
+      });
+    }
+  }
+  return results;
 }
 // Join codes are shared in class groups: 8 characters without look-alikes (0/O, 1/I).
 const JOIN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -208,6 +246,10 @@ Deno.serve(async (req) => {
         p_quote: quote,
       });
       if (orderError) throw orderError;
+      await attachRenewal(
+        { db, institutionId: institution.id, orderId: order.id },
+        data.renew_seat_ids
+      );
       if (Date.now() - new Date(order.created_at).getTime() > 24 * 60 * 60 * 1000)
         throw new Error('Quote expired; calculate a new price');
       if (action === 'quote') return json({ data: order.pricing_snapshot }, 200, headers);
@@ -274,34 +316,26 @@ Deno.serve(async (req) => {
       if (!Array.isArray(data.rows) || data.rows.length < 1 || data.rows.length > 50)
         throw new Error('Import 1–50 rows at a time');
       await rpc(actor, 'detail', { institution_id: data.institution_id });
-      const results = [];
-      const seen = new Set();
-      for (const [index, row] of data.rows.entries()) {
-        // Pace bulk email dispatch; each checked reservation still has its own transaction.
-        if (index > 0) await new Promise((resolve) => setTimeout(resolve, 600));
-        const email = String(row.email || '')
-          .trim()
-          .toLowerCase();
-        if (seen.has(email)) {
-          results.push({ email, error: 'Duplicate email' });
-          continue;
-        }
-        seen.add(email);
-        try {
-          const result = await createInvitation(actor, 'invite', {
-            institution_id: data.institution_id,
-            order_id: data.order_id,
-            email,
-            name: String(row.name || '').slice(0, 160),
-          });
-          results.push({ email, ...result });
-        } catch (error) {
-          results.push({
-            email,
-            error: String((error as { message?: string }).message || 'Invitation failed'),
-          });
-        }
-      }
+      const results = await inviteRows(
+        { actor, institution_id: data.institution_id, order_id: data.order_id },
+        data.rows as InviteRow[]
+      );
+      return json({ data: { results } }, 200, headers);
+    }
+    if (action === 'renew_invite') {
+      if (!isUuid(data.order_id)) throw new Error('Order required');
+      await rpc(actor, 'detail', { institution_id: data.institution_id });
+      const renewal = {
+        db,
+        institutionId: String(data.institution_id),
+        orderId: String(data.order_id),
+      };
+      const results = await inviteRenewingStudents(renewal, (rows) =>
+        inviteRows(
+          { actor, institution_id: renewal.institutionId, order_id: renewal.orderId },
+          rows
+        )
+      );
       return json({ data: { results } }, 200, headers);
     }
     if (action === 'invite' || action === 'invite_owner') {

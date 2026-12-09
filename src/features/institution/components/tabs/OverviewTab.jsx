@@ -1,149 +1,225 @@
 import React from 'react';
-import { Card } from '@/components/ui/card';
-import { UserCheck, Clock, Hourglass, Users, CreditCard, Gift } from 'lucide-react';
-import { SEAT_LABELS, date } from '../institutionUtils';
+import { Check, RefreshCcw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/cn';
+import { Bar, MICRO, MUTED, NUM, PANEL, Pill } from '@/features/dashboard/components/primitives';
+import { date } from '../institutionUtils';
+import { allocationUsage, endingSoon, seatTotals, setupSteps } from '../../services/setupProgress';
+import { renewableSeats } from '../../services/renewal';
 
-export function OverviewTab({ counts, seats }) {
-  const expiringSeats = seats.filter(
-    (s) => s.status === 'active' && new Date(s.access_until) <= new Date(Date.now() + 14 * 86400000)
-  );
+const ACTION_LABELS = {
+  grant: 'Grant free seats',
+  subscription: 'Buy seats',
+  students: 'Invite students',
+};
 
-  const purchasedCount = seats.filter(
-    (s) => s.source === 'paid' && !['revoked', 'expired'].includes(s.status)
-  ).length;
-
-  const complimentaryCount = seats.filter(
-    (s) => s.source === 'complimentary' && !['revoked', 'expired'].includes(s.status)
-  ).length;
-
+function StepMarker({ step, index }) {
+  if (step.done) {
+    return (
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[rgb(var(--signal-ok))] text-white">
+        <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
+      </span>
+    );
+  }
   return (
-    <div className="space-y-5">
-      {/* Top 4-Stat Strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card className="p-4 space-y-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              {SEAT_LABELS.available}
-            </span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-[#8f97ff]/18 dark:text-[#afb5ff]">
-              <UserCheck className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="font-mono text-2xl font-bold tracking-tight text-foreground">
-            {counts.available}
-          </p>
-          <p className="text-[11px] text-muted-foreground">Ready to invite a student</p>
-        </Card>
+    <span
+      className={cn(
+        NUM,
+        'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold',
+        step.current
+          ? 'border-[#5a63df] bg-[#5a63df] text-white'
+          : 'border-[#e4e2f0] text-slate-400 dark:border-white/15'
+      )}
+    >
+      {index + 1}
+    </span>
+  );
+}
 
-        <Card className="p-4 space-y-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              {SEAT_LABELS.invited}
-            </span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:bg-amber-400/18 dark:text-amber-300">
-              <Clock className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="font-mono text-2xl font-bold tracking-tight text-foreground">
-            {counts.invited}
-          </p>
-          <p className="text-[11px] text-muted-foreground">Student has not accepted yet</p>
-        </Card>
-
-        <Card className="p-4 space-y-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              {SEAT_LABELS.waiting}
-            </span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:bg-amber-400/18 dark:text-amber-300">
-              <Hourglass className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="font-mono text-2xl font-bold tracking-tight text-foreground">
-            {counts.waiting}
-          </p>
-          <p className="text-[11px] text-muted-foreground">Starts after current access ends</p>
-        </Card>
-
-        <Card className="p-4 space-y-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              {SEAT_LABELS.active}
-            </span>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:bg-emerald-400/18 dark:text-emerald-300">
-              <Users className="h-4 w-4" />
-            </div>
-          </div>
-          <p className="font-mono text-2xl font-bold tracking-tight text-foreground">
-            {counts.active}
-          </p>
-          <p className="text-[11px] text-muted-foreground">Using institution access</p>
-        </Card>
+function SetupProgress({ steps, onAction }) {
+  const done = steps.filter((s) => s.done).length;
+  return (
+    <section aria-label="Setup progress" className={cn(PANEL, 'p-4 sm:p-5')}>
+      <div className="mb-4 flex items-baseline justify-between gap-3">
+        <h2 className="text-sm font-extrabold text-foreground">
+          {done === steps.length ? 'Students are practising' : 'Getting students practising'}
+        </h2>
+        <span className={cn(NUM, MUTED, 'text-[11px]')}>
+          {done}/{steps.length} done
+        </span>
       </div>
-
-      {/* Seat breakdown card */}
-      <Card className="p-5 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <span className="h-4 w-1 rounded-full bg-primary dark:bg-[#8f97ff]" />
-          <h2 className="text-base font-bold text-foreground">Seat balance</h2>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Total seats available to allocate. Assign them to learners from the Students tab.
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-border/70 bg-muted/30 p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Purchased seats
-              </span>
-              <CreditCard className="h-4 w-4 text-primary dark:text-[#afb5ff]" />
+      <ol className="grid gap-4 md:grid-cols-4 md:gap-3">
+        {steps.map((step, index) => (
+          <li key={step.key} className="flex gap-2.5 md:flex-col md:gap-2">
+            <div className="flex items-center gap-2 md:w-full">
+              <StepMarker step={step} index={index} />
+              {index < steps.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'hidden h-px flex-1 md:block',
+                    step.done ? 'bg-[rgb(var(--signal-ok)/0.5)]' : 'bg-[#e4e2f0] dark:bg-white/10'
+                  )}
+                />
+              )}
             </div>
-            <p className="font-mono text-2xl font-bold tracking-tight text-foreground">
-              {purchasedCount}
-              <span className="text-muted-foreground text-xs font-normal ml-1.5">seats</span>
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-border/70 bg-muted/30 p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Free seats (Complimentary)
-              </span>
-              <Gift className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
+            <div className="min-w-0 space-y-1">
+              <p
+                className={cn(
+                  'text-xs font-bold',
+                  step.done || step.current ? 'text-foreground' : 'text-muted-foreground'
+                )}
+              >
+                {step.label}
+              </p>
+              <p className={cn(MUTED, 'text-[11px] leading-snug break-words')}>{step.detail}</p>
+              {step.current && step.action && (
+                <Button
+                  size="sm"
+                  className="mt-1 h-7 bg-[#5a63df] px-2.5 text-[11px] font-bold text-white hover:bg-[#4d55c7]"
+                  onClick={() => onAction(step.action)}
+                >
+                  {ACTION_LABELS[step.action]}
+                </Button>
+              )}
             </div>
-            <p className="font-mono text-2xl font-bold tracking-tight text-foreground">
-              {complimentaryCount}
-              <span className="text-muted-foreground text-xs font-normal ml-1.5">seats</span>
-            </p>
-          </div>
-        </div>
-      </Card>
-
-      {/* Expiring Soon */}
-      <Card className="p-5 sm:p-6 space-y-4">
-        <h2 className="text-base font-bold text-foreground">Expiring in the next 14 days</h2>
-        {expiringSeats.map((s) => (
-          <div
-            key={s.id}
-            className="rounded-lg border border-border/80 bg-muted/30 p-3.5 flex items-center justify-between gap-3 text-xs"
-          >
-            <div className="min-w-0">
-              <p className="font-semibold text-foreground truncate">{s.recipient_email}</p>
-              <p className="text-muted-foreground text-[11px] capitalize">{s.tier} plan</p>
-            </div>
-            <div className="text-right">
-              <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
-                Expires {date(s.access_until)}
-              </span>
-            </div>
-          </div>
+          </li>
         ))}
-        {expiringSeats.length === 0 && (
-          <p className="text-muted-foreground text-xs py-1">
-            No upcoming expiries in the next 14 days.
-          </p>
+      </ol>
+    </section>
+  );
+}
+
+function LedgerCell({ label, value, hint, tone }) {
+  return (
+    <div className="min-w-0 px-4 py-3">
+      <p className={cn(MICRO, MUTED)}>{label}</p>
+      <p
+        className={cn(
+          NUM,
+          'mt-1 text-xl font-bold',
+          tone === 'warn' && value > 0 ? 'text-[rgb(var(--signal-warn))]' : 'text-foreground'
         )}
-      </Card>
+      >
+        {value}
+      </p>
+      <p className={cn(MUTED, 'text-[10px]')}>{hint}</p>
+    </div>
+  );
+}
+
+function SeatLedger({ counts, totals, ending }) {
+  const breakdown = [
+    totals.paid && `${totals.paid} paid`,
+    totals.bonus && `${totals.bonus} bonus`,
+    totals.free && `${totals.free} free`,
+  ].filter(Boolean);
+  return (
+    <section aria-label="Seat ledger" className={cn(PANEL, 'overflow-hidden')}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#e4e2f0] px-4 py-3 dark:border-white/[0.07]">
+        <h2 className="text-sm font-extrabold text-foreground">
+          <span className={NUM}>{totals.total}</span> seats
+        </h2>
+        <span className={cn(MUTED, 'text-[11px]')}>
+          {breakdown.length ? breakdown.join(', ') : 'No seats yet'}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 divide-x divide-y divide-[#e4e2f0] sm:grid-cols-5 sm:divide-y-0 dark:divide-white/[0.07]">
+        <LedgerCell label="To hand out" value={counts.available} hint="Free to invite" />
+        <LedgerCell label="Invited" value={counts.invited} hint="Not accepted yet" />
+        <LedgerCell label="Waiting" value={counts.waiting} hint="Own plan ends first" />
+        <LedgerCell label="Active" value={counts.active} hint="Using access now" />
+        <LedgerCell label="Ending soon" value={ending.length} hint="Within 14 days" tone="warn" />
+      </div>
+    </section>
+  );
+}
+
+function allocationName(order) {
+  const plan = order.tier === 'premium' ? 'Premium' : 'Pro';
+  const length = order.months ? `${order.months} month` : `${order.access_days} days`;
+  return `${plan} · ${length}`;
+}
+
+function Allocations({ usage }) {
+  if (!usage.length) return null;
+  return (
+    <section aria-label="Allocations" className={cn(PANEL, 'p-4')}>
+      <h2 className="mb-3 text-sm font-extrabold text-foreground">Allocations</h2>
+      <ul className="space-y-3">
+        {usage.map(({ order, total, free }) => (
+          <li
+            key={order.id}
+            className="grid gap-1.5 sm:grid-cols-[1fr_12rem] sm:items-center sm:gap-4"
+          >
+            <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs">
+              <span className="font-bold text-foreground">{allocationName(order)}</span>
+              <Pill tone={order.source === 'paid' ? 'accent' : 'ok'} className="text-[10px]">
+                {order.source === 'paid' ? 'Purchased' : 'Free'}
+              </Pill>
+              <span className={cn(MUTED, 'text-[11px]')}>
+                Hand out by {date(order.activation_deadline)}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Bar value={total ? ((total - free) / total) * 100 : 0} className="flex-1" />
+              <span className={cn(NUM, MUTED, 'w-16 text-right text-[11px]')}>
+                {total - free}/{total} used
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function EndingSoon({ seats, renewable, onRenew }) {
+  if (!seats.length) return null;
+  return (
+    <section aria-label="Access ending soon" className={cn(PANEL, 'p-4')}>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-extrabold text-foreground">Access ending in 14 days</h2>
+        {renewable > 0 && onRenew && (
+          <Button
+            size="sm"
+            onClick={onRenew}
+            className="h-7 gap-1.5 bg-[#5a63df] px-2.5 text-xs font-bold text-white hover:bg-[#4d55c7]"
+          >
+            <RefreshCcw className="h-3.5 w-3.5" />
+            Renew {renewable} {renewable === 1 ? 'student' : 'students'}
+          </Button>
+        )}
+      </div>
+      <ul className="divide-y divide-[#e4e2f0] text-xs dark:divide-white/[0.07]">
+        {seats.map((s) => (
+          <li key={s.id} className="flex items-center justify-between gap-3 py-2">
+            <span className="min-w-0 truncate font-semibold text-foreground">
+              {s.recipient_name || s.recipient_email}
+            </span>
+            <span className={cn(NUM, 'shrink-0 text-[rgb(var(--signal-warn))]')}>
+              {date(s.access_until)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export function OverviewTab({ institution, seats, orders = [], counts, admin = false, onAction }) {
+  const steps = setupSteps({ institution, seats, orders, counts, admin });
+  const ending = endingSoon(seats);
+  return (
+    <div className="space-y-3">
+      <SetupProgress steps={steps} onAction={onAction} />
+      <SeatLedger counts={counts} totals={seatTotals(seats, orders)} ending={ending} />
+      <Allocations usage={allocationUsage(seats, orders)} />
+      <EndingSoon
+        seats={ending}
+        renewable={renewableSeats(seats).length}
+        onRenew={onAction ? () => onAction('renew') : undefined}
+      />
     </div>
   );
 }
