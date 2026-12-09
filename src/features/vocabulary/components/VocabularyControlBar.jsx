@@ -142,7 +142,7 @@ export const VocabularyControlBar = ({
           {hasActiveFilters && (
             <button
               onClick={resetFilters}
-              className="shrink-0 rounded-lg px-2 py-1 text-xs font-extrabold text-[rgb(var(--signal-fault))] transition-colors hover:bg-[rgba(var(--signal-fault),0.08)]"
+              className="shrink-0 rounded-lg px-2 py-1 text-xs font-extrabold text-[rgb(var(--signal-fault))] transition-colors hover:bg-[rgb(var(--signal-fault)/0.08)]"
             >
               Reset
             </button>

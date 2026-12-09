@@ -243,7 +243,7 @@ export default function GrammarLab() {
             <section
               className={cn(
                 PANEL,
-                'border-[rgba(var(--signal-warn),0.3)] bg-[rgba(var(--signal-warn),0.04)] p-5 sm:p-6'
+                'border-[rgb(var(--signal-warn)/0.3)] bg-[rgb(var(--signal-warn)/0.04)] p-5 sm:p-6'
               )}
             >
               <div className="flex items-start gap-3">

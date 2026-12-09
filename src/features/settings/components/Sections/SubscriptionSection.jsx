@@ -139,8 +139,8 @@ export default function SubscriptionSection({
                     className={cn(
                       'inline-flex h-9 w-full items-center justify-center rounded-lg text-xs font-bold transition-colors duration-150 active:scale-[0.97] disabled:opacity-60',
                       isCancellingScheduled
-                        ? 'text-[rgb(var(--signal-ok))] hover:bg-[rgba(var(--signal-ok),0.08)]'
-                        : 'text-[rgb(var(--signal-fault))] hover:bg-[rgba(var(--signal-fault),0.08)]'
+                        ? 'text-[rgb(var(--signal-ok))] hover:bg-[rgb(var(--signal-ok)/0.08)]'
+                        : 'text-[rgb(var(--signal-fault))] hover:bg-[rgb(var(--signal-fault)/0.08)]'
                     )}
                   >
                     {hasStripeSubscription && isCancelling ? (
@@ -250,7 +250,7 @@ export default function SubscriptionSection({
             <div
               className={cn(
                 TILE,
-                'my-3 border-[rgba(var(--signal-fault),0.25)] bg-[rgba(var(--signal-fault),0.05)] p-3.5'
+                'my-3 border-[rgb(var(--signal-fault)/0.25)] bg-[rgb(var(--signal-fault)/0.05)] p-3.5'
               )}
             >
               <p className="text-xs font-extrabold text-[rgb(var(--signal-fault))]">

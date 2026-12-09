@@ -297,7 +297,7 @@ export default function ReferralSection() {
                           TILE,
                           'flex h-full flex-col justify-between gap-3 p-4',
                           claimed &&
-                            'border-[rgba(var(--signal-ok),0.3)] bg-[rgba(var(--signal-ok),0.05)]',
+                            'border-[rgb(var(--signal-ok)/0.3)] bg-[rgb(var(--signal-ok)/0.05)]',
                           canClaim && 'border-amber-400/50 bg-amber-50/50 dark:bg-amber-500/6'
                         )}
                       >

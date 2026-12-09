@@ -136,7 +136,7 @@ function ListeningTestInner() {
       {state.error && (
         <div
           role="alert"
-          className="mx-4 mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[rgba(var(--signal-fault),0.25)] bg-[rgba(var(--signal-fault),0.04)] px-3 py-2 text-xs text-[rgb(var(--signal-fault))]"
+          className="mx-4 mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[rgb(var(--signal-fault)/0.25)] bg-[rgb(var(--signal-fault)/0.04)] px-3 py-2 text-xs text-[rgb(var(--signal-fault))]"
         >
           <span>{state.error}</span>
           {state.error.includes('free listening test limit') && (
