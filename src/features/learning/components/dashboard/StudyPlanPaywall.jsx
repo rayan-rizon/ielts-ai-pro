@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { m, useReducedMotion } from 'framer-motion';
-import { Eye } from 'lucide-react';
 import {
   AiBadge,
   FADE_UP,
@@ -15,7 +14,7 @@ import {
   resolvePlanConfig,
 } from '@/features/subscription/utils/upgradePricing';
 import { cn } from '@/lib/cn';
-import { SampleCalendar, SampleLowerRow, SampleRunway } from './paywall/PaywallPreviewGrid';
+import { ExampleFrame, SampleCalendar, SampleRunway } from './paywall/PaywallPreviewGrid';
 import { useSamplePlan } from './paywall/samplePlan';
 import PaywallOfferRail from './paywall/PaywallOfferRail';
 
@@ -54,7 +53,9 @@ export default function StudyPlanPaywall({ user }) {
   const proData = resolvePlanConfig('pro', plans, pricingConfig, isBD);
   const premiumData = resolvePlanConfig('premium', plans, pricingConfig, isBD);
   const exam = useMemo(() => computeExamContext(user), [user]);
-  const sample = useSamplePlan(exam.daysLeft);
+  // The example is another student's plan, so it keeps its own 28-day exam:
+  // a far exam would squeeze a month of sessions into a crowded line.
+  const sample = useSamplePlan(28);
 
   return (
     <m.div
@@ -68,21 +69,18 @@ export default function StudyPlanPaywall({ user }) {
           Study plan
         </h1>
         <AiBadge active />
-        <span className="inline-flex items-center gap-1 rounded-md border border-[#d5d8fb] bg-[#f4f3fb] px-2 py-0.5 text-[11px] font-bold text-[#4a52c9] dark:border-white/10 dark:bg-white/[0.06] dark:text-[#afb5ff]">
-          <Eye className="h-3 w-3" aria-hidden="true" />
-          Sample plan
-        </span>
         <p className={cn('basis-full text-xs font-medium', MUTED)}>
-          This is how your plan to Band {exam.targetLabel} looks. Yours is built from your scores,
-          exam date and free time.
+          Get a day-by-day plan to Band {exam.targetLabel}, built from your own scores, exam date
+          and free time.
         </p>
       </m.header>
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="order-2 flex min-w-0 flex-col gap-3 lg:order-1">
-          <SampleRunway sample={sample} />
-          <SampleCalendar sample={sample} />
-          <SampleLowerRow sample={sample} />
+          <ExampleFrame>
+            <SampleRunway sample={sample} />
+            <SampleCalendar sample={sample} />
+          </ExampleFrame>
         </div>
 
         <div className="order-1 lg:sticky lg:top-4 lg:order-2">

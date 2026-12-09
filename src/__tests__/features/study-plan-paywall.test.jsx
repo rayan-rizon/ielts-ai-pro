@@ -84,11 +84,9 @@ describe('StudyPlanPaywall and LearningPath gating', () => {
   it('previews the real Study plan with a sample plan beside the offer', () => {
     renderWithRouter(<StudyPlanPaywall user={authState.user} />);
 
-    expect(screen.getByText('Sample plan')).toBeInTheDocument();
-    expect(screen.getByText(/This is how your plan to Band 7.5 looks/i)).toBeInTheDocument();
-    expect(screen.getByText('days to your exam')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Next week' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'What to improve' })).toBeInTheDocument();
+    expect(screen.getByText('Example')).toBeInTheDocument();
+    expect(screen.getByText(/Yours replaces it after you upgrade/i)).toBeInTheDocument();
+    expect(screen.getByText(/day-by-day plan to Band 7.5/i)).toBeInTheDocument();
     expect(screen.getByText('Unlock your Study Plan')).toBeInTheDocument();
     // The old mock widgets are gone.
     expect(screen.queryByText('Roadmap phases')).not.toBeInTheDocument();

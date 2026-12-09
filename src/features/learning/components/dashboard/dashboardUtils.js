@@ -100,7 +100,7 @@ export const ROADMAP_PRESENTATION = [
   {
     key: 'foundation',
     name: 'Starting point',
-    shortName: 'Build foundations',
+    shortName: 'Find your level',
     icon: Sprout,
     objective: 'Establish trustworthy starting scores and close essential knowledge gaps.',
     checkpoint: 'Two recent scored attempts in every IELTS subject.',
@@ -117,7 +117,7 @@ export const ROADMAP_PRESENTATION = [
   {
     key: 'repair',
     name: 'Targeted repair',
-    shortName: 'Repair priority skills',
+    shortName: 'Fix weak spots',
     icon: BookOpen,
     objective: 'Improve the skills that recent answers confirm need attention.',
     checkpoint: 'Estimated skill progress reaches 75%+ with at least 20 recorded answers.',
@@ -134,7 +134,7 @@ export const ROADMAP_PRESENTATION = [
   {
     key: 'integration',
     name: 'Timed integration',
-    shortName: 'Practise under time',
+    shortName: 'Practise with a timer',
     icon: TrendingUp,
     objective: 'Combine skills in timed sections and review errors.',
     checkpoint: 'Two timed modules completed within official time limits.',
@@ -151,7 +151,7 @@ export const ROADMAP_PRESENTATION = [
   {
     key: 'readiness',
     name: 'Mock & test readiness',
-    shortName: 'Get exam ready',
+    shortName: 'Full mock tests',
     icon: Flag,
     objective: 'Use verified Exam Mode attempts to confirm pacing and score stability.',
     checkpoint: 'A recent Exam Mode score reaches your target in all four subjects.',

@@ -18,13 +18,13 @@ const SESSIONS = [
   ['speaking', 'Speaking Part 3: extending answers', 25],
 ];
 
-// Monday, Wednesday, Thursday and Saturday.
-const STUDY_WEEKDAYS = new Set([1, 3, 4, 6]);
+// Monday, Wednesday and Saturday: three sessions a week keeps the example calm.
+const STUDY_WEEKDAYS = new Set([1, 3, 6]);
 
 const STAGES = [
-  ['Fix high-cost score leaks', 0, 13],
-  ['Timed section pacing', 14, 20],
-  ['Full mocks and review', 21, 27],
+  ['Fix weak spots', 0, 13],
+  ['Practise with a timer', 14, 20],
+  ['Full mock tests', 21, 27],
 ];
 
 const addDays = (date, days) => {

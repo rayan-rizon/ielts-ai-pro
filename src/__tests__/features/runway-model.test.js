@@ -50,10 +50,10 @@ describe('study plan runway', () => {
 
   it('places unfinished dated stages and reports completed ones', () => {
     const phases = [
-      { key: 'foundation', shortName: 'Build foundations', status: 'Completed' },
+      { key: 'foundation', shortName: 'Find your level', status: 'Completed' },
       {
         key: 'repair',
-        shortName: 'Repair priority skills',
+        shortName: 'Fix weak spots',
         status: 'In Progress',
         start_date: '2026-12-01',
         end_date: '2027-01-13',
@@ -62,7 +62,7 @@ describe('study plan runway', () => {
     ];
     const runway = buildRunway({ planDays, phases, daysLeft: 64 });
     expect(runway.completedStages).toBe(1);
-    expect(runway.lastCompletedStage).toBe('Build foundations');
+    expect(runway.lastCompletedStage).toBe('Find your level');
     expect(runway.stages).toEqual([
       expect.objectContaining({ key: 'repair', current: true, start: 0, end: 37 }),
     ]);

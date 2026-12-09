@@ -51,7 +51,7 @@ describe('Learning Path main page composition', () => {
     expect(page).toContain('title="Study plan | IELTS Ai Pro"');
     expect(dashboard).toContain('Study plan');
     expect(dashboard).not.toContain('AI Learning Path');
-    expect(dashboard).toContain('never turned into a predicted IELTS score');
+    expect(dashboard).toContain('never become a predicted score');
     expect(dashboard).not.toContain('potential gain');
     expect(dashboard).not.toContain('required hours');
   });

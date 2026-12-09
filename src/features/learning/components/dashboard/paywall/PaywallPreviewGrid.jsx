@@ -1,4 +1,5 @@
 import React from 'react';
+import { Eye } from 'lucide-react';
 import { m } from 'framer-motion';
 import { FADE_UP } from '@/features/dashboard/components/primitives';
 import PlanRunway from '../PlanRunway';
@@ -88,5 +89,39 @@ export function SampleLowerRow({ sample }) {
       />
       <SampleFocusCard />
     </m.div>
+  );
+}
+
+/**
+ * Holds the example plan so it can never be mistaken for the learner's own:
+ * a labelled frame, dimmed, not clickable, and cut short with a fade, so the
+ * offer beside it is the one thing on the page that asks for attention.
+ */
+export function ExampleFrame({ children }) {
+  return (
+    <m.section
+      variants={FADE_UP}
+      aria-label="Example study plan"
+      className="relative overflow-hidden rounded-2xl border border-dashed border-[#c9cdf5] bg-[#f6f6fd] p-2 dark:border-white/15 dark:bg-white/[0.03]"
+    >
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 pb-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
+        <span className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-0.5 font-bold text-[#4a52c9] dark:bg-white/[0.08] dark:text-[#afb5ff]">
+          <Eye className="h-3 w-3" aria-hidden="true" />
+          Example
+        </span>
+        A plan for another student. Yours replaces it after you upgrade.
+      </p>
+      <div
+        inert
+        aria-hidden="true"
+        className="flex max-h-[560px] select-none flex-col gap-2 opacity-80 saturate-[0.8] max-lg:max-h-[460px]"
+      >
+        {children}
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent to-[#f6f6fd] dark:to-[#100f15]"
+      />
+    </m.section>
   );
 }

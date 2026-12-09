@@ -373,9 +373,18 @@ export default function PlanRunway({
             )
           )}
           <span className={cn('basis-full sm:ml-auto sm:basis-auto', SECONDARY_TEXT)}>
-            {runway.hasExam && !runway.plannedUntilExam && runway.plannedThrough
-              ? `Filled dots are this week. Sessions are planned to ${shortDate(runway.plannedThrough)}; later weeks follow your results.`
-              : 'Filled dots are this week. Later sessions are a draft that follows your results.'}
+            <span className="sm:hidden">
+              Filled dots are this week
+              {runway.hasExam && !runway.plannedUntilExam && runway.plannedThrough
+                ? ` · planned to ${shortDate(runway.plannedThrough)}`
+                : ''}
+              .
+            </span>
+            <span className="max-sm:hidden">
+              {runway.hasExam && !runway.plannedUntilExam && runway.plannedThrough
+                ? `Filled dots are this week. Sessions are planned to ${shortDate(runway.plannedThrough)}; later weeks follow your results.`
+                : 'Filled dots are this week. Later sessions are a draft that follows your results.'}
+            </span>
           </span>
         </div>
       </div>

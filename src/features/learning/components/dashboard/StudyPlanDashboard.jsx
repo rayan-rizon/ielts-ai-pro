@@ -223,21 +223,14 @@ function StudyPlanView({ dashboard, history, todayKey }) {
               You study <b className="text-slate-800 dark:text-slate-100">{studyDays}</b>.{' '}
             </>
           ) : null}
-          <button
-            type="button"
-            onClick={openCustomize}
-            className="font-bold text-[#4a52c9] underline-offset-4 hover:underline dark:text-[#afb5ff]"
-          >
-            Change study time
-          </button>
         </p>
         <p className={cn('text-[12px]', MUTED)}>
-          Finished tasks are never turned into a predicted IELTS score.{' '}
+          Finished tasks never become a predicted score.{' '}
           <Link
             to="/analytics"
             className="font-bold text-[#4a52c9] underline-offset-4 hover:underline dark:text-[#afb5ff]"
           >
-            See scores and streaks in Analytics
+            See your scores in Analytics
           </Link>
         </p>
       </footer>

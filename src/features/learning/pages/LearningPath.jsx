@@ -34,7 +34,10 @@ const LearningPathError = ({ onRetry }) => (
 export default function LearningPath() {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
-  const hasStudyPlanAccess = hasPaidAccess(user) || Boolean(isAdmin);
+  // Development only: ?preview=paywall shows the upgrade screen to a paid account.
+  const previewPaywall =
+    import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === 'paywall';
+  const hasStudyPlanAccess = !previewPaywall && (hasPaidAccess(user) || Boolean(isAdmin));
   const {
     learningPath,
     stats,

@@ -100,14 +100,22 @@ function PlanDay({ day, today, selectedKey, canReschedule, drag, onSelect, onDro
       className={cn(
         COLUMN,
         !day.tasks.length && HATCH,
-        // On phones a day without sessions collapses to one short row.
-        !day.tasks.length && '@max-[459px]/week:flex-row @max-[459px]/week:items-center',
+        // On phones each day is an agenda row: the date on the left, its
+        // sessions beside it; a day without sessions is one short line.
+        '@max-[459px]/week:flex-row',
+        !day.tasks.length && '@max-[459px]/week:items-center',
         isToday && 'border-[#d5d8fb] bg-white dark:border-[#8f97ff]/30 dark:bg-white/[0.06]',
         over &&
           'border-[#5a63df] bg-[#5a63df]/[0.12] dark:border-[#8f97ff] dark:bg-[#8f97ff]/[0.16]'
       )}
     >
-      <header className="flex items-center gap-2 px-2.5 pb-1.5 pt-2.5 @min-[460px]/week:flex-col @min-[460px]/week:items-start @min-[460px]/week:justify-between @min-[460px]/week:gap-1">
+      <header
+        className={cn(
+          'flex w-14 shrink-0 flex-col items-start gap-0.5 px-2.5 py-2.5 @min-[460px]/week:w-auto @min-[460px]/week:justify-between @min-[460px]/week:gap-1 @min-[460px]/week:pb-1.5',
+          !day.tasks.length &&
+            '@max-[459px]/week:w-auto @max-[459px]/week:flex-row @max-[459px]/week:items-center @max-[459px]/week:gap-2'
+        )}
+      >
         <span className={cn('text-[10px] font-bold uppercase tracking-[0.08em]', SECONDARY_TEXT)}>
           {isToday ? 'Today' : weekday(day.date)}
         </span>
@@ -580,11 +588,23 @@ export default function PlanCalendar({
       </div>
 
       <p className={cn('px-3.5 pb-3 text-[11px] leading-relaxed', SECONDARY_TEXT)}>
-        {inHistory
-          ? 'A skipped day is one where you set study time aside but did no scored practice.'
-          : inMonth
-            ? `Showing your ${days.length - (endsAtExam ? 1 : 0)}-day plan${endsAtExam ? ', which ends the day before your exam' : ''}. Days before today show what you did.`
-            : planFooter({ canReschedule, pageCount: pages.length, endsAtExam })}
+        {inHistory ? (
+          'A skipped day is one where you set study time aside but did no scored practice.'
+        ) : inMonth ? (
+          `Showing your ${days.length - (endsAtExam ? 1 : 0)}-day plan${endsAtExam ? ', which ends the day before your exam' : ''}. Days before today show what you did.`
+        ) : (
+          <>
+            {/* Phones cannot drag, so the short version points at Move to. */}
+            <span className="sm:hidden">
+              {canReschedule
+                ? 'Tap a session, then Move to, to change its day.'
+                : 'Grey days are rest days.'}
+            </span>
+            <span className="max-sm:hidden">
+              {planFooter({ canReschedule, pageCount: pages.length, endsAtExam })}
+            </span>
+          </>
+        )}
       </p>
     </section>
   );
