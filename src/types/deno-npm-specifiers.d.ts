@@ -18,3 +18,16 @@ declare module 'npm:stripe@^14.14.0' {
   }
   export default Stripe;
 }
+
+// `resend.ts` (reached through the institution email modules the tests import) uses an esm.sh
+// specifier and reads its settings from Deno.env.
+declare module 'https://esm.sh/@supabase/supabase-js@2.39.0' {
+  export * from '@supabase/supabase-js';
+}
+
+declare namespace Deno {
+  interface Env {
+    get(key: string): string | undefined;
+  }
+  const env: Env;
+}

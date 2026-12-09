@@ -133,7 +133,10 @@ describe('carrying missed work into the coming days', () => {
     carryMissedTasks(schedule, missed, { availability, today: TODAY });
     expect(schedule[TODAY].map((item: any) => item.module)).toEqual(['reading', 'writing']);
     Object.entries(schedule).forEach(([date, tasks]) => {
-      const minutes = tasks.reduce((total: number, item: any) => total + item.estimated_time, 0);
+      const minutes = (tasks as any[]).reduce(
+        (total: number, item: any) => total + item.estimated_time,
+        0
+      );
       const day = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][
         new Date(`${date}T00:00:00Z`).getUTCDay()
       ];
