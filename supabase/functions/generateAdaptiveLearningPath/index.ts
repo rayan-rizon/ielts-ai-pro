@@ -37,6 +37,7 @@ import {
   summarizeEvidence,
   summarizeVocabularyEvidence,
 } from '../_shared/learningPathV2.ts';
+import { recoverMissedWork } from '../_shared/learningPathRecovery.ts';
 import {
   errorResponse,
   finalizeApiUsage,
@@ -74,6 +75,59 @@ const ALLOWED_TRIGGERS = new Set([
   'practice_completed',
   'generator_updated',
 ]);
+
+/**
+ * Finished plan tasks across the learner's plans: which keys are done and the
+ * local date of the latest one. Null when the read fails, so a plan still rolls
+ * forward (without recovery) rather than failing.
+ */
+async function loadFinishedWork(supabase: any, userId: string, timezone: string) {
+  const { data, error } = await supabase
+    .from('learning_path_activities')
+    .select('activity_key, completed_at')
+    .eq('user_id', userId)
+    .eq('is_completed', true)
+    .order('completed_at', { ascending: false, nullsFirst: false })
+    .limit(500);
+  if (error) {
+    console.error('Learning Path finished-work read failed', error);
+    return null;
+  }
+  const rows = data || [];
+  const latest = rows.find((row: any) => row.completed_at)?.completed_at;
+  return {
+    completedKeys: new Set<string>(rows.map((row: any) => row.activity_key)),
+    lastCompletedDate: latest ? studyDateKey(latest, timezone) : null,
+  };
+}
+
+/** Brings missed work back into a rolled week; null (no change) when finished work cannot be read. */
+async function recoverRolledWeek(
+  supabase: any,
+  userId: string,
+  input: Omit<Parameters<typeof recoverMissedWork>[0], 'completedKeys' | 'lastCompletedDate'> & {
+    availability: any;
+  }
+) {
+  const finished = await loadFinishedWork(supabase, userId, input.availability.timezone);
+  if (!finished) return null;
+  return recoverMissedWork({ ...input, ...finished }).recovery;
+}
+
+/** Plain words for what recovery changed; null when nothing did. */
+function recoveryMessage(recovery: any) {
+  if (!recovery) return null;
+  const carried = Number(recovery.carried_count) || 0;
+  const sessions = `${carried} missed session${carried === 1 ? '' : 's'}`;
+  if (recovery.returning_after_break) {
+    return carried
+      ? `Welcome back. The next two study days are lighter, and ${sessions} from last week ${carried === 1 ? 'is' : 'are'} back in the plan.`
+      : 'Welcome back. The next two study days are lighter so you can restart without a backlog.';
+  }
+  return carried
+    ? `${sessions} moved into the coming days so ${carried === 1 ? 'it still gets' : 'they still get'} done.`
+    : null;
+}
 
 const triggerMessage = (trigger: string, module?: string) => {
   if (trigger === 'schedule_expired')
@@ -743,6 +797,7 @@ const handleRequest = async (req: Request) => {
     const previousStartDate = sameInputs ? getPlanStartDate(latestPath) : null;
     const rolling = Boolean(previousStartDate);
     let keepsPreviousWeek = false;
+    let recovery: ReturnType<typeof recoverMissedWork>['recovery'] | null = null;
     if (rolling) {
       const { data: savedActivities, error: activityError } = await supabase
         .from('learning_path_activities')
@@ -786,6 +841,14 @@ const handleRequest = async (req: Request) => {
         previousHorizonDays,
       });
       keepsPreviousWeek = rolled.freshDates.length < horizonDays;
+      recovery = await recoverRolledWeek(supabase, profile.id, {
+        schedule: rolled.schedule,
+        previousSchedule: latestPath.weekly_schedule,
+        activityDates,
+        previousStartDate: previousStartDate as string,
+        availability,
+        today: localToday,
+      });
       const previousKeys = new Set<string>(
         collectActivities(latestPath.weekly_schedule || {}).map((task: any) => task.activity_key)
       );
@@ -918,9 +981,11 @@ const handleRequest = async (req: Request) => {
       coach_summary:
         keepsPreviousWeek && latestPath.coach_summary ? latestPath.coach_summary : coach.summary,
       why_plan_changed:
-        keepsPreviousWeek && latestPath.why_plan_changed
+        recoveryMessage(recovery) ||
+        (keepsPreviousWeek && latestPath.why_plan_changed
           ? latestPath.why_plan_changed
-          : triggerMessage(effectiveTrigger, body?.module),
+          : triggerMessage(effectiveTrigger, body?.module)),
+      recovery,
       next_checkpoint: checkpoint,
       deterministic_fallback: keepsPreviousWeek
         ? Boolean(latestPath.deterministic_fallback)

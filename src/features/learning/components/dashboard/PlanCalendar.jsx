@@ -12,10 +12,10 @@ const weekday = (date) => date.toLocaleDateString(undefined, { weekday: 'short' 
 const shortDate = (dateKey) =>
   new Date(`${dateKey}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
+// A day with sessions is a tile; a rest day sinks into a quiet well.
 const COLUMN =
-  'flex flex-col rounded-2xl md:min-h-[200px] border border-[#e4e2f0] bg-[#f4f3fb] transition-colors duration-150 dark:border-white/[0.07] dark:bg-white/[0.03]';
-const HATCH =
-  'bg-[repeating-linear-gradient(135deg,transparent_0_8px,rgb(90_99_223/0.06)_8px_9px)] dark:bg-[repeating-linear-gradient(135deg,transparent_0_8px,rgba(255_255_255/0.035)_8px_9px)]';
+  'flex flex-col rounded-xl md:min-h-[200px] border border-[#ebeaf7] bg-[#fbfbfe] transition-colors duration-150 dark:border-white/[0.07] dark:bg-white/[0.04]';
+const HATCH = 'border-transparent bg-[#f4f3fb] dark:border-transparent dark:bg-white/[0.025]';
 
 function TaskBlock({ task, selected, draggable, onSelect, onDragStart, onDragEnd }) {
   const Icon = getModuleStyle(task.module).icon;
@@ -100,12 +100,14 @@ function PlanDay({ day, today, selectedKey, canReschedule, drag, onSelect, onDro
       className={cn(
         COLUMN,
         !day.tasks.length && HATCH,
-        isToday && 'bg-[#5a63df]/[0.09] dark:bg-[#8f97ff]/[0.1]',
+        // On phones a day without sessions collapses to one short row.
+        !day.tasks.length && 'max-md:flex-row max-md:items-center',
+        isToday && 'border-[#d5d8fb] bg-white dark:border-[#8f97ff]/30 dark:bg-white/[0.06]',
         over &&
           'border-[#5a63df] bg-[#5a63df]/[0.12] dark:border-[#8f97ff] dark:bg-[#8f97ff]/[0.16]'
       )}
     >
-      <header className="flex items-center justify-between px-2.5 pb-1.5 pt-2.5 md:flex-col md:items-start md:gap-1">
+      <header className="flex items-center gap-2 px-2.5 pb-1.5 pt-2.5 md:flex-col md:items-start md:justify-between md:gap-1">
         <span className={cn('text-[10px] font-bold uppercase tracking-[0.08em]', SECONDARY_TEXT)}>
           {isToday ? 'Today' : weekday(day.date)}
         </span>
@@ -119,7 +121,12 @@ function PlanDay({ day, today, selectedKey, canReschedule, drag, onSelect, onDro
           {day.date.getDate()}
         </span>
       </header>
-      <div className="flex flex-1 flex-col gap-1.5 px-2 pb-2">
+      <div
+        className={cn(
+          'flex flex-1 flex-col gap-1.5 px-2 pb-2',
+          !day.tasks.length && 'max-md:items-end max-md:pb-0 max-md:pr-3'
+        )}
+      >
         {day.tasks.map((task) => (
           <TaskBlock
             key={taskKey(task)}
@@ -141,7 +148,7 @@ function PlanDay({ day, today, selectedKey, canReschedule, drag, onSelect, onDro
         {!day.tasks.length && (
           <p
             className={cn(
-              'm-auto px-1 py-3 text-center text-[11px]',
+              'm-auto px-1 py-3 text-center text-[11px] max-md:mr-0 max-md:py-0',
               day.isExamDay ? 'font-semibold text-[#5a63df] dark:text-[#afb5ff]' : SECONDARY_TEXT
             )}
           >
@@ -246,7 +253,7 @@ function historyCaption(historyDays) {
 }
 
 function planFooter({ canReschedule, pageCount, endsAtExam }) {
-  const parts = ['Hatched days are rest days.'];
+  const parts = ['Grey days are rest days.'];
   if (canReschedule) parts.push('Drag a session to another day, or use Move to.');
   if (endsAtExam) parts.push('The plan ends the day before your exam.');
   else if (pageCount > 1) parts.push('Later weeks are planned on your latest results.');
@@ -463,7 +470,7 @@ export default function PlanCalendar({
   else title = rangeLabel(inHistory ? historyDays : visible);
 
   return (
-    <section className={cn(CARD, 'min-w-0')} aria-label="Study calendar">
+    <section className={cn(CARD, 'flex h-full min-w-0 flex-col')} aria-label="Study calendar">
       <div className="flex flex-wrap items-center gap-2.5 border-b border-[#eceafa] px-3.5 py-3 dark:border-white/[0.07]">
         <div
           className={cn('relative inline-grid grid-cols-2 rounded-[10px] p-[3px]', INSET)}
@@ -535,7 +542,7 @@ export default function PlanCalendar({
 
       <div
         key={`${view}-${page}-${monthPos}`}
-        className="animate-plan-view"
+        className="animate-plan-view flex flex-1 flex-col"
         style={{ '--plan-shift': `${motion.shift}px`, '--plan-lift': `${motion.lift}px` }}
       >
         {inMonth ? (
@@ -548,8 +555,8 @@ export default function PlanCalendar({
             onSelect={onSelect}
           />
         ) : (
-          <div className="overflow-x-auto">
-            <div className="grid gap-2 p-3 md:min-w-[680px] md:grid-cols-7">
+          <div className="flex flex-1 flex-col overflow-x-auto">
+            <div className="grid flex-1 gap-2 p-3 md:min-w-[680px] md:grid-cols-7">
               {inHistory
                 ? historyDays.map((day) => <HistoryDay key={day.dateKey} day={day} />)
                 : visible.map((day) => (

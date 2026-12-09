@@ -220,7 +220,7 @@ export function useLearningPathDashboard({
     if (!task?.id || !nextDate) return;
     try {
       await rescheduleActivity({ activityId: task.id, scheduledDate: nextDate });
-      toast.success('Task moved within your available study time');
+      toast.success('Task moved');
     } catch (error) {
       toast.error('Could not reschedule this task', { description: error?.message });
     }

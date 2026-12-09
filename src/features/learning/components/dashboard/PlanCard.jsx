@@ -52,3 +52,65 @@ export function CardHeader({ title, aside, children, accent = true }) {
     </header>
   );
 }
+
+/**
+ * One step in a numbered vertical list: a ringed node joined to the next by a
+ * hairline, a bold title, a quiet sub-line and a tabular aside on the right.
+ * The active step sits on a lavender well so the eye lands there first.
+ */
+export function StepRow({ marker, title, sub, subTone, aside, active, last, action, ...rest }) {
+  const Body = rest.onClick ? 'button' : 'div';
+  return (
+    <li className="relative flex gap-3">
+      {!last && (
+        <span
+          aria-hidden="true"
+          className="absolute top-[38px] bottom-[-6px] left-[15px] w-px bg-[#e4e2f0] dark:bg-white/[0.09]"
+        />
+      )}
+      <span
+        aria-hidden="true"
+        className={cn(
+          'relative z-[1] mt-2.5 grid size-8 shrink-0 place-items-center rounded-full border bg-white text-[13px] font-bold tabular-nums transition-colors dark:bg-[#141319]',
+          active
+            ? 'border-[#5a63df] bg-[#eef0ff] text-[#4a52c9] shadow-[0_0_0_3px_rgba(90,99,223,0.12)] dark:bg-[#5a63df]/20 dark:text-[#c3c7ff]'
+            : 'border-[#e4e2f0] text-slate-400 dark:border-white/10'
+        )}
+      >
+        {marker}
+      </span>
+      <Body
+        {...(Body === 'button' ? { type: 'button' } : {})}
+        {...rest}
+        className={cn(
+          'mb-1.5 flex min-w-0 flex-1 items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors duration-150',
+          Body === 'button' &&
+            'hover:bg-[#f7f7fd] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] dark:hover:bg-white/[0.04]',
+          active && 'bg-[#f2f2fb] hover:bg-[#f2f2fb] dark:bg-white/[0.06]'
+        )}
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[14px] font-bold text-slate-900 dark:text-white">
+            {title}
+          </span>
+          {sub ? (
+            <span
+              className={cn(
+                'mt-0.5 block truncate text-[12.5px] font-medium',
+                active ? 'text-[#5a63df] dark:text-[#aab0ff]' : subTone || SECONDARY_TEXT
+              )}
+            >
+              {sub}
+            </span>
+          ) : null}
+        </span>
+        {aside ? (
+          <span className="shrink-0 pt-0.5 font-mono text-[12px] font-semibold text-slate-500 tabular-nums dark:text-slate-400">
+            {aside}
+          </span>
+        ) : null}
+        {action}
+      </Body>
+    </li>
+  );
+}

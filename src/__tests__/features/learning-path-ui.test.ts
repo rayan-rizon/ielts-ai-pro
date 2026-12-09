@@ -27,7 +27,7 @@ const dashboard = read('StudyPlanDashboard.jsx');
 const calendar = read('PlanCalendar.jsx');
 const taskPanel = read('TaskPanel.jsx');
 const evidenceCards = read('EvidenceCards.jsx');
-const practiceCards = read('PracticeCards.jsx');
+const runway = read('PlanRunway.jsx');
 const primitives = readFileSync(
   resolve(process.cwd(), 'src/features/dashboard/components/primitives.jsx'),
   'utf8'
@@ -56,14 +56,33 @@ describe('Learning Path main page composition', () => {
     expect(dashboard).not.toContain('required hours');
   });
 
-  it('puts the calendar and the selected session first, with the evidence cards below', () => {
-    expect(dashboard.indexOf('<PlanCalendar')).toBeLessThan(dashboard.indexOf('<ConsistencyCard'));
+  it('opens on the runway, then the calendar beside the selected session, then next week', () => {
+    expect(dashboard.indexOf('<PlanRunway')).toBeLessThan(dashboard.indexOf('<PlanCalendar'));
     expect(dashboard).toContain('<TaskPanel');
     expect(dashboard).toContain('lg:grid-cols-[minmax(0,1fr)_340px]');
+    expect(dashboard.indexOf('<NextWeekCard')).toBeGreaterThan(dashboard.indexOf('<TaskPanel'));
     expect(dashboard.indexOf('<FocusSkillsCard')).toBeGreaterThan(dashboard.indexOf('<TaskPanel'));
     expect(dashboard).toContain('onStart={startTask}');
     expect(calendar).toContain('md:grid-cols-7');
-    expect(practiceCards).toContain('Practice consistency');
+  });
+
+  it('leaves scores, streaks and weekly charts to Analytics instead of repeating them', () => {
+    for (const retired of [
+      '<PlanStats',
+      '<ScoresCard',
+      '<PathCard',
+      '<ConsistencyCard',
+      '<StudyTimeCard',
+    ]) {
+      expect(dashboard).not.toContain(retired);
+    }
+    expect(dashboard).toContain('to="/analytics"');
+  });
+
+  it('picks the next session by date and never prints mastery as a percentage', () => {
+    expect(dashboard).toContain('findNextByDate(sevenDays) || primaryTask');
+    expect(evidenceCards).not.toContain('% correct');
+    expect(runway).toContain('sessions planned');
   });
 
   it('keeps the retired preview route redirecting to the study plan', () => {
@@ -412,7 +431,7 @@ describe('Learning Path main page composition', () => {
     const path = {
       version: 2,
       input_fingerprint: 'same-inputs',
-      generator_version: '2.5.1',
+      generator_version: '2.7.0',
       generated_at: '2026-07-23T09:00:00.000Z',
       goal_snapshot: {
         target_band: 7,
@@ -465,9 +484,7 @@ describe('Learning Path main page composition', () => {
     ).toBe('test_completed');
   });
 
-  it('shows one journey number and a cost-safe update action', () => {
-    expect(evidenceCards).toContain('pathProgress?.overallPercent');
-    expect(evidenceCards).toContain('They can clear in any order.');
+  it('keeps one cost-safe update action', () => {
     expect(dashboard).toContain('Check for updates');
     expect(dashboard.match(/Check for updates/g)).toHaveLength(1);
     expect(dashboard.match(/Edit plan/g)).toHaveLength(1);

@@ -206,6 +206,7 @@ export function buildPracticeHistory({
   const log = buildPracticeLog({ sessions, activityByKey, timezone });
   const heatmap = buildHeatmap({ log, todayKey });
   return {
+    log,
     heatmap,
     recentDays: heatmap.flat().slice(-7),
     historyDays: buildHistoryDays({ log, availability, todayKey }),
@@ -375,25 +376,25 @@ export function buildMonthGrid({ monthKey, days, historyDays, todayKey }) {
   return Array.from({ length: cells.length / 7 }, (_, row) => cells.slice(row * 7, row * 7 + 7));
 }
 
-const MIN_BOOKABLE_MINUTES = 20;
 const MOVE_WINDOW_DAYS = 30;
+/** Unfinished planned minutes one day may hold; the server enforces the same limit. */
+const MAX_DAY_MINUTES = 240;
 
 /**
  * Why a task cannot move to `dateKey`, or null when it can. Mirrors the checks
- * the reschedule function makes on the server, so the picker can grey a day
- * out instead of letting the learner hit an error.
+ * the reschedule function makes on the server. Study time is a guide, so a rest
+ * day or a busier day is allowed (the picker notes it); only days outside the
+ * next 30, the exam day, and a day already holding four hours are refused.
  */
-export function getMoveBlock({ task, dateKey, days = [], availability, todayKey }) {
+export function getMoveBlock({ task, dateKey, days = [], todayKey }) {
   if (dateKey < todayKey || dateKey > shiftDateKey(todayKey, MOVE_WINDOW_DAYS)) {
     return 'Outside the next 30 days';
   }
   const planned = days.find((day) => day.dateKey === dateKey);
   if (planned?.isExamDay) return 'Exam day';
-  const capacity = weekdayCapacity(availability, dateKey);
-  if (capacity < MIN_BOOKABLE_MINUTES) return 'Rest day';
   const minutesOf = (item) => Number(item?.estimated_minutes || item?.estimated_time || 0);
   const used = (planned?.tasks || [])
     .filter((other) => other.id !== task.id && !other.is_completed)
     .reduce((total, other) => total + minutesOf(other), 0);
-  return used + minutesOf(task) > capacity ? 'Day is full' : null;
+  return used + minutesOf(task) > MAX_DAY_MINUTES ? 'Day holds 4 hours already' : null;
 }

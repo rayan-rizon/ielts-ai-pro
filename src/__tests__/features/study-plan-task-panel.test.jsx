@@ -69,10 +69,10 @@ describe('TaskPanel session checklist', () => {
       'aria-disabled',
       'true'
     );
-    expect(within(dialog).getByRole('button', { name: '11' })).toHaveAttribute(
-      'aria-disabled',
-      'true'
-    );
+    // A rest day is still allowed: study time is a guide, so it is only flagged.
+    const restDay = within(dialog).getByRole('button', { name: '11' });
+    expect(restDay).toHaveAttribute('aria-disabled', 'false');
+    expect(restDay).toHaveAttribute('title', 'Rest day · 40 min');
 
     const day15 = within(dialog).getByRole('button', { name: '15' });
     expect(day15).toHaveAttribute('aria-disabled', 'false');

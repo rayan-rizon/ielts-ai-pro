@@ -71,3 +71,24 @@ describe('Learning Path Edge Function safeguards', () => {
     }
   });
 });
+
+describe('missed-work recovery in the edge function', () => {
+  it('brings missed work back when a plan rolls forward, before recovery tasks merge', () => {
+    const rolled = source.indexOf('rollScheduleForward({');
+    const recovered = source.indexOf('recovery = await recoverRolledWeek(');
+    const merged = source.indexOf('mergeRecoveryTasks(rolled.schedule');
+    expect(rolled).toBeGreaterThan(-1);
+    expect(recovered).toBeGreaterThan(rolled);
+    expect(merged).toBeGreaterThan(recovered);
+  });
+
+  it('reads finished tasks across plans and keeps rolling when that read fails', () => {
+    expect(source).toContain(".eq('is_completed', true)");
+    expect(source).toContain('if (!finished) return null;');
+  });
+
+  it('tells the learner plainly what came back', () => {
+    expect(source).toContain('recoveryMessage(recovery) ||');
+    expect(source).toContain('Welcome back. The next two study days are lighter');
+  });
+});

@@ -4,6 +4,8 @@ import {
   buildRoadmap,
   getAllocation,
   getAverageBandGap,
+  getModuleStanding,
+  LEARNING_PATH_GENERATOR_VERSION,
   normalizeStudyAvailability,
   recommendAssessmentMode,
 } from '../../../supabase/functions/_shared/learningPathV2';
@@ -184,4 +186,160 @@ describe('roadmap against the exam date and band', () => {
     expect(stages(buildRoadmap(addDays(TODAY, 14), TODAY))).toEqual(['integration', 'readiness']);
     expect(stages(buildRoadmap(addDays(TODAY, 3), TODAY))).toEqual(['readiness']);
   });
+});
+
+describe('every module is planned every week, weakest first', () => {
+  const moduleAt = (median: number | null, count: number, range: [number, number] | null) => ({
+    sample_count: count,
+    sufficient: count >= 2,
+    median,
+    observed_range: range,
+    latest_exam_score: null,
+  });
+  // Shaped like the real account: Reading/Listening drills fill the measured
+  // slots, and Writing/Speaking only have band scores.
+  const readingListeningOnly = {
+    measured_priorities: [
+      skill('reading_matching_headings', 'reading', 0.4),
+      skill('reading_tfng', 'reading', 0.5),
+      skill('listening_map_labelling', 'listening', 0.45),
+    ],
+    due_reviews: [skill('reading_summary_completion', 'reading', 0.6)],
+    early_signals: [],
+    maintenance: [],
+    criterion_signals: [],
+  };
+  const readiness = (speaking: any) => ({
+    missing_diagnostics: [],
+    modules: {
+      reading: moduleAt(6, 6, [5.5, 6.5]),
+      listening: moduleAt(6, 5, [5.5, 6.5]),
+      writing: moduleAt(6, 3, [5.5, 6]),
+      speaking,
+    },
+  });
+  const plan = (speaking: any, days = availability, evidence: any = readingListeningOnly) =>
+    buildPlanSchedule({
+      availability: days,
+      evidence,
+      readiness: readiness(speaking),
+      testDate: addDays(TODAY, 60),
+      targetBand: 7,
+      now: TODAY,
+    });
+  const weeks = (result: any) =>
+    [0, 7, 14, 21].map((start) =>
+      allTasks(result).filter(
+        (task: any) =>
+          task.scheduled_date >= addDays(TODAY, start) &&
+          task.scheduled_date < addDays(TODAY, start + 7)
+      )
+    );
+  const count = (tasks: any[], module: string) => tasks.filter((t) => t.module === module).length;
+
+  it('gives every module scored work in every full week', () => {
+    const result = plan(moduleAt(6.5, 3, [6, 6.5]));
+    weeks(result).forEach((week) => {
+      MODULES.forEach((module) => expect(count(week, module)).toBeGreaterThanOrEqual(1));
+    });
+  });
+
+  it('gives a module a band or more short at least two sessions a week', () => {
+    weeks(plan(moduleAt(6.5, 3, [6, 6.5]))).forEach((week) => {
+      expect(count(week, 'writing')).toBeGreaterThanOrEqual(2);
+      expect(count(week, 'reading')).toBeGreaterThanOrEqual(2);
+      expect(count(week, 'listening')).toBeGreaterThanOrEqual(2);
+      expect(count(week, 'speaking')).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  it('does not trust a target score seen in only two tests', () => {
+    const week = weeks(plan(moduleAt(7.5, 2, [7, 8])))[0];
+    const speaking = week.filter((task: any) => task.module === 'speaking');
+    expect(speaking.length).toBeGreaterThanOrEqual(1);
+    expect(speaking.every((task: any) => task.activity_type !== 'maintenance')).toBe(true);
+  });
+
+  it('does not trust a target median when a recent test fell well short', () => {
+    const week = weeks(plan(moduleAt(7, 4, [6, 7.5])))[0];
+    const speaking = week.filter((task: any) => task.module === 'speaking');
+    expect(speaking.length).toBeGreaterThanOrEqual(1);
+    expect(speaking.every((task: any) => task.activity_type !== 'maintenance')).toBe(true);
+  });
+
+  it('keeps a confirmed strong module in the week, but lighter than the weak ones', () => {
+    weeks(plan(moduleAt(7.5, 5, [7, 8]))).forEach((week) => {
+      expect(count(week, 'speaking')).toBeGreaterThanOrEqual(1);
+      expect(count(week, 'speaking')).toBeLessThan(count(week, 'writing'));
+    });
+  });
+
+  it('never plans more minutes on a day than the learner has', () => {
+    const result = plan(moduleAt(6.5, 3, [6, 6.5]));
+    const byDate: Record<string, number> = {};
+    allTasks(result).forEach((task: any) => {
+      byDate[task.scheduled_date] = (byDate[task.scheduled_date] || 0) + task.estimated_time;
+    });
+    Object.entries(byDate).forEach(([date, minutes]) => {
+      const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+      const day = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][
+        weekday
+      ];
+      expect(minutes).toBeLessThanOrEqual((availability.days as any)[day]);
+    });
+  });
+
+  it('fits Writing Task 1 into short study days instead of dropping Writing', () => {
+    const short = normalizeStudyAvailability({
+      timezone: 'UTC',
+      days: { monday: 30, tuesday: 30, wednesday: 30, thursday: 30, friday: 30, saturday: 30 },
+    });
+    const writing = weeks(plan(moduleAt(6.5, 3, [6, 6.5]), short))[0].filter(
+      (task: any) => task.module === 'writing'
+    );
+    expect(writing.length).toBeGreaterThanOrEqual(1);
+    writing.forEach((task: any) => {
+      expect(task.routing.writing_task).toBe('Task 1');
+      expect(task.estimated_time).toBe(20);
+    });
+  });
+
+  it('keeps activity keys unique and in the v2 format', () => {
+    const keys = allTasks(plan(moduleAt(6.5, 3, [6, 6.5]))).map((task: any) => task.activity_key);
+    expect(new Set(keys).size).toBe(keys.length);
+    keys.forEach((key: string) => expect(key).toMatch(/^v2:\d{4}-\d{2}-\d{2}:/));
+  });
+
+  it('leaves the eve-of-test recap alone', () => {
+    const result = buildPlanSchedule({
+      availability,
+      evidence: readingListeningOnly,
+      readiness: readiness(moduleAt(6.5, 3, [6, 6.5])),
+      testDate: addDays(TODAY, 3),
+      targetBand: 7,
+      now: TODAY,
+    });
+    allTasks(result)
+      .filter((task: any) => task.scheduled_date >= addDays(TODAY, 2))
+      .forEach((task: any) => expect(task.reason).toMatch(/tomorrow or today/));
+  });
+});
+
+describe('module standing', () => {
+  const at = (median: number | null, count: number, range: [number, number] | null) => ({
+    missing_diagnostics: count >= 2 ? [] : ['speaking'],
+    modules: { speaking: { median, sample_count: count, observed_range: range } },
+  });
+  it('separates below, unconfirmed, confirmed and unscored modules', () => {
+    expect(getModuleStanding(at(6.5, 3, [6, 7]), 7).speaking.status).toBe('below');
+    expect(getModuleStanding(at(6.5, 3, [6, 7]), 7).speaking.gap).toBe(0.5);
+    expect(getModuleStanding(at(8, 1, [8, 8]), 7).speaking.status).toBe('unscored');
+    expect(getModuleStanding(at(7.5, 2, [7, 8]), 7).speaking.status).toBe('unconfirmed');
+    expect(getModuleStanding(at(7, 4, [6, 7.5]), 7).speaking.status).toBe('unconfirmed');
+    expect(getModuleStanding(at(7.5, 3, [6.5, 8]), 7).speaking.status).toBe('confirmed');
+  });
+});
+
+it('bumps the generator version for module balance and missed-work recovery', () => {
+  expect(LEARNING_PATH_GENERATOR_VERSION).toBe('2.7.0');
 });

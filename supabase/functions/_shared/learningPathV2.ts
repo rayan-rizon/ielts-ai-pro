@@ -1,6 +1,8 @@
 import { reconcileObjectiveResultEvidence } from './objective-scoring/resultEvidence.js';
+import * as moduleBalance from './learningPathModuleBalance.ts';
 
-export const LEARNING_PATH_GENERATOR_VERSION = '2.5.1';
+export const LEARNING_PATH_GENERATOR_VERSION = '2.7.0';
+export * from './learningPathModuleBalance.ts';
 
 export const STUDY_DAYS = [
   'monday',
@@ -905,9 +907,10 @@ function activityForCategory(
       (a, b) =>
         Number(readiness.modules?.[a]?.median ?? 0) - Number(readiness.modules?.[b]?.median ?? 0)
     );
-    const belowTarget = rankedModules.filter(
-      (key) => Number(readiness.modules?.[key]?.median ?? 0) < targetBand
-    );
+    // A module is only left out once it is consistently at the target, not after
+    // one or two good results.
+    const standing = moduleBalance.getModuleStanding(readiness, targetBand);
+    const belowTarget = rankedModules.filter((key) => standing[key].status !== 'confirmed');
     const assessmentModules = belowTarget.length ? belowTarget : rankedModules;
     const module = shouldDiagnoseGrammar
       ? 'grammar'
@@ -1174,38 +1177,29 @@ export function buildSevenDaySchedule({
         const fallbackModule =
           readiness.missing_diagnostics[0] ||
           IELTS_MODULES[(taskCursor + block) % IELTS_MODULES.length];
+        const isMissing = readiness.missing_diagnostics.includes(fallbackModule);
         base = {
           title: `${fallbackModule.charAt(0).toUpperCase() + fallbackModule.slice(1)} practice`,
           module: fallbackModule,
-          activity_type: readiness.missing_diagnostics.includes(fallbackModule)
-            ? 'diagnostic'
-            : 'maintenance',
+          activity_type: isMissing ? 'diagnostic' : 'maintenance',
           priority: 'medium',
           skill_targets: [],
           reason:
             'Grammar is capped at 20% of weekly study time so the four IELTS modules remain the main preparation focus.',
           success_criterion: 'Complete the activity and review the evidence it produces.',
           evidence: {
-            class: readiness.missing_diagnostics.includes(fallbackModule)
-              ? 'diagnostic'
-              : 'maintenance',
+            class: isMissing ? 'diagnostic' : 'maintenance',
             observations: 0,
           },
-          stage_key: readiness.missing_diagnostics.includes(fallbackModule)
-            ? 'foundation'
-            : 'repair',
+          stage_key: isMissing ? 'foundation' : 'repair',
           completion_policy: 'verified',
-          requested_mode: readiness.missing_diagnostics.includes(fallbackModule)
-            ? 'practice'
-            : 'practice',
-          evidence_key: readiness.missing_diagnostics.includes(fallbackModule)
+          requested_mode: 'practice',
+          evidence_key: isMissing
             ? `module-diagnostic:${fallbackModule}`
             : `maintenance:${fallbackModule}`,
           routing: {
             route: fallbackModule,
-            mode: readiness.missing_diagnostics.includes(fallbackModule)
-              ? 'diagnostic'
-              : 'practice',
+            mode: isMissing ? 'diagnostic' : 'practice',
           },
         };
       }
@@ -1365,6 +1359,17 @@ export function buildSevenDaySchedule({
       vocabularyMinutes = minutes;
     }
   }
+
+  // Every IELTS module stays in the week, weakest first, so the plan builds the
+  // whole band score rather than only the skills with question-type evidence.
+  const eveDateKey = moduleBalance.eveOfTestDateKey(toIsoDate(start), daysUntilExam);
+  const balance = moduleBalance.applyWeeklyModuleBalance(schedule, {
+    readiness,
+    targetBand,
+    eveDateKey,
+  });
+  assignedMinutes -= balance.minutesSaved;
+  grammarMinutes -= balance.removedGrammarMinutes;
 
   if (carry) {
     carry.taskCursor = taskCursor;
