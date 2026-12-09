@@ -52,6 +52,19 @@ function OrderDocuments({ order, admin, seats, open }) {
   );
 }
 
+function OrderSeatsCell({ order }) {
+  return (
+    <td className="font-mono tabular-nums font-bold text-foreground">
+      {order.quantity}
+      {order.bonus_quantity > 0 && (
+        <span className="ml-1 text-[11px] font-semibold text-[rgb(var(--signal-ok))]">
+          +{order.bonus_quantity} free
+        </span>
+      )}
+    </td>
+  );
+}
+
 export function BillingTab({ orders, seats, admin, open, busy, checkoutSuccess }) {
   const unusedSeats = seats.filter((s) => ['available', 'invited'].includes(s.status));
 
@@ -104,7 +117,7 @@ export function BillingTab({ orders, seats, admin, open, busy, checkoutSuccess }
                       {o.tier === 'premium' ? 'Premium' : 'Pro'}
                     </Badge>
                   </td>
-                  <td className="font-mono tabular-nums font-bold text-foreground">{o.quantity}</td>
+                  <OrderSeatsCell order={o} />
                   <td className="font-mono tabular-nums font-bold text-foreground">
                     {money(o.amount_minor, o.currency)}
                   </td>

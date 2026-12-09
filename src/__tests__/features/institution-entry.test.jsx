@@ -243,7 +243,8 @@ describe('admin request inbox', () => {
       </MemoryRouter>
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Approve & invite owner' }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('does not grant free seats');
+    expect(screen.getByRole('dialog')).toHaveTextContent('The invitation lasts 30 days');
+    expect(screen.getByLabelText('Free pilot seats')).toHaveValue(5);
     fireEvent.change(screen.getByLabelText('Billing currency'), { target: { value: 'BDT' } });
     fireEvent.change(screen.getByLabelText('Review reason'), {
       target: { value: 'Pilot approval' },
@@ -253,6 +254,7 @@ describe('admin request inbox', () => {
     expect(state.request).toHaveBeenCalledWith('application_approve', {
       application_id: 'app-one',
       currency: 'BDT',
+      pilot_seats: '5',
       reason: 'Pilot approval',
     });
     expect(screen.getByRole('link', { name: 'Open institution' })).toHaveAttribute(

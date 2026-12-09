@@ -112,7 +112,11 @@ function ApplicationResultBanner({ result, onDismiss }) {
             {result.delivery_error ||
               (result.already_reviewed
                 ? 'This request was already approved. Open the institution to manage or resend the owner invitation.'
-                : 'The owner invitation has been sent. Access starts after they accept it.')}
+                : `The owner invitation has been sent and lasts 30 days. ${
+                    result.pilot_seats > 0
+                      ? `${result.pilot_seats} free Pro pilot seats are ready for them. `
+                      : ''
+                  }Access starts after they accept it.`)}
           </p>
           <Link
             className="inline-flex items-center gap-2 text-xs font-bold text-[#5a63df] dark:text-[#bfc3ff]"
@@ -218,7 +222,7 @@ function getReviewDialogTexts(approve, institutionName, email) {
   if (approve) {
     return {
       title: 'Approve institution request',
-      description: `Create ${institutionName} and invite ${email} as its owner. This does not grant free seats or start a payment.`,
+      description: `Create ${institutionName} and invite ${email} as its owner. The invitation lasts 30 days, with reminders on day 2 and day 5. No payment starts.`,
       submitLabel: 'Approve and send invitation',
     };
   }
@@ -252,6 +256,25 @@ function ApplicationReviewForm({ review, saving, error, onClose, onSubmit }) {
               <option value="USD">USD — US Dollar</option>
               <option value="BDT">BDT — Bangladeshi Taka</option>
             </NativeSelect>
+          </label>
+        )}
+        {isApprove && (
+          <label className="block space-y-1.5 text-xs font-semibold">
+            Free pilot seats
+            <input
+              className={INPUT}
+              type="number"
+              name="pilot_seats"
+              aria-label="Free pilot seats"
+              defaultValue={5}
+              min={0}
+              max={20}
+              step={1}
+              required
+            />
+            <span className="block font-normal text-muted-foreground">
+              Pro access for 14 days each, to hand out within 45 days. Use 0 for none.
+            </span>
           </label>
         )}
         <label className="block space-y-1.5 text-xs font-semibold">
@@ -449,8 +472,9 @@ export default function InstitutionApplications({ onApproved, onPendingCountChan
       <div>
         <h2 className="text-lg font-extrabold">Institution requests</h2>
         <p className={`${MUTED} mt-1 text-sm`}>
-          Review new institutions before granting access. Approval creates an institution and sends
-          an owner invitation. Set pricing and free seats in the institution’s details.
+          Review new institutions before granting access. Approval creates an institution, grants
+          free pilot seats and sends a 30-day owner invitation. Set pricing in the institution’s
+          details.
         </p>
       </div>
 

@@ -138,6 +138,9 @@ const InstitutionLogin = lazyWithRetry(
 const InstitutionApply = lazyWithRetry(
   () => import('@/features/institution/pages/InstitutionApply.jsx')
 );
+const JoinInstitution = lazyWithRetry(
+  () => import('@/features/institution/pages/JoinInstitution.jsx')
+);
 const AcceptInstitutionInvitation = lazyWithRetry(
   () => import('@/features/institution/pages/AcceptInvitation.jsx')
 );
@@ -428,6 +431,15 @@ const getRoutes = () =>
             <InstitutionPanel />
           </LazyPage>
         </ProtectedRoute>
+      ),
+    },
+    {
+      // Public on purpose: signed-out students see how to sign in and come back.
+      path: '/institution/join',
+      element: (
+        <LazyPage>
+          <JoinInstitution />
+        </LazyPage>
       ),
     },
     {

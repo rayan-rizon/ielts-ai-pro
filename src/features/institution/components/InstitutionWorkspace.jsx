@@ -322,6 +322,7 @@ function WorkspaceTabContent({
         setImportResults={setImportResults}
         importCsv={importCsv}
         admin={admin}
+        joinLinks={data.join_links}
       />
     );
   }

@@ -7,6 +7,10 @@ export const money = (minor, currency) =>
     fromStripeAmount(minor, currency)
   );
 
+// For amounts already in major units, such as a quoted seat rate.
+export const price = (major, currency) =>
+  new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(major));
+
 export const TABS = ['overview', 'students', 'subscription', 'billing', 'settings'];
 export const ADMIN_TABS = [...TABS, 'pricing', 'history'];
 

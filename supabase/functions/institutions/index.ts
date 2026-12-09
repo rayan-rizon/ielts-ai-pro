@@ -8,8 +8,12 @@ import {
 } from '../_shared/security.ts';
 import { quoteInstitutionSeats } from '../_shared/institutionPricing.ts';
 import { getInstitutionHistory } from '../_shared/institutionHistory.ts';
-import { sendEmail } from '../_shared/resend.ts';
-import { getInstitutionInvitationTemplate } from '../_shared/templates.ts';
+import {
+  deliverInvitation as deliverInvitationEmail,
+  hashToken,
+  newInvitationToken,
+  type InvitationRow,
+} from '../_shared/institutionInvitations.ts';
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || 'unconfigured');
 const frontend = (Deno.env.get('FRONTEND_URL') || 'https://www.ieltsai.pro').replace(/\/$/, '');
@@ -18,10 +22,7 @@ const json = (value: unknown, status: number, headers: Record<string, string>) =
     status,
     headers: { ...headers, 'Content-Type': 'application/json' },
   });
-export async function hashToken(token: string) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
-  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
-}
+export { hashToken };
 async function rpc(actor: string, action: string, data: Record<string, unknown>) {
   const { data: result, error } = await db.rpc('institution_action', {
     p_actor: actor,
@@ -32,56 +33,46 @@ async function rpc(actor: string, action: string, data: Record<string, unknown>)
   return result;
 }
 async function createInvitation(actor: string, action: string, data: Record<string, unknown>) {
-  const raw = crypto.randomUUID() + crypto.randomUUID();
+  const raw = newInvitationToken();
   const result = await rpc(actor, action, { ...data, token_hash: await hashToken(raw) });
   return deliverInvitation(result, raw);
 }
-async function deliverInvitation(
-  result: {
-    id: string;
-    email: string;
-    institution_id: string;
-    kind: 'owner' | 'student';
-    expires_at: string;
-  },
-  raw: string
+function deliverInvitation(
+  result: InvitationRow,
+  raw: string,
+  options: { pilotSeats?: number } = {}
 ) {
-  const url = `${frontend}/institution/accept?token=${encodeURIComponent(raw)}`;
-  const { data: institution, error: institutionError } = await db
-    .from('institutions')
-    .select('name')
-    .eq('id', result.institution_id)
-    .single();
-  if (institutionError || !institution) throw new Error('Could not load invitation institution');
-  const template = getInstitutionInvitationTemplate({
-    email: result.email,
-    invitationUrl: url,
-    kind: result.kind,
-    institutionName: institution.name,
-    expiresAt: result.expires_at,
-  });
-  const email = await sendEmail({
-    to: result.email,
-    type: 'institution_invitation',
-    ...template,
-    idempotencyKey: `institution-invite:${result.id}`,
-  });
-  const deliveryError =
-    'error' in email
-      ? 'Email delivery failed; share the invitation link instead'
-      : 'skipped' in email && email.skipped
-        ? 'Invitation email is disabled; share the invitation link instead'
-        : null;
-  const delivered = await db
-    .from('institution_invitations')
-    .update({
-      sent_at: deliveryError ? null : new Date().toISOString(),
-      delivery_error: deliveryError,
-    })
-    .eq('id', result.id);
-  if (delivered.error) throw delivered.error;
-  return { invitation_id: result.id, url, delivery_error: deliveryError };
+  return deliverInvitationEmail({ db, frontend }, result, raw, options);
 }
+// Join codes are shared in class groups: 8 characters without look-alikes (0/O, 1/I).
+const JOIN_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newJoinCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return Array.from(bytes, (b) => JOIN_CODE_ALPHABET[b % JOIN_CODE_ALPHABET.length]).join('');
+}
+async function createJoinLink(actor: string, data: Record<string, unknown>) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { data: link, error } = await db.rpc('institution_join_link_manage', {
+      p_actor: actor,
+      p_action: 'create',
+      p_data: { ...data, code: newJoinCode() },
+    });
+    if (!error) return link;
+    if (error.code !== '23505') throw error;
+  }
+  throw new Error('Could not create a join link; try again');
+}
+async function joinRequest(actor: string, action: string, data: Record<string, unknown>) {
+  if (action === 'join_link_create') return createJoinLink(actor, data);
+  const [fn, op] =
+    action === 'join_link_revoke'
+      ? ['institution_join_link_manage', 'revoke']
+      : ['institution_join', action === 'join' ? 'join' : 'preview'];
+  const { data: result, error } = await db.rpc(fn, { p_actor: actor, p_action: op, p_data: data });
+  if (error) throw error;
+  return result;
+}
+const JOIN_ACTIONS = new Set(['join_preview', 'join', 'join_link_create', 'join_link_revoke']);
 Deno.serve(async (req) => {
   const headers = getCorsHeaders(req);
   if (req.method === 'OPTIONS') return handleCorsPrelight(req);
@@ -106,7 +97,7 @@ Deno.serve(async (req) => {
       action === 'application_approve' ||
       action === 'application_decline'
     ) {
-      const raw = crypto.randomUUID() + crypto.randomUUID();
+      const raw = newInvitationToken();
       const { data: result, error } = await db.rpc('institution_application_admin', {
         p_actor: actor,
         p_action:
@@ -141,7 +132,9 @@ Deno.serve(async (req) => {
       let delivery: { url?: string; delivery_error?: string | null } = {};
       if (result.invitation && !result.already_reviewed) {
         try {
-          delivery = await deliverInvitation(result.invitation, raw);
+          delivery = await deliverInvitation(result.invitation, raw, {
+            pilotSeats: Number(result.pilot_seats) || 0,
+          });
         } catch {
           delivery = {
             delivery_error:
@@ -154,6 +147,7 @@ Deno.serve(async (req) => {
           data: {
             application: result.application,
             already_reviewed: !!result.already_reviewed,
+            pilot_seats: Number(result.pilot_seats) || 0,
             ...delivery,
           },
         },
@@ -161,6 +155,8 @@ Deno.serve(async (req) => {
         headers
       );
     }
+    if (JOIN_ACTIONS.has(action))
+      return json({ data: await joinRequest(actor, action, data) }, 200, headers);
     if (action === 'history')
       return json({ data: await getInstitutionHistory(db, actor, data) }, 200, headers);
     // Accept is always bound to Supabase's verified address, never a client-supplied identity.
@@ -256,7 +252,7 @@ Deno.serve(async (req) => {
                 currency: order.currency.toLowerCase(),
                 unit_amount: order.amount_minor,
                 product_data: {
-                  name: `${institution.name}: ${order.quantity} ${order.tier} seats (${order.months} month access)`,
+                  name: `${institution.name}: ${order.quantity} ${order.tier} seats (${order.months} month access)${order.bonus_quantity > 0 ? ` + ${order.bonus_quantity} bonus seats` : ''}`,
                 },
               },
               quantity: 1,

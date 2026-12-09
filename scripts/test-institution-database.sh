@@ -32,8 +32,14 @@ PYCODE
  -f "$repo_root/supabase/migrations/20261003000022_institution_applications.sql" \
  -f "$repo_root/supabase/tests/institution/storage-bootstrap.sql" \
  -f "$repo_root/supabase/migrations/20261015130423_institution_dashboard_branding.sql" \
+ -f "$repo_root/supabase/migrations/20261209185743_institution_bulk_offers_and_access_fast_path.sql" \
+ -f "$repo_root/supabase/migrations/20261210120000_institution_owner_onboarding_and_join_links.sql" \
  -f "$repo_root/supabase/tests/institution/lifecycle.sql" \
  -f "$repo_root/supabase/tests/institution/branding.sql" \
- -f "$repo_root/supabase/tests/institution/applications.sql"
+ -f "$repo_root/supabase/tests/institution/applications.sql" \
+ -f "$repo_root/supabase/tests/institution/bulk-offers.sql" \
+ -f "$repo_root/supabase/tests/institution/onboarding-join.sql"
 python3 "$repo_root/supabase/tests/institution/concurrency.py" "$pg_bin/psql" "$scratch/socket"
+python3 "$repo_root/supabase/tests/institution/access_lock.py" "$pg_bin/psql" "$scratch/socket"
+python3 "$repo_root/supabase/tests/institution/join_concurrency.py" "$pg_bin/psql" "$scratch/socket"
 echo 'Institution database integration checks passed.'

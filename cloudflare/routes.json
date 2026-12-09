@@ -337,6 +337,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/institution/join",
+      "destination": "/index.html"
+    },
+    {
       "source": "/landing-v2",
       "destination": "/index.html"
     },

@@ -31,6 +31,8 @@ import { OperationDialog } from './OperationDialog';
 import InstitutionWorkspace from './InstitutionWorkspace';
 import InstitutionApplications from './InstitutionApplications';
 
+import { OwnerInviteNote, PendingOwnersBanner } from './OwnerInviteStatus';
+
 function InstitutionCard({ institution, onSelect }) {
   const formattedDate = useMemo(() => {
     if (!institution.updated_at) return null;
@@ -76,6 +78,7 @@ function InstitutionCard({ institution, onSelect }) {
                 <Mail className="h-3 w-3 shrink-0 text-muted-foreground/70" />
                 <span className="truncate">{institution.owner_email}</span>
               </div>
+              <OwnerInviteNote institution={institution} />
             </div>
           </div>
           <div className="shrink-0 pt-0.5">
@@ -311,10 +314,13 @@ function InstitutionPartnersList({ institutions, search, onSelect }) {
   }
 
   return (
-    <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
-      {institutions.map((i) => (
-        <InstitutionCard key={i.id} institution={i} onSelect={onSelect} />
-      ))}
+    <div className="space-y-3.5">
+      <PendingOwnersBanner institutions={institutions} onSelect={onSelect} />
+      <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+        {institutions.map((i) => (
+          <InstitutionCard key={i.id} institution={i} onSelect={onSelect} />
+        ))}
+      </div>
     </div>
   );
 }

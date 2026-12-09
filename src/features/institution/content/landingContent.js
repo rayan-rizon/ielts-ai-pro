@@ -30,7 +30,7 @@ export const portalFeatures = [
   {
     title: 'Buy only the seats you need',
     description:
-      'Choose Pro or Premium, a 1- or 3-month duration, and the number of prepaid seats.',
+      'Choose Pro or Premium, a 1- or 3-month duration, and the number of prepaid seats. Lower seat rates start at 10 seats; 50 seats include 5 free and 100+ include 10 free.',
   },
   {
     title: 'Keep billing in one place',
@@ -93,7 +93,7 @@ export const institutionFaqs = [
   ],
   [
     'Can we purchase seats for different groups?',
-    'Yes. Purchase prepaid Pro or Premium seats for 1 or 3 months and invite the students who need them. Buy more seats when your next group is ready. Contact our team through your application to discuss bulk or custom pricing.',
+    'Yes. Purchase prepaid Pro or Premium seats for 1 or 3 months and invite the students who need them. Buy more seats when your next group is ready. Seat rates drop from 10 seats, an order of 50–99 seats includes 5 free seats of the same plan, and 100 or more includes 10. Contact our team through your application to discuss custom pricing.',
   ],
   [
     'Can our institution see students’ practice submissions?',

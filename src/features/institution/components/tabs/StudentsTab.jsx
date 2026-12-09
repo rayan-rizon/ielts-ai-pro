@@ -12,6 +12,7 @@ import { Field } from '../formUtils';
 import { date } from '../institutionUtils';
 import { STATUS_LABELS } from '../../services/history';
 import { parseStudentCsv } from '../../services/csv';
+import { JoinLinkPanel } from '../JoinLinkPanel';
 
 function StudentRowActions({ seat, admin, busy, usable, statusActive, act, open }) {
   return (
@@ -103,6 +104,16 @@ function getAccessUntilLabel(seat) {
   return date(seat.access_until);
 }
 
+async function readStudentCsv(file, setCsv, setImportResults) {
+  if (!file) return;
+  try {
+    setCsv(parseStudentCsv(await file.text()));
+    setImportResults([]);
+  } catch (err) {
+    toast.error(err.message);
+  }
+}
+
 export function StudentsTab({
   institution,
   seats,
@@ -124,20 +135,11 @@ export function StudentsTab({
   setImportResults,
   importCsv,
   admin,
+  joinLinks = [],
 }) {
   const statusActive = institution.status === 'active';
 
-  const handleCsvChange = async (e) => {
-    try {
-      const file = e.target.files?.[0];
-      if (file) {
-        setCsv(parseStudentCsv(await file.text()));
-        setImportResults([]);
-      }
-    } catch (err) {
-      toast.error(err.message);
-    }
-  };
+  const handleCsvChange = (e) => readStudentCsv(e.target.files?.[0], setCsv, setImportResults);
 
   return (
     <div className="space-y-5">
@@ -256,6 +258,8 @@ export function StudentsTab({
           )}
         </div>
       </Card>
+
+      <JoinLinkPanel {...{ institution, allocations, seats, joinLinks, act, busy }} />
 
       {/* Student Search & Filter Bar */}
       <div className="flex flex-wrap items-center gap-3">

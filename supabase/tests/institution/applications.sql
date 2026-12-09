@@ -34,7 +34,8 @@ begin
  if (select currency from public.institutions where id=institution)<>'BDT' then raise exception 'Approval currency wrong';end if;
  if (select owner_auth_id from public.institutions where id=institution) is not null then raise exception 'Owner auto-granted';end if;
  if (select count(*) from public.institution_invitations where institution_id=institution and kind='owner')<>1 then raise exception 'Owner invitation missing';end if;
- if exists(select 1 from public.institution_orders) or exists(select 1 from public.billing_history) then raise exception 'Approval created paid access';end if;
+ if exists(select 1 from public.institution_orders where source<>'complimentary') or exists(select 1 from public.billing_history) then raise exception 'Approval created paid access';end if;
+ if (select count(*) from public.institution_orders where institution_id=institution and source='complimentary' and quantity=5)<>1 then raise exception 'Approval did not grant pilot seats';end if;
  r:=public.institution_application_admin(admin,'approve',jsonb_build_object('application_id',application,'reason','Retry','token_hash',repeat('d',64)));
  if (r->>'already_reviewed')::boolean is not true or (select count(*) from public.institutions)<>1 or (select count(*) from public.institution_invitations)<>1 then raise exception 'Approval retry not idempotent';end if;
  begin perform public.institution_application_admin(admin,'decline',jsonb_build_object('application_id',application,'reason','Wrong second decision'));raise exception 'Decision changed';exception when raise_exception then if sqlerrm='Decision changed' then raise;end if;end;

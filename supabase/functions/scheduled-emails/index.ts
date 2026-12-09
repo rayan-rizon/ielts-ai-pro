@@ -2,6 +2,7 @@ import { serve } from 'https://deno.land/std@0.224.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 import { sendEmail } from '../_shared/resend.ts';
 import { getEmailTemplate } from '../_shared/templates.ts';
+import { sendInstitutionOwnerReminders } from '../_shared/institutionInvitations.ts';
 import {
   buildScheduledEmailIdempotencyKey,
   isRetryableScheduledRun,
@@ -12,6 +13,7 @@ const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
+const frontendUrl = (Deno.env.get('FRONTEND_URL') || 'https://www.ieltsai.pro').replace(/\/$/, '');
 
 async function isAuthorizedScheduler(req: Request): Promise<boolean> {
   const token = req.headers.get('X-Scheduler-Secret');
@@ -242,6 +244,15 @@ serve(async (req) => {
           })
         );
       }
+    }
+
+    // 4. Institution owner invitation reminders (day 2 and day 5 after the first invitation)
+    console.log('Checking institution owners who have not joined');
+    for (const dispatch of await sendInstitutionOwnerReminders({
+      db: supabase,
+      frontend: frontendUrl,
+    })) {
+      captureDispatch(dispatch);
     }
 
     const runStatus = failed > 0 ? 'failed' : 'completed';

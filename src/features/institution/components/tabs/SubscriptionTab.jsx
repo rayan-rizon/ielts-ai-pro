@@ -9,6 +9,7 @@ import { money } from '../institutionUtils';
 import { PRICING_LABELS } from '../../services/history';
 import { cn } from '@/lib/cn';
 import { NUM, MICRO, MUTED, Pill } from '@/features/dashboard/components/primitives';
+import { BulkOfferStrip, QuoteOfferNotes } from '../BulkOffers';
 
 const PRESET_QUANTITIES = [5, 10, 25, 50, 100];
 
@@ -101,6 +102,8 @@ export function SubscriptionTab({ institution, purchase, setPurchase, quote, buy
         </div>
       </div>
 
+      <BulkOfferStrip />
+
       {/* Pricing & Checkout Section */}
       {!quote ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-[#e4e2f0] dark:border-white/10 bg-gradient-to-r from-stone-50/80 to-[#f9f8fe] dark:from-[#141319] dark:to-[#171622] p-4.5">
@@ -157,7 +160,9 @@ export function SubscriptionTab({ institution, purchase, setPurchase, quote, buy
             <div>
               <span className={cn(MICRO, MUTED)}>Seats</span>
               <p className={cn(NUM, 'font-bold text-foreground mt-0.5')}>
-                {quote.quantity} student seats
+                {quote.bonus_seats > 0
+                  ? `${quote.quantity} + ${quote.bonus_seats} free = ${quote.total_seats} seats`
+                  : `${quote.quantity} student seats`}
               </p>
             </div>
             <div>
@@ -172,6 +177,12 @@ export function SubscriptionTab({ institution, purchase, setPurchase, quote, buy
               <p className="font-bold text-foreground mt-0.5">90 days to activate</p>
             </div>
           </div>
+
+          <QuoteOfferNotes
+            quote={quote}
+            busy={busy}
+            onChooseQuantity={(quantity) => setPurchase({ ...purchase, quantity })}
+          />
 
           {/* Footer Actions */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">

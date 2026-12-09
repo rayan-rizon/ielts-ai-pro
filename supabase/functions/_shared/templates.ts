@@ -329,14 +329,47 @@ ${footerReason}
  * Templates
  * ------------------------------------------------------------------ */
 
-export function getInstitutionInvitationTemplate(input: {
+interface InstitutionInvitationInput {
   email: string;
   invitationUrl: string;
   kind: 'owner' | 'student';
   institutionName: string;
   expiresAt: string;
-}): EmailTemplate {
+  /** A follow-up for an owner who has not opened the workspace yet. */
+  reminder?: boolean;
+  /** Free pilot seats waiting in the workspace, mentioned to owners. */
+  pilotSeats?: number;
+}
+
+// Reminders and pilot seats are owner-only; students always get the plain invitation.
+function institutionInvitationVariant(input: InstitutionInvitationInput) {
   const owner = input.kind === 'owner';
+  const reminder = owner && Boolean(input.reminder);
+  const pilotSeats = owner ? Math.max(0, Math.floor(Number(input.pilotSeats) || 0)) : 0;
+  const titles = {
+    reminder: 'Your institution workspace is still waiting',
+    owner: 'Your institution workspace is ready',
+    student: 'Your institution has invited you',
+  };
+  const subjects = {
+    reminder: 'Reminder: your institution invitation',
+    owner: 'Your institution invitation',
+    student: 'Your student invitation',
+  };
+  const key = reminder ? 'reminder' : input.kind;
+  return {
+    owner,
+    title: titles[key],
+    subject: `${subjects[key]} | ${BRAND_NAME}`,
+    pilotText:
+      pilotSeats > 0
+        ? `${pilotSeats} free Pro seats are ready in your workspace, so your students can try ${BRAND_NAME} for 14 days before you buy.`
+        : '',
+  };
+}
+
+export function getInstitutionInvitationTemplate(input: InstitutionInvitationInput): EmailTemplate {
+  const { owner, title, subject, pilotText } = institutionInvitationVariant(input);
   const institution = escapeHtml(input.institutionName);
   const email = escapeHtml(input.email);
   const url = escapeHtml(input.invitationUrl);
@@ -351,7 +384,6 @@ export function getInstitutionInvitationTemplate(input: {
       minute: '2-digit',
       timeZone: 'UTC',
     }) + ' UTC';
-  const title = owner ? 'Your institution workspace is ready' : 'Your institution has invited you';
   const intro = owner
     ? `You have been invited to manage ${strong(institution)} on ${BRAND_NAME}.`
     : `${strong(institution)} has invited you to join its IELTS learning programme on ${BRAND_NAME}.`;
@@ -374,15 +406,14 @@ ${heading(title)}
 ${lead(intro)}
 ${notice('info', 'Your invited email', `<span style="word-break:break-all">${email}</span>`)}
 ${paragraph(owner ? 'Bring your IELTS preparation into one workspace. Review your seat balance, invite students, and follow their institution access.' : 'Accept the invitation to connect your account to your institution. Your available access will be shown after acceptance.')}
+${pilotText ? notice('info', 'Pilot seats included', escapeHtml(pilotText)) : ''}
 ${button(url, 'Accept invitation')}
 ${secondaryLink(`Accept before ${strong(escapeHtml(deadline))}.`)}
 <h2 style="margin:28px 0 16px;font-size:16px;font-weight:700;color:${HEADING}">Getting started</h2>
 ${steps(nextSteps)}
 ${footnote(`If the button does not work, copy this link into your browser:<br /><a href="${url}" style="color:${ACCENT};word-break:break-all;overflow-wrap:anywhere">${url}</a><br /><br />This invitation is intended for ${strong(email)}. Keep the link private. If you were not expecting it, you can ignore this email. For an expired invitation, ask your institution administrator to send a new one.`)}`;
   return {
-    subject: owner
-      ? `Your institution invitation | ${BRAND_NAME}`
-      : `Your student invitation | ${BRAND_NAME}`,
+    subject,
     html: wrapTemplate(
       content,
       escapeHtml(`Accept your invitation to ${input.institutionName}.`),
@@ -395,7 +426,7 @@ ${footnote(`If the button does not work, copy this link into your browser:<br />
         showUnsubscribe: false,
       }
     ),
-    text: `${title}\n\n${input.institutionName} has invited you ${owner ? 'to manage its institution workspace' : 'to join its IELTS learning programme'} on ${BRAND_NAME}.\n\nInvited email: ${input.email}\nAccept invitation: ${input.invitationUrl}\nAccept before ${deadline}.\n\nGetting started\n${nextSteps.map((step, i) => `${i + 1}. ${step}`).join('\n')}\n\nKeep this invitation link private. If you were not expecting it, you can ignore this email. For an expired invitation, ask your institution administrator to send a new one.\n\nInstitution sign-in: ${BASE_URL}/institution/login\nSupport: ${SUPPORT_EMAIL}\n\n${reason}\n© ${CURRENT_YEAR} ${BRAND_NAME}`,
+    text: `${title}\n\n${input.institutionName} has invited you ${owner ? 'to manage its institution workspace' : 'to join its IELTS learning programme'} on ${BRAND_NAME}.\n\nInvited email: ${input.email}\nAccept invitation: ${input.invitationUrl}\nAccept before ${deadline}.\n\n${pilotText ? `${pilotText}\n\n` : ''}Getting started\n${nextSteps.map((step, i) => `${i + 1}. ${step}`).join('\n')}\n\nKeep this invitation link private. If you were not expecting it, you can ignore this email. For an expired invitation, ask your institution administrator to send a new one.\n\nInstitution sign-in: ${BASE_URL}/institution/login\nSupport: ${SUPPORT_EMAIL}\n\n${reason}\n© ${CURRENT_YEAR} ${BRAND_NAME}`,
   };
 }
 

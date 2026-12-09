@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  institutionBonusSeats,
   quoteInstitutionSeats,
   type InstitutionPriceRule,
 } from '../../../supabase/functions/_shared/institutionPricing';
@@ -77,4 +78,63 @@ describe('Institution server-side pricing', () => {
     expect(() =>
       quoteInstitutionSeats([rule('default', 10)], institution, 'premium', 3, 10)
     ).toThrow('No institution price'));
+  describe('bulk offers', () => {
+    const book = [
+      rule('default', 9.99),
+      rule('bulk', 8.99, 10),
+      rule('bulk', 8.49, 50),
+      rule('bulk', 7.99, 100),
+    ];
+    it.each([
+      [49, 0],
+      [50, 5],
+      [99, 5],
+      [100, 10],
+      [400, 10],
+    ])('%s paid seats include %s free seats', (quantity, bonus) => {
+      const quote = quoteInstitutionSeats(book, institution, 'pro', 1, quantity);
+      expect(quote).toMatchObject({ bonus_seats: bonus, total_seats: quantity + bonus });
+    });
+    it('charges only paid seats and reports the saving against the standard rate', () =>
+      expect(quoteInstitutionSeats(book, institution, 'pro', 1, 50)).toMatchObject({
+        amount_minor: 42450,
+        unit_amount: 8.49,
+        standard_unit_amount: 9.99,
+        pricing_kind: 'bulk',
+      }));
+    it('points to the next threshold that lowers the rate or adds free seats', () => {
+      expect(quoteInstitutionSeats(book, institution, 'pro', 1, 45).next_offer).toEqual({
+        quantity: 50,
+        unit_amount: 8.49,
+        bonus_seats: 5,
+      });
+      expect(quoteInstitutionSeats(book, institution, 'pro', 1, 5).next_offer?.quantity).toBe(10);
+      expect(quoteInstitutionSeats(book, institution, 'pro', 1, 100).next_offer).toBeNull();
+    });
+    it('ignores bulk thresholds from another plan or currency', () =>
+      expect(
+        quoteInstitutionSeats(
+          [
+            ...book,
+            { ...rule('bulk', 1, 20), currency: 'BDT' },
+            { ...rule('bulk', 1, 30), tier: 'premium' },
+          ],
+          institution,
+          'pro',
+          1,
+          12
+        ).next_offer?.quantity
+      ).toBe(50));
+    it('gives custom packages no automatic bonus or upsell', () => {
+      const quote = quoteInstitutionSeats(
+        [...book, rule('package', 400, 60)],
+        institution,
+        'pro',
+        1,
+        60
+      );
+      expect(quote).toMatchObject({ bonus_seats: 0, next_offer: null });
+      expect(institutionBonusSeats(60, 'package')).toBe(0);
+    });
+  });
 });

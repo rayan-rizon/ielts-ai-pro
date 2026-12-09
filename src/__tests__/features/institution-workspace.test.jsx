@@ -233,7 +233,11 @@ describe('InstitutionAdmin', () => {
     );
 
     await screen.findByRole('heading', { name: 'Institutions' });
-    expect(screen.getByText('Oxford English Academy')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Oxford English Academy' })).toBeInTheDocument();
+    // No owner has joined this fixture yet, so it is also listed as waiting for its owner.
+    expect(
+      screen.getByRole('region', { name: 'Institutions waiting for their owner' })
+    ).toHaveTextContent('Owner invitation expired or missing');
     expect(screen.getByText('Disable new institution operations')).toBeInTheDocument();
   });
 });
