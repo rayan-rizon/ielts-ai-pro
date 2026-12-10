@@ -14,6 +14,8 @@ grant all on public.system_settings to service_role;
 insert into public.system_settings values('pricing_tiers','{"pro":{"price":9.99,"currency":"USD"},"premium":{"price":15.99,"currency":"USD"}}');
 create table public.billing_history(id uuid primary key default gen_random_uuid(),user_id uuid,auth_id uuid,amount numeric,currency text,payment_method text,transaction_id text unique,status text,tier text,billing_interval text,created_at timestamptz default now());
 grant all on public.billing_history to service_role;
+create table public.payment_requests(id uuid primary key default gen_random_uuid(),transaction_id text);
+grant all on public.payment_requests to service_role;
 create function public.entitled_subscription_tier(p_tier text,p_end_date timestamptz) returns text language sql stable as $$select case when p_end_date<=now() then 'free' else p_tier end$$;
 
 alter table public.users add column bonus_writing_credits integer default 0, add column bonus_speaking_credits integer default 0, add column referral_bonus_expires_at timestamptz;

@@ -25,17 +25,16 @@ export const institutionLanding = {
 export const portalFeatures = [
   {
     title: 'Invite in minutes',
-    description: 'Add students by email or import a CSV. Send invitations and see who has joined.',
+    description: 'Add students by email or upload a list, then see who has joined.',
   },
   {
     title: 'Buy only the seats you need',
     description:
-      'Choose Pro or Premium, a 1- or 3-month duration, and the number of prepaid seats. Lower seat rates start at 10 seats; 50 seats include 5 free and 100+ include 10 free.',
+      'Pro or Premium, for 1 or 3 months. Lower rates from 10 seats, plus free seats at 50+.',
   },
   {
     title: 'Keep billing in one place',
-    description:
-      'See your seat balance, purchase history and available invoices in your institution portal.',
+    description: 'Seats, purchases and invoices, all in your institution portal.',
   },
 ];
 
@@ -60,17 +59,16 @@ export const practiceFeatures = [
 
 export const approvalSteps = [
   {
-    title: 'Apply',
-    description: 'Tell us about your institution, your students and the access you need.',
+    title: 'Request access',
+    description: 'Create your account and tell us about your institution.',
   },
   {
-    title: 'Admin review',
-    description: 'Our team reviews your request and gets in touch to discuss your needs.',
+    title: 'We review',
+    description: 'Our team checks your request and adds up to 5 free pilot seats.',
   },
   {
-    title: 'Owner invitation',
-    description:
-      'After approval, the owner receives an invitation to set up the institution portal.',
+    title: 'Invite students',
+    description: 'Buy the seats you need and invite students by email or link.',
   },
 ];
 

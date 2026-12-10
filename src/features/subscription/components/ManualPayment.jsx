@@ -21,6 +21,7 @@ import { supabase } from '@/lib/supabase';
 import { cn } from '@/lib/cn';
 import OfferCountdownBanner from './OfferCountdownBanner';
 import { trackAppEvent } from '@/lib/tracking';
+import { BKASH_ACCOUNT } from '@/features/subscription/services/bkashAccount';
 import {
   getNagadAvailability,
   startNagadCheckout,
@@ -41,9 +42,9 @@ const PAYMENT_METHODS = [
   {
     id: 'bkash',
     name: 'bKash',
-    number: '01676663311',
-    type: 'Personal',
-    logo: '/bkash.webp',
+    number: BKASH_ACCOUNT.number,
+    type: BKASH_ACCOUNT.type,
+    logo: BKASH_ACCOUNT.logo,
   },
   {
     id: 'nagad',

@@ -14,6 +14,7 @@ import {
   type InviteRow,
 } from '../_shared/institutionRenewal.ts';
 import { getInstitutionHistory } from '../_shared/institutionHistory.ts';
+import { BKASH_ACTIONS, bkashRequest, paymentPathError } from '../_shared/institutionBkash.ts';
 import { sendPilotReadyEmail } from '../_shared/institutionPilotEmail.ts';
 import {
   deliverInvitation as deliverInvitationEmail,
@@ -151,6 +152,15 @@ async function placeInvited({ actor, institutionId, emails, batchId }: Placement
       },
     });
 }
+const PURCHASE_ACTIONS = new Set(['price', 'quote', 'checkout', 'bkash_order']);
+// What the owner needs to pay a taka order with bKash, and whether a payment is already in.
+const bkashOrder = (order: Record<string, unknown>) => ({
+  order_id: order.id,
+  amount_minor: order.amount_minor,
+  currency: order.currency,
+  created_at: order.created_at,
+  submitted: Boolean(order.manual_reference),
+});
 const JOIN_ACTIONS = new Set(['join_preview', 'join', 'join_link_create', 'join_link_revoke']);
 Deno.serve(async (req) => {
   const headers = getCorsHeaders(req);
@@ -285,7 +295,13 @@ Deno.serve(async (req) => {
       const result = await rpc(actor, 'accept', { token_hash: await hashToken(data.token) });
       return json({ data: result }, 200, headers);
     }
-    if (action === 'price' || action === 'quote' || action === 'checkout') {
+    if (action in BKASH_ACTIONS)
+      return json(
+        { data: await bkashRequest({ db, actor, op: BKASH_ACTIONS[action], data }) },
+        200,
+        headers
+      );
+    if (PURCHASE_ACTIONS.has(action)) {
       const detail = await rpc(actor, 'detail', { institution_id: data.institution_id });
       const institution = detail.institution;
       if (institution.status !== 'active') throw new Error('Institution is not active');
@@ -310,6 +326,8 @@ Deno.serve(async (req) => {
       );
       // A price preview while the owner edits the order: no order row, no history entry.
       if (action === 'price') return json({ data: quote }, 200, headers);
+      const pathError = paymentPathError(action, institution.currency);
+      if (pathError) throw new Error(pathError);
 
       // Request key prevents browser retries from creating multiple payable orders.
       if (typeof data.request_id !== 'string' || !/^[a-f0-9-]{36}$/i.test(data.request_id))
@@ -328,6 +346,7 @@ Deno.serve(async (req) => {
       if (Date.now() - new Date(order.created_at).getTime() > 24 * 60 * 60 * 1000)
         throw new Error('Quote expired; calculate a new price');
       if (action === 'quote') return json({ data: order.pricing_snapshot }, 200, headers);
+      if (action === 'bkash_order') return json({ data: bkashOrder(order) }, 200, headers);
       let customerId = institution.stripe_customer_id;
       if (!customerId) {
         const customer = await stripe.customers.create(

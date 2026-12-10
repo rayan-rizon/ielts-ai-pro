@@ -11,6 +11,7 @@ import { OperationDialog } from './OperationDialog';
 import InstitutionWorkspace from './InstitutionWorkspace';
 import InstitutionApplications from './InstitutionApplications';
 import { AttentionQueue } from './admin/AttentionQueue';
+import { BkashQueue } from './admin/BkashQueue';
 import { InstitutionRows } from './admin/InstitutionRows';
 import { PricingMatrix } from './admin/PricingMatrix';
 import { InstitutionAdminSkeleton } from './InstitutionSkeletons';
@@ -321,6 +322,8 @@ function InstitutionAdminDashboard({ data, view, search, setSearch, filtered, ad
         onOpen={admin.open}
         onResend={admin.resendOwner}
       />
+
+      <BkashQueue onChanged={admin.load} />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <ViewTabs

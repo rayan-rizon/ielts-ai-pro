@@ -53,28 +53,28 @@ const stepIcons = [FileText, Users, Mail];
 
 const academicBenefits = [
   {
-    title: 'Centralized Billing',
-    desc: 'Keep institution purchases, billing history and available invoices together, separate from students’ personal subscriptions.',
+    title: 'One bill for your institution',
+    desc: 'Purchases and invoices stay separate from students’ own subscriptions.',
     icon: FileText,
-    badge: 'Direct Billing',
+    badge: 'Billing',
   },
   {
-    title: 'Bulk CSV Onboarding',
-    desc: 'Import student email addresses with a CSV preview, then send invitations and track who has accepted.',
+    title: 'Invite a whole class',
+    desc: 'Upload a list of emails, check it, and send every invitation at once.',
     icon: UserPlus,
-    badge: 'One-Click Invite',
+    badge: 'Invites',
   },
   {
-    title: 'Flexible Student Seats',
-    desc: 'Seats only begin their duration upon student activation, allowing you to prepay for upcoming terms.',
+    title: 'Seats start when students join',
+    desc: 'Buy ahead for next term. Access only starts once a student joins.',
     icon: Users,
-    badge: 'Flexible Terms',
+    badge: 'Seats',
   },
   {
-    title: 'Academic Volume Pricing',
-    desc: 'Discuss bulk seat pricing or a custom package for your language school or IELTS coaching centre.',
+    title: 'Lower rates for more seats',
+    desc: 'Prices drop from 10 seats. Ask us about a custom package.',
     icon: Award,
-    badge: 'Group Rates',
+    badge: 'Pricing',
   },
 ];
 
@@ -150,17 +150,17 @@ export function InstitutionPortalFeaturesSection() {
               )}
             >
               <div className="flex items-center justify-between">
-                <span className={cn(MICRO, MUTED)}>Already an approved institution?</span>
+                <span className={cn(MICRO, MUTED)}>Already have a panel?</span>
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               </div>
               <p className="text-xs text-slate-700 dark:text-slate-200">
-                Access your seat dashboard and manage student invitations and access status.
+                Manage your seats, invitations and students.
               </p>
               <Link
                 to={content.secondaryHref}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5a63df] dark:text-[#a9afff] hover:underline pt-1"
               >
-                <span>Sign in to Institution Portal</span>
+                <span>Sign in</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -248,54 +248,88 @@ export function InstitutionPracticeSkillsSection() {
 
 export function InstitutionAcademicBenefitsSection() {
   return (
-    <section className="relative py-16 sm:py-20 border-t border-[#e4e2f0]/70 dark:border-white/[0.07] bg-slate-50/50 dark:bg-white/[0.01]">
+    <section
+      className="relative py-16 sm:py-24 border-t border-[#e4e2f0]/70 dark:border-white/[0.07] bg-slate-50/50 dark:bg-white/[0.01]"
+      aria-labelledby="benefits-heading"
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="text-center max-w-2xl mx-auto space-y-3">
+        <div className="text-center max-w-2xl mx-auto space-y-4">
           <SectionEyebrow icon={ShieldCheck}>Academic Benefits</SectionEyebrow>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight">
+          <h2
+            id="benefits-heading"
+            className="text-balance text-3xl sm:text-4xl font-black tracking-tight text-slate-950 dark:text-white"
+          >
             Built specifically for IELTS providers.
           </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            Eliminate administrative friction and give every student the same high-standard exam
-            preparation.
+          <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            Less admin for you, the same strong practice for every student.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <ul
+          className={cn(
+            PANEL,
+            'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 divide-[#e4e2f0] dark:divide-white/[0.07] overflow-hidden p-0'
+          )}
+        >
           {academicBenefits.map((item, idx) => (
-            <div
-              key={idx}
+            <li
+              key={item.title}
               className={cn(
-                PANEL,
-                'p-5 space-y-3 transition-all duration-200 hover:-translate-y-0.5'
+                'group p-6 space-y-3 transition-colors duration-200 hover:bg-[#f7f6fd] dark:hover:bg-white/[0.02]',
+                idx > 0 && 'lg:border-l border-[#e4e2f0] dark:border-white/[0.07]',
+                idx % 2 === 1 && 'sm:border-l',
+                idx > 1 && 'sm:border-t lg:border-t-0'
               )}
             >
-              <div className="flex items-center justify-between">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5a63df]/10 text-[#5a63df] dark:text-[#a9afff]">
-                  <item.icon className="h-4 w-4" />
-                </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {item.badge}
-                </span>
-              </div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">{item.title}</h3>
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5a63df]/10 text-[#5a63df] transition-transform duration-200 group-hover:scale-105 dark:bg-[#5a63df]/20 dark:text-[#a9afff]">
+                <item.icon className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h3 className="pt-1 text-base font-extrabold tracking-tight text-slate-900 dark:text-white">
+                {item.title}
+              </h3>
+              <p className="text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
                 {item.desc}
               </p>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );
 }
 
+function StepCard({ step, index, outcome }) {
+  const Icon = stepIcons[index];
+  return (
+    <li className="relative flex flex-col items-center text-center lg:px-4">
+      <span
+        className={cn(
+          NUM,
+          'relative z-10 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#d9d6fb] bg-white text-lg font-extrabold text-[#5a63df] shadow-xs dark:border-[#5a63df]/40 dark:bg-[#141319] dark:text-[#a9afff]'
+        )}
+      >
+        {index + 1}
+      </span>
+      <div className={cn(PANEL, 'mt-5 flex w-full flex-1 flex-col items-center gap-3 p-6')}>
+        <Icon className="h-5 w-5 text-[#5a63df] dark:text-[#a9afff]" aria-hidden="true" />
+        <h3 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+          {step.title}
+        </h3>
+        <p className="max-w-xs text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          {step.description}
+        </p>
+        <span className="mt-auto inline-flex items-center gap-1.5 rounded-full bg-[rgb(var(--signal-ok)/0.1)] px-3 py-1 text-xs font-semibold text-[rgb(var(--signal-ok))]">
+          <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          {outcome}
+        </span>
+      </div>
+    </li>
+  );
+}
+
 export function InstitutionHowItWorksSection() {
-  const turnaroundCues = [
-    'Share your requirements',
-    'Our team reviews your request',
-    'Set up your institution portal',
-  ];
+  const outcomes = ['Your panel is ready', 'Free seats to try', 'Students start practising'];
 
   return (
     <section
@@ -308,65 +342,39 @@ export function InstitutionHowItWorksSection() {
           <SectionEyebrow icon={Clock}>Get Started</SectionEyebrow>
           <h2
             id="how-heading"
-            className="text-balance text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-950 dark:text-white"
+            className="text-balance text-3xl sm:text-4xl font-black tracking-tight text-slate-950 dark:text-white"
           >
             How institution access works.
           </h2>
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed font-normal">
-            Apply first. After approval, your owner receives an invitation to a dedicated
-            institution portal.
+          <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            Three steps from request to students practising. No waiting to get into your panel.
           </p>
         </div>
 
-        <ol className="grid grid-cols-1 md:grid-cols-3 gap-6 relative list-none m-0 p-0">
-          {approvalSteps.map((step, i) => {
-            const Icon = stepIcons[i];
-            return (
-              <li
-                key={step.title}
-                className={cn(
-                  PANEL,
-                  'relative p-6 flex flex-col justify-between space-y-5 transition-all duration-200 hover:-translate-y-0.5'
-                )}
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={cn(
-                        NUM,
-                        'flex h-9 w-9 items-center justify-center rounded-xl bg-[#5a63df]/10 text-sm font-extrabold text-[#5a63df] dark:bg-[#5a63df]/20 dark:text-[#a9afff]'
-                      )}
-                    >
-                      0{i + 1}
-                    </span>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600 dark:bg-white/5 dark:text-slate-300">
-                      <Icon className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                  </div>
+        <div className="relative">
+          <div
+            aria-hidden="true"
+            className="absolute left-[16.6%] right-[16.6%] top-7 hidden h-px bg-linear-to-r from-[#5a63df]/10 via-[#5a63df]/40 to-[#5a63df]/10 lg:block"
+          />
+          <ol className="relative m-0 grid list-none grid-cols-1 gap-10 p-0 lg:grid-cols-3 lg:gap-0">
+            {approvalSteps.map((step, i) => (
+              <StepCard key={step.title} step={step} index={i} outcome={outcomes[i]} />
+            ))}
+          </ol>
+        </div>
 
-                  <div className="space-y-2">
-                    <h3
-                      className={cn(
-                        TITLE,
-                        'text-base font-extrabold text-slate-900 dark:text-white'
-                      )}
-                    >
-                      {step.title}
-                    </h3>
-                    <p className="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {step.description}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-[#e4e2f0]/60 dark:border-white/[0.07] flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                  <span>Timeline:</span>
-                  <span className="text-[#5a63df] dark:text-[#a9afff]">{turnaroundCues[i]}</span>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+        <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <Link
+            to={content.primaryHref}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5a63df] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#4a52c9] active:scale-[0.98]"
+          >
+            <span>{content.primaryCta}</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            Free to request. No payment needed to apply.
+          </span>
+        </div>
       </div>
     </section>
   );
@@ -394,40 +402,34 @@ export function InstitutionFaqSection() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-4 space-y-4">
-            <div className={cn(PANEL, 'p-6 space-y-4')}>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5a63df]/15 text-[#5a63df] dark:text-[#a9afff]">
-                <HelpCircle className="h-5 w-5" />
-              </div>
-              <div className="space-y-1.5">
-                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                  Need custom requirements?
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Have questions about student group sizes, prepaid seat durations, or custom
-                  institution pricing?
-                </p>
+          <div className="lg:col-span-4 lg:sticky lg:top-24">
+            <div className={cn(PANEL, 'p-6 space-y-5')}>
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#5a63df]/10 text-[#5a63df] dark:bg-[#5a63df]/20 dark:text-[#a9afff]">
+                  <HelpCircle className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <div className="space-y-1">
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                    Need something custom?
+                  </h3>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Large groups, special durations or custom pricing. Tell us what you need.
+                  </p>
+                </div>
               </div>
               <Link
                 to="/contact"
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 text-xs font-bold transition-all hover:bg-slate-800 dark:hover:bg-slate-100 hover:-translate-y-0.5"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#5a63df] px-4 py-3 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-[#4a52c9] active:scale-[0.98]"
               >
-                <span>Contact Our Partnerships Team</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <span>Contact our team</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-            </div>
-
-            <div
-              className={cn(
-                WELL,
-                'p-4 rounded-xl border border-[#e4e2f0]/80 dark:border-white/10 space-y-1'
-              )}
-            >
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                Dedicated Academic Support
-              </span>
-              <p className="text-xs text-slate-600 dark:text-slate-300">
-                Share your institution’s requirements and our team will get in touch.
+              <p className="flex items-center gap-2 border-t border-[#e4e2f0] pt-4 text-xs text-slate-500 dark:border-white/[0.07] dark:text-slate-400">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full bg-[rgb(var(--signal-ok))]"
+                  aria-hidden="true"
+                />
+                Our team replies to you by email.
               </p>
             </div>
           </div>

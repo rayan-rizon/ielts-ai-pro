@@ -4,6 +4,7 @@ import { MUTED, PANEL } from '@/features/dashboard/components/primitives';
 import { LengthChoice, PlanChoice, SeatCount, StepLabel } from '../buy/BuyChoices';
 import { clampSeats } from '../../services/seatMath';
 import { OrderSummary } from '../buy/OrderSummary';
+import { isTaka } from '../institutionUtils';
 
 export function SubscriptionTab({ institution, purchase, setPurchase, live, onCheckout, busy }) {
   const active = institution.status === 'active';
@@ -53,6 +54,7 @@ export function SubscriptionTab({ institution, purchase, setPurchase, live, onCh
         live={live}
         active={active}
         busy={busy}
+        taka={isTaka(institution.currency)}
         onCheckout={onCheckout}
         onChooseQuantity={setSeats}
       />

@@ -161,6 +161,10 @@ function ApplicationResultBanner({ result, onDismiss }) {
 // Same default as the database: 10% of the request, at least 1 and at most 5.
 const pilotSeats = (expected) => Math.min(5, Math.max(1, Math.floor((Number(expected) || 0) / 10)));
 
+// Requests from Bangladesh are billed in taka by default.
+const defaultCurrency = (country) =>
+  /^(bangladesh|bd)$/i.test(String(country || '').trim()) ? 'BDT' : 'USD';
+
 function Fact({ label, children, mono }) {
   return (
     <div className="min-w-0">
@@ -294,7 +298,12 @@ function ApplicationReviewForm({ review, saving, error, onClose, onSubmit }) {
         {isApprove && !review.application.self_serve && (
           <label className="block space-y-1.5 text-xs font-semibold">
             Billing currency
-            <NativeSelect name="currency" aria-label="Billing currency" className="h-9 text-xs">
+            <NativeSelect
+              name="currency"
+              aria-label="Billing currency"
+              className="h-9 text-xs"
+              defaultValue={defaultCurrency(review.application.country)}
+            >
               <option value="USD">USD — US Dollar</option>
               <option value="BDT">BDT — Bangladeshi Taka</option>
             </NativeSelect>

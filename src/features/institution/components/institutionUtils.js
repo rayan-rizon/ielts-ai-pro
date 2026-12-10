@@ -2,14 +2,22 @@ import { fromStripeAmount } from '../../../../supabase/functions/_shared/planPri
 
 export const date = (value) => (value ? new Date(value).toLocaleDateString() : '—');
 
+// Taka is charged in whole taka and shown as ৳, not "BDT", so it reads like a local price.
+const currencyFormat = (currency) =>
+  new Intl.NumberFormat(undefined, {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'narrowSymbol',
+    ...(String(currency).toUpperCase() === 'BDT' ? { maximumFractionDigits: 0 } : {}),
+  });
+
+export const isTaka = (currency) => String(currency || '').toUpperCase() === 'BDT';
+
 export const money = (minor, currency) =>
-  new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(
-    fromStripeAmount(minor, currency)
-  );
+  currencyFormat(currency).format(fromStripeAmount(minor, currency));
 
 // For amounts already in major units, such as a quoted seat rate.
-export const price = (major, currency) =>
-  new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(major));
+export const price = (major, currency) => currencyFormat(currency).format(Number(major));
 
 export const TABS = ['overview', 'students', 'subscription', 'billing', 'settings'];
 export const ADMIN_TABS = [...TABS, 'pricing', 'history'];

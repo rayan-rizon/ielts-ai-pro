@@ -49,9 +49,9 @@ describe('InstitutionLanding page', () => {
     expect(screen.getByRole('heading', { name: /Speaking/i })).toBeInTheDocument();
 
     // Onboarding 3 steps
-    expect(screen.getByRole('heading', { name: 'Apply' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Admin review' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Owner invitation' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Request access' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'We review' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Invite students' })).toBeInTheDocument();
 
     // Portal Preview sample student list
     expect(screen.getByText('Ava Thompson')).toBeInTheDocument();

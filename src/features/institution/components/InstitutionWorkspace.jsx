@@ -14,7 +14,8 @@ import StudentsTab from './tabs/StudentsTab';
 import SubscriptionTab from './tabs/SubscriptionTab';
 import BillingTab from './tabs/BillingTab';
 import SettingsTab from './tabs/SettingsTab';
-import { TABS, ADMIN_TABS } from './institutionUtils';
+import { TABS, ADMIN_TABS, isTaka } from './institutionUtils';
+import { BkashPay } from './buy/BkashPay';
 import { WorkspaceHeader, WorkspaceTabs } from './workspace/WorkspaceHeader';
 import { OwnerJoinNotice } from './workspace/OwnerJoinNotice';
 import { PausedNotice, PilotReviewNotice } from './workspace/PauseInstitution';
@@ -314,6 +315,8 @@ export default function InstitutionWorkspace({
   const [inviteCall, setInviteCall] = useState(null);
   const [purchase, setPurchase] = useState({ tier: 'pro', months: 1, quantity: 10 });
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const [bkashOpen, setBkashOpen] = useState(false);
+  const [bkashSent, setBkashSent] = useState(false);
   const renewal = useRenewal({ data, params, setParams, setPurchase });
   const live = useLiveQuote({
     institutionId,
@@ -384,15 +387,22 @@ export default function InstitutionWorkspace({
   const open = (action, title, extra = {}) =>
     setOperation({ action, title, institution: data?.institution, ...extra });
 
+  const purchaseRequest = {
+    institution_id: institutionId,
+    ...purchase,
+    request_id: requestId,
+    ...(renewal.ids.length ? { renew_seat_ids: renewal.ids } : {}),
+  };
+
   const checkout = async () => {
+    // Taka orders never go to Stripe: they are paid by bKash and checked by an admin.
+    if (isTaka(data?.institution?.currency)) {
+      setBkashOpen(true);
+      return;
+    }
     setBusy(true);
     try {
-      const result = await institutionRequest('checkout', {
-        institution_id: institutionId,
-        ...purchase,
-        request_id: requestId,
-        ...(renewal.ids.length ? { renew_seat_ids: renewal.ids } : {}),
-      });
+      const result = await institutionRequest('checkout', purchaseRequest);
       window.location.assign(result.url);
     } catch (e) {
       toast.error(e.message);
@@ -579,6 +589,21 @@ export default function InstitutionWorkspace({
           renewal={renewal}
         />
       </FadeSwap>
+
+      <BkashPay
+        open={bkashOpen}
+        request={purchaseRequest}
+        onSubmitted={() => {
+          setBkashSent(true);
+          load();
+        }}
+        onClose={() => {
+          setBkashOpen(false);
+          // A submitted order is closed for this request; the next purchase needs a new one.
+          if (bkashSent) setRequestId(crypto.randomUUID());
+          setBkashSent(false);
+        }}
+      />
 
       <OperationDialog
         key={operation?.title}

@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Empty } from '@/features/dashboard/components/primitives';
 import { Building2, Receipt, ExternalLink } from 'lucide-react';
 import { StatusBadge } from '../StatusBadge';
+import { orderStatus } from '../../services/history';
 import { date, money } from '../institutionUtils';
 
 function OrderDocuments({ order, admin, seats, open }) {
@@ -125,7 +126,7 @@ export function BillingTab({ orders, seats, admin, open, busy, checkoutSuccess }
                     {o.source === 'complimentary' ? 'Free seats' : 'Purchase'}
                   </td>
                   <td>
-                    <StatusBadge status={o.status} />
+                    <StatusBadge status={orderStatus(o)} />
                   </td>
                   <td className="font-mono tabular-nums text-xs whitespace-nowrap">
                     {date(o.activation_deadline)}

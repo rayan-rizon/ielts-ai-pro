@@ -7,6 +7,7 @@ import { money, price } from '../institutionUtils';
 import { RollingNumber } from '../motion/PanelMotion';
 import { EASE_OUT } from '../motion/motionTokens';
 import { bonusFor } from '../../services/seatMath';
+import { BKASH_ACCOUNT } from '@/features/subscription/services/bkashAccount';
 import { nextOffer, savingsPercent } from '../../services/quoteOffers';
 
 const minorFormat = (currency) => (value) => money(Math.round(value), currency);
@@ -166,7 +167,27 @@ function NextStep({ quote, busy, onChooseQuantity }) {
   );
 }
 
-function PayButton({ quote, ready, busy, onCheckout }) {
+function PayLabel({ taka }) {
+  if (taka)
+    return (
+      <>
+        <img
+          src={BKASH_ACCOUNT.logo}
+          alt=""
+          className="h-5 w-5 rounded bg-white object-contain p-px"
+        />
+        Pay with bKash
+      </>
+    );
+  return (
+    <>
+      <CreditCard className="h-4 w-4" aria-hidden="true" />
+      Continue to payment
+    </>
+  );
+}
+
+function PayButton({ quote, ready, busy, taka, onCheckout }) {
   return (
     <button
       type="button"
@@ -181,8 +202,7 @@ function PayButton({ quote, ready, busy, onCheckout }) {
         </>
       ) : (
         <>
-          <CreditCard className="h-4 w-4" aria-hidden="true" />
-          Continue to payment
+          <PayLabel taka={taka} />
           {quote && (
             <span className={cn(NUM, 'rounded-md bg-white/15 px-1.5 py-0.5 text-xs')}>
               <RollingNumber value={quote.amount_minor} format={minorFormat(quote.currency)} />
@@ -217,7 +237,7 @@ function Unavailable({ active, live }) {
   );
 }
 
-export function OrderSummary({ purchase, live, active, busy, onCheckout, onChooseQuantity }) {
+export function OrderSummary({ purchase, live, active, busy, taka, onCheckout, onChooseQuantity }) {
   const usable = active && !live.error;
   const ready = usable && live.quote && !live.quoting;
   return (
@@ -245,12 +265,14 @@ export function OrderSummary({ purchase, live, active, busy, onCheckout, onChoos
         quote={usable ? live.quote : null}
         ready={ready}
         busy={busy}
+        taka={taka}
         onCheckout={onCheckout}
       />
       <p className={cn(MUTED, 'mt-3 flex gap-1.5 text-[11px] leading-relaxed')}>
         <Lock className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
-        Secure one-time payment with Stripe. Nothing renews, and access starts when a student
-        accepts.
+        {taka
+          ? 'One-time bKash payment, checked by our team. Nothing renews.'
+          : 'Secure one-time payment with Stripe. Nothing renews, and access starts when a student accepts.'}
       </p>
     </aside>
   );

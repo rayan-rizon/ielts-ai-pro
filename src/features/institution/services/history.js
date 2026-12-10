@@ -37,6 +37,7 @@ export const STATUS_LABELS = {
   paid: 'Paid',
   complimentary: 'Free grant',
   pending: 'Awaiting payment',
+  checking: 'Checking payment',
   failed: 'Not completed',
   refunded: 'Refunded',
   reconciliation: 'Refund needs review',
@@ -130,3 +131,7 @@ export function historySubject(entry, seats = []) {
           : 'Institution')
   );
 }
+
+// A pending order with a submitted bKash payment reads as "Checking payment".
+export const orderStatus = (order) =>
+  order.status === 'pending' && order.manual_reference ? 'checking' : order.status;
