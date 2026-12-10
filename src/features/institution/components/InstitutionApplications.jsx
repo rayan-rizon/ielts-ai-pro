@@ -158,64 +158,98 @@ function ApplicationResultBanner({ result, onDismiss }) {
   );
 }
 
+// Same default as the database: 10% of the request, at least 1 and at most 5.
+const pilotSeats = (expected) => Math.min(5, Math.max(1, Math.floor((Number(expected) || 0) / 10)));
+
+function Fact({ label, children, mono }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[11px] text-muted-foreground">{label}</dt>
+      <dd
+        className={`mt-0.5 truncate text-[13px] font-semibold text-foreground ${mono ? NUM : ''}`}
+      >
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+function ApplicationActions({ a, isPending, saving, onStartReview }) {
+  if (isPending)
+    return (
+      <>
+        <button className={BUTTON} disabled={saving} onClick={() => onStartReview(a, true)}>
+          {a.self_serve ? 'Approve pilot seats' : 'Approve & invite owner'}
+        </button>
+        <button className={SECONDARY} disabled={saving} onClick={() => onStartReview(a, false)}>
+          Decline
+        </button>
+      </>
+    );
+  if (!a.institution_id) return null;
+  return (
+    <Link
+      className={SECONDARY}
+      to={`/admin/panel?tab=institutions&institution=${a.institution_id}`}
+    >
+      Manage institution
+    </Link>
+  );
+}
+
 function ApplicationItem({ a, saving, onStartReview }) {
   const isPending = a.status === 'pending';
   const tone = a.status === 'approved' ? 'ok' : isPending ? 'warn' : 'neutral';
-
+  const initials = (a.institution_name || '?').trim().slice(0, 2).toUpperCase();
   return (
-    <li className={`${PANEL} min-w-0 space-y-3 p-4 sm:p-5`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="break-words text-sm font-bold">{a.institution_name}</h3>
-          <p className={`${MUTED} mt-1 break-words text-xs`}>
-            {a.contact_name} · {a.email}
+    <li className={`${PANEL} min-w-0 p-4 sm:p-5`}>
+      <div className="flex flex-wrap items-start gap-3.5">
+        <span
+          aria-hidden="true"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#5a63df]/10 text-sm font-extrabold text-[#4d56cf] dark:bg-[#8f97ff]/15 dark:text-[#c3c7ff]"
+        >
+          {initials}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="break-words text-[15px] font-extrabold text-foreground">
+              {a.institution_name}
+            </h3>
+            <Pill tone={tone}>{a.status}</Pill>
+          </div>
+          <p className={`${MUTED} mt-0.5 break-words text-xs`}>
+            {a.contact_name} <span aria-hidden="true">·</span> {a.email}
           </p>
         </div>
-        <Pill tone={tone}>{a.status}</Pill>
+        <div className="flex flex-wrap gap-2">
+          <ApplicationActions
+            a={a}
+            isPending={isPending}
+            saving={saving}
+            onStartReview={onStartReview}
+          />
+        </div>
       </div>
-      <dl className="grid grid-cols-2 gap-3 text-xs">
-        <div>
-          <dt className={`${MICRO} ${MUTED}`}>Country</dt>
-          <dd className="mt-1 break-words">{a.country}</dd>
-        </div>
-        <div>
-          <dt className={`${MICRO} ${MUTED}`}>Expected seats</dt>
-          <dd className={`${NUM} mt-1`}>{a.expected_seats}</dd>
-        </div>
-        <div className="col-span-2">
-          <dt className={`${MICRO} ${MUTED}`}>Requested</dt>
-          <dd className="mt-1">{historyDate(a.created_at)}</dd>
-        </div>
+      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-[#eceafa] pt-3.5 sm:grid-cols-4 dark:border-white/[0.07]">
+        <Fact label="Country">{a.country}</Fact>
+        <Fact label="Seats wanted" mono>
+          {a.expected_seats}
+        </Fact>
+        {isPending && (
+          <Fact label="Pilot seats on approval" mono>
+            {pilotSeats(a.expected_seats)} free
+          </Fact>
+        )}
+        <Fact label="Requested">{historyDate(a.created_at)}</Fact>
       </dl>
       {a.message && (
-        <p className={`${TILE} whitespace-pre-wrap break-words p-3 text-sm`}>{a.message}</p>
+        <p className={`${TILE} mt-3 whitespace-pre-wrap break-words p-3 text-sm`}>{a.message}</p>
       )}
       {a.decision_reason && (
-        <p className={`${MUTED} break-words text-xs`}>
-          Reviewed {historyDate(a.reviewed_at)} · {a.decision_reason}
+        <p className={`${MUTED} mt-3 break-words text-xs`}>
+          Reviewed {historyDate(a.reviewed_at)}: {a.decision_reason}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        {isPending ? (
-          <>
-            <button className={BUTTON} disabled={saving} onClick={() => onStartReview(a, true)}>
-              {a.self_serve ? 'Approve pilot seats' : 'Approve & invite owner'}
-            </button>
-            <button className={SECONDARY} disabled={saving} onClick={() => onStartReview(a, false)}>
-              Decline
-            </button>
-          </>
-        ) : (
-          a.institution_id && (
-            <Link
-              className={SECONDARY}
-              to={`/admin/panel?tab=institutions&institution=${a.institution_id}`}
-            >
-              Manage institution
-            </Link>
-          )
-        )}
-      </div>
     </li>
   );
 }
@@ -482,9 +516,8 @@ export default function InstitutionApplications({ onApproved, onPendingCountChan
       <div>
         <h2 className="text-lg font-extrabold">Institution requests</h2>
         <p className={`${MUTED} mt-1 text-sm`}>
-          Applicants with a confirmed email already have their panel and can buy seats. Approval
-          grants free pilot seats (10% of the request, 5 by default). Older requests without an
-          account are created and invited on approval. Set pricing in the institution’s details.
+          Approving gives free pilot seats: 10% of the request, up to 5. Applicants can already buy
+          seats.
         </p>
       </div>
 
