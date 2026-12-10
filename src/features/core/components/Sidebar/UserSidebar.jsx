@@ -1,4 +1,5 @@
 import React, { memo } from 'react';
+import { profileAvatarUrl } from '@/lib/profileAvatar';
 import { Link } from 'react-router-dom';
 import { Logo, LogoIcon } from '@/components/shared/Logo';
 import { Crown, GraduationCap, LogOut, User as UserIcon, ArrowRight } from 'lucide-react';
@@ -216,11 +217,7 @@ const UpgradeCard = ({ isFree, onNavigate }) => {
   );
 };
 
-const getAvatarUrl = (user) =>
-  user?.avatar_url ||
-  `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
-    user?.username || user?.full_name || user?.email || 'default'
-  )}&backgroundColor=b6e3f4,c0aede,d1d4f9,ffd5dc,ffdfbf`;
+const getAvatarUrl = (user) => profileAvatarUrl(user) || profileAvatarUrl({ email: 'default' });
 
 const UserProfileLinkSkeleton = () => (
   <div

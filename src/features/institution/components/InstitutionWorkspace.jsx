@@ -191,6 +191,7 @@ function WorkspaceTabContent({
   live,
   onCheckout,
   onBuySeats,
+  inviteCall,
   checkoutSuccess,
   institutionId,
   onOverviewAction,
@@ -245,6 +246,7 @@ function WorkspaceTabContent({
         admin={admin}
         joinLinks={data.join_links}
         onBuySeats={onBuySeats}
+        inviteCall={inviteCall}
       />
     );
   }
@@ -309,6 +311,7 @@ export default function InstitutionWorkspace({
   const [importResults, setImportResults] = useState([]);
   const [orderId, setOrderId] = useState('');
 
+  const [inviteCall, setInviteCall] = useState(null);
   const [purchase, setPurchase] = useState({ tier: 'pro', months: 1, quantity: 10 });
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const renewal = useRenewal({ data, params, setParams, setPurchase });
@@ -418,7 +421,7 @@ export default function InstitutionWorkspace({
     [institutionId, load]
   );
 
-  const importCsv = async () => {
+  const importCsv = async (batchId = null) => {
     setBusy(true);
     const results = [];
     const rows = csv.filter((r) => !r.error);
@@ -428,6 +431,7 @@ export default function InstitutionWorkspace({
         const result = await institutionRequest('import', {
           institution_id: institutionId,
           order_id: orderId,
+          batch_id: batchId,
           rows: batch.map(({ email, name }) => ({ email, name })),
         });
         results.push(
@@ -473,9 +477,8 @@ export default function InstitutionWorkspace({
       });
     else {
       selectTab(action);
-      // "Invite students" lands on the email field, ready to type.
-      if (action === 'students')
-        requestAnimationFrame(() => document.getElementById('invite-email')?.focus());
+      // "Invite students" opens the Add students panel, ready to type, even when already there.
+      if (action === 'students') setInviteCall({ at: Date.now() });
     }
   };
   const seats = data.seats;
@@ -572,6 +575,7 @@ export default function InstitutionWorkspace({
           checkoutSuccess={params.get('checkout') === 'success'}
           institutionId={institutionId}
           onOverviewAction={overviewAction}
+          inviteCall={inviteCall}
           renewal={renewal}
         />
       </FadeSwap>

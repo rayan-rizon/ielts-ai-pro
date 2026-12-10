@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FileUp, Link2, Mail, ShoppingBag } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
@@ -70,7 +70,7 @@ function MethodTabs({ value, onChange }) {
   );
 }
 
-function EmailInvite({ orderId, act, busy, disabled }) {
+function EmailInvite({ orderId, batchId, act, busy, disabled }) {
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const send = async (e) => {
@@ -79,6 +79,7 @@ function EmailInvite({ orderId, act, busy, disabled }) {
       email: email.trim(),
       name: name.trim(),
       order_id: orderId,
+      ...(batchId ? { batch_id: batchId } : {}),
     });
     if (result) {
       setEmail('');
@@ -254,21 +255,20 @@ function NoFreeSeats({ onBuySeats }) {
   );
 }
 
-function AllocationPicker({ usable, seats, value, onChange }) {
-  if (usable.length < 2) return null;
+function PickerRow({ label, value, onChange, options }) {
   return (
     <label className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-foreground">
-      Use seats from
+      {label}
       <NativeSelect
-        aria-label="Seat allocation"
+        aria-label={label}
         wrapperClassName="w-auto"
         className="h-8 text-xs"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
-        {usable.map((o) => (
-          <option key={o.id} value={o.id}>
-            {allocationLabel(o, freeIn(seats, o.id))}
+        {options.map(([optionValue, optionLabel]) => (
+          <option key={optionValue} value={optionValue}>
+            {optionLabel}
           </option>
         ))}
       </NativeSelect>
@@ -276,8 +276,32 @@ function AllocationPicker({ usable, seats, value, onChange }) {
   );
 }
 
+// Which allocation the seats come from (only asked when there is a choice) and which batch.
+function Pickers({ usable, seats, chosen, setOrderId, batches, batchId, onBatchChange }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      {usable.length > 1 && (
+        <PickerRow
+          label="Use seats from"
+          value={chosen}
+          onChange={setOrderId}
+          options={usable.map((o) => [o.id, allocationLabel(o, freeIn(seats, o.id))])}
+        />
+      )}
+      {batches?.length > 0 && (
+        <PickerRow
+          label="Add to batch"
+          value={batchId || ''}
+          onChange={onBatchChange}
+          options={[['', 'No batch'], ...batches.map((b) => [b.id, b.name])]}
+        />
+      )}
+    </div>
+  );
+}
+
 function MethodPanel({ method, chosen, props, disabled }) {
-  const { institution, allocations, seats, joinLinks, act, busy, upload } = props;
+  const { institution, allocations, seats, joinLinks, act, busy, upload, batchId } = props;
   let body;
   if (method === 'list') body = <ListUpload {...upload} busy={busy} disabled={disabled} />;
   else if (method === 'link')
@@ -285,10 +309,14 @@ function MethodPanel({ method, chosen, props, disabled }) {
       <JoinLinkPanel
         embedded
         orderId={chosen}
+        batchId={batchId}
         {...{ institution, allocations, seats, joinLinks, act, busy }}
       />
     );
-  else body = <EmailInvite orderId={chosen} act={act} busy={busy} disabled={disabled} />;
+  else
+    body = (
+      <EmailInvite orderId={chosen} batchId={batchId} act={act} busy={busy} disabled={disabled} />
+    );
   return (
     <SmoothHeight>
       <FadeSwap swapKey={method}>
@@ -321,14 +349,48 @@ function useChosenAllocation({ allocations, seats, orderId, setOrderId }) {
   return { usable, chosen, free };
 }
 
+// "Invite students" elsewhere on the page: bring this panel into view, switch to email and
+// put the cursor in the email field, with a short highlight so the eye lands here.
+function useInviteCall(call, setMethod) {
+  const ref = useRef(null);
+  const [flash, setFlash] = useState(false);
+  useEffect(() => {
+    // Only a click from just now counts; revisiting the tab later should not flash again.
+    if (!call || Date.now() - call.at > 2000) return undefined;
+    setMethod('email');
+    setFlash(true);
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const frame = requestAnimationFrame(() => {
+      ref.current?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      document.getElementById('invite-email')?.focus({ preventScroll: true });
+    });
+    const timer = setTimeout(() => setFlash(false), 1400);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [call, setMethod]);
+  return { ref, flash };
+}
+
 // One place to add students: pick how, the free seats are chosen for you.
 export function AddStudents(props) {
   const { institution, seats, setOrderId, onBuySeats } = props;
   const [method, setMethod] = useState('email');
   const { usable, chosen, free } = useChosenAllocation(props);
+  const invite = useInviteCall(props.inviteCall, setMethod);
   const disabled = institution.status !== 'active';
   return (
-    <section aria-labelledby="add-students" className={cn(PANEL, 'p-5 sm:p-6')}>
+    <section
+      ref={invite.ref}
+      aria-labelledby="add-students"
+      className={cn(
+        PANEL,
+        'scroll-mt-6 p-5 transition-shadow duration-500 sm:p-6',
+        invite.flash &&
+          'ring-2 ring-[#5a63df]/45 ring-offset-2 ring-offset-[#f3f3f8] dark:ring-offset-[#0a0a0d]'
+      )}
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="add-students" className="text-base font-extrabold text-foreground">
@@ -344,7 +406,15 @@ export function AddStudents(props) {
         </div>
       ) : (
         <div className="mt-5 space-y-4">
-          <AllocationPicker usable={usable} seats={seats} value={chosen} onChange={setOrderId} />
+          <Pickers
+            usable={usable}
+            seats={seats}
+            chosen={chosen}
+            setOrderId={setOrderId}
+            batches={props.batches}
+            batchId={props.batchId}
+            onBatchChange={props.onBatchChange}
+          />
           <MethodPanel method={method} chosen={chosen} props={props} disabled={disabled} />
         </div>
       )}

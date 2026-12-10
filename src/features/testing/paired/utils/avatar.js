@@ -1,3 +1,5 @@
+import { profileAvatarUrl } from '@/lib/profileAvatar';
+
 export function initials(name) {
   const cleaned = (name || '?').replace(/[()]/g, '').trim();
   const parts = cleaned.split(/\s+/).filter(Boolean);
@@ -14,18 +16,21 @@ export function memberName(member, fallback = 'Partner') {
 }
 
 /**
- * The avatar the student chose in Settings (users.avatar_url). For the current
- * student the live profile wins, so a just-changed avatar shows immediately.
- * Returns null when there is none: callers show initials rather than a
- * generated stand-in that would look like a real choice.
+ * The same picture the student sees for themselves in the sidebar: their chosen avatar, or
+ * the generated one seeded from their name. For the current student the live profile wins,
+ * so a just-changed avatar shows at once. A member with no name gets null (initials).
  */
+const chosenAvatar = (member) => member?.avatar_url || member?.avatar || null;
+
+// A real name seeds the same generated picture the member sees in their own sidebar.
+function nameAvatar(member) {
+  const name = (member?.display_name || '').trim();
+  return name && name !== 'Student' ? profileAvatarUrl({ full_name: name }) : null;
+}
+
 export function getMemberAvatarUrl(member, isMine = false, userProfile = null) {
-  return (
-    (isMine ? userProfile?.avatar_url || userProfile?.avatar : null) ||
-    member?.avatar_url ||
-    member?.avatar ||
-    null
-  );
+  if (isMine && userProfile) return profileAvatarUrl(userProfile);
+  return chosenAvatar(member) || nameAvatar(member);
 }
 
 /** First name for use inside sentences ("Waiting for Sadia"). */

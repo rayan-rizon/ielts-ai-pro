@@ -147,7 +147,7 @@ describe('InstitutionWorkspace', () => {
       </MemoryRouter>
     );
     await screen.findByRole('heading', { name: 'Add students' });
-    expect(screen.queryByLabelText('Seat allocation')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Use seats from')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Student email'), {
       target: { value: 'new@student.org' },
     });
@@ -160,6 +160,18 @@ describe('InstitutionWorkspace', () => {
         order_id: 'ord-1',
       })
     );
+  });
+
+  it('Invite students in the header opens the email form, ready to type', async () => {
+    state.request.mockResolvedValue(mockDetailData);
+    render(
+      <MemoryRouter initialEntries={['/institution?institution=school&tab=overview']}>
+        <InstitutionWorkspace institutionId="school" standalone />
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite students' }));
+    await screen.findByRole('heading', { name: 'Add students' });
+    await waitFor(() => expect(screen.getByLabelText('Student email')).toHaveFocus());
   });
 
   it('points to Buy seats when no seat is free', async () => {

@@ -401,7 +401,7 @@ ${eyebrow(owner ? 'Institution owner invitation' : 'Student invitation')}
 ${heading(title)}
 ${lead(intro)}
 ${notice('info', 'Your invited email', `<span style="word-break:break-all">${email}</span>`)}
-${paragraph(owner ? 'Bring your IELTS preparation into one workspace. Review your seat balance, invite students, and follow their institution access.' : 'Accept the invitation to connect your account to your institution. Your available access will be shown after acceptance.')}
+${paragraph(owner ? 'Bring your IELTS preparation into one workspace. Review your seat balance, invite students, and follow their institution access.' : 'Accept the invitation to connect your account to your institution. Your institution will see your scores and how much you practise.')}
 ${pilotText ? notice('info', 'Pilot seats included', escapeHtml(pilotText)) : ''}
 ${button(url, 'Accept invitation')}
 ${secondaryLink(`Accept before ${strong(escapeHtml(deadline))}.`)}

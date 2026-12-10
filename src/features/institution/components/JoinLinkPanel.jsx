@@ -27,7 +27,7 @@ async function copyText(text) {
   }
 }
 
-function CreateJoinLinkForm({ allocations, seats, act, busy, disabled, orderId }) {
+function CreateJoinLinkForm({ allocations, seats, act, busy, disabled, orderId, batchId }) {
   const usable = allocations.filter((o) => freeSeats(seats, o.id) > 0);
   if (!usable.length) {
     return (
@@ -44,6 +44,7 @@ function CreateJoinLinkForm({ allocations, seats, act, busy, disabled, orderId }
       busy={busy}
       disabled={disabled}
       fixedOrderId={orderId}
+      batchId={batchId}
     />
   );
 }
@@ -70,7 +71,7 @@ function AllocationSelect({ usable, seats, value, onChange }) {
 }
 
 // fixedOrderId: the caller already chose the seats, so no allocation picker here.
-function JoinLinkFields({ usable, seats, act, busy, disabled, fixedOrderId }) {
+function JoinLinkFields({ usable, seats, act, busy, disabled, fixedOrderId, batchId }) {
   const [picked, setOrderId] = useState('');
   const orderId = fixedOrderId || picked;
   const [maxUses, setMaxUses] = useState('');
@@ -78,9 +79,10 @@ function JoinLinkFields({ usable, seats, act, busy, disabled, fixedOrderId }) {
   const chosen = pickAllocation(usable, orderId);
   const available = freeSeats(seats, chosen);
   const create = () =>
-    act('join_link_create', joinLinkPayload({ orderId: chosen, maxUses, days, available })).then(
-      (result) => result && setMaxUses('')
-    );
+    act('join_link_create', {
+      ...joinLinkPayload({ orderId: chosen, maxUses, days, available }),
+      ...(batchId ? { batch_id: batchId } : {}),
+    }).then((result) => result && setMaxUses(''));
   return (
     <div
       className={cn(
@@ -197,6 +199,7 @@ export function JoinLinkPanel({
   busy,
   embedded,
   orderId,
+  batchId,
 }) {
   const statusActive = institution.status === 'active';
   const body = (
@@ -208,6 +211,7 @@ export function JoinLinkPanel({
         busy={busy}
         disabled={!statusActive}
         orderId={embedded ? orderId : undefined}
+        batchId={embedded ? batchId : undefined}
       />
       <JoinLinkList institution={institution} joinLinks={joinLinks} act={act} busy={busy} />
     </>

@@ -111,6 +111,46 @@ async function joinRequest(actor: string, action: string, data: Record<string, u
   if (error) throw error;
   return result;
 }
+const BATCH_ACTIONS: Record<string, string> = {
+  batch_save: 'save',
+  batch_archive: 'archive',
+  batch_assign: 'assign',
+};
+type BatchCall = { actor: string; op: string; data: Record<string, unknown> };
+async function batchRequest({ actor, op, data }: BatchCall) {
+  const { data: result, error } = await db.rpc('institution_batch', {
+    p_actor: actor,
+    p_action: op,
+    p_data: data,
+  });
+  if (error) throw error;
+  return result;
+}
+// Puts freshly invited students into a batch; invited seats are unique per email.
+type Placement = { actor: string; institutionId: unknown; emails: string[]; batchId: unknown };
+async function placeInvited({ actor, institutionId, emails, batchId }: Placement) {
+  if (!isUuid(batchId) || !emails.length) return;
+  const { data: seats, error } = await db
+    .from('institution_seats')
+    .select('id')
+    .eq('institution_id', institutionId)
+    .eq('status', 'invited')
+    .in(
+      'recipient_email',
+      emails.map((email) => email.trim().toLowerCase())
+    );
+  if (error) throw error;
+  if (seats?.length)
+    await batchRequest({
+      actor,
+      op: 'assign',
+      data: {
+        institution_id: institutionId,
+        batch_id: batchId,
+        seat_ids: seats.map((seat: { id: string }) => seat.id),
+      },
+    });
+}
 const JOIN_ACTIONS = new Set(['join_preview', 'join', 'join_link_create', 'join_link_revoke']);
 Deno.serve(async (req) => {
   const headers = getCorsHeaders(req);
@@ -214,6 +254,20 @@ Deno.serve(async (req) => {
       if (claimError) throw claimError;
       return json({ data: claim }, 200, headers);
     }
+    if (action === 'progress') {
+      const { data: result, error } = await db.rpc('institution_progress', {
+        p_actor: actor,
+        p_data: { institution_id: data.institution_id },
+      });
+      if (error) throw error;
+      return json({ data: result }, 200, headers);
+    }
+    if (action in BATCH_ACTIONS)
+      return json(
+        { data: await batchRequest({ actor, op: BATCH_ACTIONS[action], data }) },
+        200,
+        headers
+      );
     if (action === 'history')
       return json({ data: await getInstitutionHistory(db, actor, data) }, 200, headers);
     // Accept is always bound to Supabase's verified address, never a client-supplied identity.
@@ -341,6 +395,13 @@ Deno.serve(async (req) => {
         { actor, institution_id: data.institution_id, order_id: data.order_id },
         data.rows as InviteRow[]
       );
+      const sent = results.filter((row) => !('error' in row && row.error)).map((row) => row.email);
+      await placeInvited({
+        actor,
+        institutionId: data.institution_id,
+        emails: sent,
+        batchId: data.batch_id,
+      });
       return json({ data: { results } }, 200, headers);
     }
     if (action === 'renew_assign') {
@@ -354,7 +415,15 @@ Deno.serve(async (req) => {
       return json({ data: result }, 200, headers);
     }
     if (action === 'invite' || action === 'invite_owner') {
-      return json({ data: await createInvitation(actor, action, data) }, 200, headers);
+      const result = await createInvitation(actor, action, data);
+      if (action === 'invite')
+        await placeInvited({
+          actor,
+          institutionId: data.institution_id,
+          emails: [String(data.email || '')],
+          batchId: data.batch_id,
+        });
+      return json({ data: result }, 200, headers);
     }
     if (action === 'update' && data.logo_url && !/^https:\/\//.test(data.logo_url))
       throw new Error('Logo must use an HTTPS URL');

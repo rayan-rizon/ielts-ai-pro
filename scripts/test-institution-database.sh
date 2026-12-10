@@ -38,6 +38,8 @@ PYCODE
  -f "$repo_root/supabase/migrations/20261210170000_institution_seat_renewal.sql" \
  -f "$repo_root/supabase/migrations/20261210180000_institution_auto_renewal_and_invite_sign_in.sql" \
  -f "$repo_root/supabase/migrations/20261210190000_institution_self_serve_requests.sql" \
+ -f "$repo_root/supabase/migrations/20261210200000_institution_batches_and_progress.sql" \
+ -f "$repo_root/supabase/migrations/20261210201000_drop_duplicate_seat_expiry_index.sql" \
  -f "$repo_root/supabase/tests/institution/lifecycle.sql" \
  -f "$repo_root/supabase/tests/institution/branding.sql" \
  -f "$repo_root/supabase/tests/institution/applications.sql" \
@@ -46,7 +48,8 @@ PYCODE
  -f "$repo_root/supabase/tests/institution/expiry.sql" \
  -f "$repo_root/supabase/tests/institution/expiry-notices.sql" \
  -f "$repo_root/supabase/tests/institution/renewal.sql" \
- -f "$repo_root/supabase/tests/institution/self-serve.sql"
+ -f "$repo_root/supabase/tests/institution/self-serve.sql" \
+ -f "$repo_root/supabase/tests/institution/batches-progress.sql"
 python3 "$repo_root/supabase/tests/institution/concurrency.py" "$pg_bin/psql" "$scratch/socket"
 python3 "$repo_root/supabase/tests/institution/access_lock.py" "$pg_bin/psql" "$scratch/socket"
 python3 "$repo_root/supabase/tests/institution/join_concurrency.py" "$pg_bin/psql" "$scratch/socket"

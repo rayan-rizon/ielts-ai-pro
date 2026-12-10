@@ -118,10 +118,15 @@ function JoinPreview({ preview, busy, onJoin }) {
           {preview.unavailable}. Ask your institution for a new link.
         </Notice>
       ) : (
-        <Button disabled={busy} onClick={onJoin}>
-          {busy ? 'Joining…' : `Join ${preview.name}`}
-          <ArrowRight className="ml-1.5 h-4 w-4" />
-        </Button>
+        <div className="space-y-2">
+          <Button disabled={busy} onClick={onJoin}>
+            {busy ? 'Joining…' : `Join ${preview.name}`}
+            <ArrowRight className="ml-1.5 h-4 w-4" />
+          </Button>
+          <p className="text-[11px] text-muted-foreground">
+            Your institution will see your scores and how much you practise.
+          </p>
+        </div>
       )}
     </div>
   );
