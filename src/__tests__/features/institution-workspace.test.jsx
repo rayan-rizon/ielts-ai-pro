@@ -179,7 +179,7 @@ describe('InstitutionWorkspace', () => {
   it('renders subscription buy seats tab and calculates price quote', async () => {
     state.request.mockImplementation(async (action) => {
       if (action === 'detail') return mockDetailData;
-      if (action === 'quote') {
+      if (action === 'price') {
         return {
           amount_minor: 9990,
           currency: 'USD',

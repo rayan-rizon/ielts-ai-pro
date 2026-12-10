@@ -1,18 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
-import { History, Search, RefreshCw } from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Empty } from '@/features/dashboard/components/primitives';
+import React, { useEffect, useRef, useState } from 'react';
+import { History, Loader2, Search } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { MUTED, PANEL } from '@/features/dashboard/components/primitives';
 import { institutionRequest } from '../services/institutions';
-import { ACTION_LABELS, historyChanges, historyDate, historySubject } from '../services/history';
-import { NativeSelect } from './NativeSelect';
+import { dayLabel, groupByDay } from '../services/historyGroups';
+import { HistoryEntry } from './history/HistoryEntry';
+import { SlidingPill } from './motion/PanelMotion';
 
-export default function InstitutionHistory({ institutionId, seats = [] }) {
-  const [category, setCategory] = useState('all');
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
+const KINDS = [
+  ['all', 'All'],
+  ['institution', 'Institution'],
+  ['students', 'Students'],
+  ['pricing', 'Pricing'],
+  ['billing', 'Payments'],
+];
+
+// Loads history pages for one filter; answers for an old filter are dropped.
+function useHistory(institutionId, category, query) {
   const [page, setPage] = useState(null);
   const [entries, setEntries] = useState([]);
   const [error, setError] = useState('');
@@ -47,223 +51,149 @@ export default function InstitutionHistory({ institutionId, seats = [] }) {
     return () => {
       version.current = generation + 1;
     };
-    // Query inputs define this request; stale responses are discarded on every change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [institutionId, category, query]);
 
+  return { page, entries, error, busy, load };
+}
+
+function KindChips({ value, onChange }) {
   return (
-    <Card className="p-5 sm:p-6 space-y-5">
-      <div className="space-y-1">
-        <div className="flex items-center gap-2">
-          <span className="h-4 w-1 rounded-full bg-primary dark:bg-[#8f97ff]" />
-          <h2 className="text-base font-bold text-foreground">Institution history</h2>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Audit log of seat allocations, student invitations, and pricing changes. Ordered newest
-          first.
-        </p>
-      </div>
-
-      {/* Filter Toolbar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <label className="space-y-1.5 text-xs font-semibold text-foreground">
-          Activity type
-          <NativeSelect
-            aria-label="History activity type"
-            wrapperClassName="w-full sm:w-52"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            {[
-              ['all', 'All activity'],
-              ['institution', 'Institution & owner'],
-              ['students', 'Student access'],
-              ['pricing', 'Pricing'],
-              ['billing', 'Payments & free seats'],
-            ].map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </NativeSelect>
-        </label>
-
-        <form
-          className="flex min-w-0 flex-1 items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setQuery(search.trim());
-          }}
+    <div
+      role="radiogroup"
+      aria-label="History activity type"
+      className="flex flex-wrap gap-1 rounded-xl border border-[#e4e2f0] bg-[#f4f3fb] p-1 dark:border-white/10 dark:bg-white/[0.03]"
+    >
+      {KINDS.map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          role="radio"
+          aria-checked={value === key}
+          onClick={() => onChange(key)}
+          className={cn(
+            'relative isolate h-7 rounded-lg px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df]',
+            value === key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+          )}
         >
-          <label className="min-w-0 flex-1 space-y-1.5 text-xs font-semibold text-foreground">
-            Search reasons
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                className="pl-9 h-9"
-                placeholder="e.g. trial or refund"
-                value={search}
-                maxLength={200}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-          </label>
-          <Button type="submit" size="sm" className="h-9" aria-label="Search history">
-            Search
-          </Button>
-        </form>
-      </div>
+          {value === key && (
+            <SlidingPill
+              group="history-kind"
+              className="rounded-lg bg-white shadow-[0_1px_2px_rgba(15,23,42,0.08)] dark:bg-white/10"
+            />
+          )}
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
-      {/* Error state */}
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center justify-between rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive"
-        >
-          <span>{error}</span>
-          <button
-            type="button"
-            className="font-bold underline hover:opacity-80"
-            onClick={() => load(page?.next_cursor || null)}
-          >
-            Try again
-          </button>
-        </div>
-      )}
+function SearchBox({ onSearch }) {
+  const [text, setText] = useState('');
+  return (
+    <form
+      role="search"
+      className="relative w-full sm:w-64"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSearch(text.trim());
+      }}
+    >
+      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <input
+        aria-label="Search history"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Search reasons, emails"
+        className="h-9 w-full rounded-lg border border-[#e4e2f0] bg-white pl-9 pr-3 text-[13px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-[#5a63df] focus:ring-2 focus:ring-[#5a63df]/15 dark:border-white/10 dark:bg-white/[0.03]"
+      />
+    </form>
+  );
+}
 
-      {/* Events timeline */}
-      <ol className="space-y-3" aria-label="Institution history events">
-        {entries.map((entry) => {
-          const changes = historyChanges(entry);
-          return (
-            <li
-              key={entry.id}
-              className="rounded-xl border border-border bg-card p-4 transition-all duration-150 hover:border-primary/30 dark:hover:border-[#8f97ff]/40 space-y-2 shadow-2xs"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-2 w-2 rounded-full bg-primary dark:bg-[#8f97ff]"
-                    aria-hidden="true"
-                  />
-                  <p className="text-xs font-bold text-foreground">
-                    {ACTION_LABELS[entry.action] || 'Institution activity'}
-                  </p>
-                </div>
-                <time
-                  dateTime={entry.created_at}
-                  className="font-mono tabular-nums text-muted-foreground text-[11px]"
-                >
-                  {historyDate(entry.created_at)}
-                </time>
-              </div>
-
-              {/* Subject */}
-              <p className="break-words text-xs font-semibold text-primary dark:text-[#afb5ff]">
-                {historySubject(entry, seats)}
-              </p>
-
-              {/* Reason */}
-              <p className="break-words text-xs text-foreground/90 leading-relaxed">
-                {entry.reason || 'No additional reason recorded.'}
-              </p>
-
-              {/* Actor */}
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground pt-1">
-                <Badge
-                  variant={entry.actor?.role === 'admin' ? 'default' : 'secondary'}
-                  className="text-[10px]"
-                >
-                  {!entry.actor_auth_id
-                    ? 'System'
-                    : entry.actor?.role === 'admin'
-                      ? 'Platform admin'
-                      : 'Account'}
-                </Badge>
-                <span className="break-all text-[11px]">
-                  {entry.actor?.full_name ||
-                    entry.actor?.email ||
-                    (entry.actor_auth_id
-                      ? 'Former or unavailable account'
-                      : 'Automatic payment processing')}
-                </span>
-              </div>
-
-              {/* Changes Details Diff */}
-              {changes.length > 0 && (
-                <details className="mt-3 border-t border-border pt-2.5 group">
-                  <summary className="cursor-pointer text-xs font-bold text-primary dark:text-[#afb5ff] hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring">
-                    View {changes.length} {changes.length === 1 ? 'change' : 'changes'}
-                  </summary>
-                  <dl className="mt-2.5 space-y-2 rounded-lg bg-muted/40 p-3 text-xs border border-border">
-                    {changes.map((change) => (
-                      <div
-                        key={change.key}
-                        className="grid min-w-0 gap-1 text-xs sm:grid-cols-[140px_1fr]"
-                      >
-                        <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground pt-0.5">
-                          {change.label}
-                        </dt>
-                        <dd className="min-w-0 break-words">
-                          {!change.created && (
-                            <>
-                              <span className="text-muted-foreground line-through opacity-80">
-                                {change.before}
-                              </span>
-                              <span aria-label="changed to" className="mx-2 text-muted-foreground">
-                                →
-                              </span>
-                            </>
-                          )}
-                          <span className="font-semibold text-foreground">{change.after}</span>
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </details>
-              )}
-            </li>
-          );
-        })}
+function Timeline({ entries, seats }) {
+  return groupByDay(entries).map((group) => (
+    <section key={group.key} aria-label={dayLabel(group.key)} className="mb-6 last:mb-0">
+      <h3 className="mb-3 text-xs font-bold text-muted-foreground">{dayLabel(group.key)}</h3>
+      <ol aria-label="Institution history events">
+        {group.entries.map((entry) => (
+          <HistoryEntry key={entry.id} entry={entry} seats={seats} />
+        ))}
       </ol>
+    </section>
+  ));
+}
 
-      {/* Loading state */}
-      {busy && (
-        <div role="status" className="flex items-center justify-center gap-2 py-4">
-          <RefreshCw className="h-4 w-4 animate-spin text-primary dark:text-[#afb5ff]" />
-          <span className="text-xs text-muted-foreground">Loading history…</span>
+function ListEnd({ history, hasEntries }) {
+  const { page, busy, load } = history;
+  if (busy)
+    return (
+      <p role="status" className={cn(MUTED, 'flex items-center justify-center gap-2 py-3 text-xs')}>
+        <Loader2 className="h-4 w-4 animate-spin" /> Loading history…
+      </p>
+    );
+  if (page?.next_cursor)
+    return (
+      <button
+        type="button"
+        onClick={() => load(page.next_cursor)}
+        className="mx-auto block h-9 rounded-lg border border-[#e4e2f0] bg-white px-4 text-[13px] font-semibold text-foreground transition-colors hover:border-[#5a63df]/40 dark:border-white/10 dark:bg-white/[0.03]"
+      >
+        Load older activity
+      </button>
+    );
+  if (!hasEntries) return null;
+  return <p className={cn(MUTED, 'text-center text-xs')}>That is everything for this view.</p>;
+}
+
+function Empty() {
+  return (
+    <div className="py-10 text-center">
+      <History className="mx-auto h-5 w-5 text-[#5a63df]" aria-hidden="true" />
+      <p className="mt-2 text-sm font-bold text-foreground">No matching activity</p>
+      <p className={cn(MUTED, 'mt-1 text-xs')}>Try another filter or search.</p>
+    </div>
+  );
+}
+
+export default function InstitutionHistory({ institutionId, seats = [] }) {
+  const [category, setCategory] = useState('all');
+  const [query, setQuery] = useState('');
+  const history = useHistory(institutionId, category, query);
+  const { entries, error, busy, load } = history;
+  return (
+    <section aria-labelledby="history-heading" className={cn(PANEL, 'overflow-hidden')}>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eceafa] p-5 dark:border-white/[0.07]">
+        <div>
+          <h2 id="history-heading" className="text-base font-extrabold text-foreground">
+            History
+          </h2>
+          <p className={cn(MUTED, 'mt-0.5 text-[13px]')}>Every change to this institution.</p>
         </div>
-      )}
-
-      {/* Empty state */}
-      {!busy && !error && !entries.length && (
-        <Empty
-          icon={History}
-          title="No matching activity"
-          description="Try a different activity type or search reason. New changes will appear here."
-        />
-      )}
-
-      {/* Pagination */}
-      {page?.next_cursor && (
-        <div className="pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => load(page.next_cursor)}
+        <SearchBox onSearch={setQuery} />
+        <div className="w-full">
+          <KindChips value={category} onChange={setCategory} />
+        </div>
+      </div>
+      <div className="p-5">
+        {error && (
+          <p
+            role="alert"
+            className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-[rgb(var(--signal-fault)/0.3)] bg-[rgb(var(--signal-fault)/0.06)] px-3 py-2 text-xs text-[rgb(var(--signal-fault))]"
           >
-            Load older activity
-          </Button>
+            {error}
+            <button type="button" className="font-bold underline" onClick={() => load()}>
+              Try again
+            </button>
+          </p>
+        )}
+        <Timeline entries={entries} seats={seats} />
+        {!busy && !error && !entries.length && <Empty />}
+        <div className={entries.length ? 'mt-5' : ''}>
+          <ListEnd history={history} hasEntries={entries.length > 0} />
         </div>
-      )}
-
-      {!busy && entries.length > 0 && !page?.next_cursor && (
-        <p className="text-center text-xs text-muted-foreground pt-2">
-          All matching activity is shown.
-        </p>
-      )}
-    </Card>
+      </div>
+    </section>
   );
 }

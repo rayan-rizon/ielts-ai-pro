@@ -231,7 +231,7 @@ Deno.serve(async (req) => {
       const result = await rpc(actor, 'accept', { token_hash: await hashToken(data.token) });
       return json({ data: result }, 200, headers);
     }
-    if (action === 'quote' || action === 'checkout') {
+    if (action === 'price' || action === 'quote' || action === 'checkout') {
       const detail = await rpc(actor, 'detail', { institution_id: data.institution_id });
       const institution = detail.institution;
       if (institution.status !== 'active') throw new Error('Institution is not active');
@@ -254,6 +254,8 @@ Deno.serve(async (req) => {
         Number(data.months),
         Number(data.quantity)
       );
+      // A price preview while the owner edits the order: no order row, no history entry.
+      if (action === 'price') return json({ data: quote }, 200, headers);
 
       // Request key prevents browser retries from creating multiple payable orders.
       if (typeof data.request_id !== 'string' || !/^[a-f0-9-]{36}$/i.test(data.request_id))

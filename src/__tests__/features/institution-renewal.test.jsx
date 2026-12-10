@@ -147,7 +147,7 @@ describe('renewal flow in the owner workspace', () => {
     vi.stubGlobal('location', { ...window.location, assign });
     state.request.mockImplementation(async (action) => {
       if (action === 'detail') return detail();
-      if (action === 'quote')
+      if (action === 'price')
         return {
           amount_minor: 1998,
           currency: 'USD',
@@ -170,13 +170,8 @@ describe('renewal flow in the owner workspace', () => {
     expect(banner).toHaveTextContent('Rina, karim@x.test');
     await waitFor(() =>
       expect(state.request).toHaveBeenCalledWith(
-        'quote',
-        expect.objectContaining({
-          tier: 'pro',
-          months: 1,
-          quantity: 2,
-          renew_seat_ids: ['rina', 'karim'],
-        })
+        'price',
+        expect.objectContaining({ tier: 'pro', months: 1, quantity: 2 })
       )
     );
     await waitFor(() =>

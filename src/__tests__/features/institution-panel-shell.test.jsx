@@ -152,9 +152,7 @@ describe('institution history interactions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Load older activity' }));
     await screen.findByText('Free seats granted');
     expect(screen.getAllByText('Admin Name')).toHaveLength(2);
-    fireEvent.change(screen.getByRole('combobox', { name: 'History activity type' }), {
-      target: { value: 'students' },
-    });
+    fireEvent.click(screen.getByRole('radio', { name: 'Students' }));
     await screen.findByText('No matching activity');
     await waitFor(() => expect(screen.queryByText('Pricing updated')).not.toBeInTheDocument());
   });

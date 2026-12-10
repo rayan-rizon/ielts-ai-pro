@@ -315,8 +315,6 @@ export default function InstitutionWorkspace({
   const live = useLiveQuote({
     institutionId,
     purchase,
-    requestId,
-    renewIds: renewal.ids,
     enabled: Boolean(data) && tab === 'subscription' && data.institution.status === 'active',
   });
 
