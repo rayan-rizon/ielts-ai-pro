@@ -104,7 +104,7 @@ const OperationalControls = ({ viewingWord, setViewingWord, handleDeleteWord }) 
   <div className="flex items-center justify-between border-t border-[#eeedf7] pt-3 dark:border-white/10">
     <Button
       variant="ghost"
-      className="h-8.5 rounded-lg px-3 text-[10px] font-black uppercase tracking-wider text-[rgb(var(--signal-fault))] hover:bg-[rgba(var(--signal-fault),0.08)]"
+      className="h-8.5 rounded-lg px-3 text-[10px] font-black uppercase tracking-wider text-[rgb(var(--signal-fault))] hover:bg-[rgb(var(--signal-fault)/0.08)]"
       onClick={() => {
         handleDeleteWord(viewingWord.id);
         setViewingWord(null);

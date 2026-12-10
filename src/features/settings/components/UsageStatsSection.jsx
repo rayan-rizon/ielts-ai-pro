@@ -140,7 +140,7 @@ export default function UsageStatsSection() {
             exit={{ opacity: 0 }}
             className={cn(
               PANEL,
-              'border-[rgba(var(--signal-fault),0.25)] bg-[rgba(var(--signal-fault),0.04)] p-6 text-center'
+              'border-[rgb(var(--signal-fault)/0.25)] bg-[rgb(var(--signal-fault)/0.04)] p-6 text-center'
             )}
           >
             <p className="text-sm font-bold text-[rgb(var(--signal-fault))]">

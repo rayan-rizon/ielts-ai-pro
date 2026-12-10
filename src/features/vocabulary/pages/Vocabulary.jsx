@@ -241,7 +241,7 @@ const PersonalWordBank = ({
                   <div className="my-1 h-px bg-[#eeedf7] dark:bg-white/10" />
                   <button
                     onClick={handleClearAllWords}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold uppercase tracking-wider text-[rgb(var(--signal-fault))] transition-all hover:bg-[rgba(var(--signal-fault),0.08)]"
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold uppercase tracking-wider text-[rgb(var(--signal-fault))] transition-all hover:bg-[rgb(var(--signal-fault)/0.08)]"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Clear All Words
                   </button>

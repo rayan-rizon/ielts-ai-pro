@@ -69,7 +69,7 @@ export default function SecuritySection({
       <div
         className={cn(
           PANEL,
-          'flex flex-col items-start justify-between gap-3 border-[rgba(var(--signal-fault),0.25)] bg-[rgba(var(--signal-fault),0.04)] p-4 sm:flex-row sm:items-center sm:p-5'
+          'flex flex-col items-start justify-between gap-3 border-[rgb(var(--signal-fault)/0.25)] bg-[rgb(var(--signal-fault)/0.04)] p-4 sm:flex-row sm:items-center sm:p-5'
         )}
       >
         <div className="flex items-center gap-3">
