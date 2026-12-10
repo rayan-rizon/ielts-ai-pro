@@ -1,4 +1,3 @@
-import TakeWithFriend from '@/features/testing/paired/TakeWithFriend';
 import PairedTestGate from '@/features/testing/paired/PairedTestGate';
 import React, { useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
@@ -128,11 +127,6 @@ function ListeningTestInner() {
       data-oid="ocjmio6"
     >
       {isAwaitingStart && <ObjectiveStartNote testType="listening" />}
-      {isAwaitingStart && examEligibility.eligible && (
-        <div className="px-4 pb-2">
-          <TakeWithFriend test={state.testData} />
-        </div>
-      )}
       {state.error && (
         <div
           role="alert"

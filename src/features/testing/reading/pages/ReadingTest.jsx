@@ -1,5 +1,4 @@
 import { CoachSourceProvider } from '@/features/ai-coach/CoachSourceContext';
-import TakeWithFriend from '@/features/testing/paired/TakeWithFriend';
 import { usePairedTest } from '@/features/testing/paired/PairedContext';
 import PairedTestGate from '@/features/testing/paired/PairedTestGate';
 import React, { useState, useEffect, useRef, useCallback, useMemo, Suspense } from 'react';
@@ -995,11 +994,6 @@ function ReadingTestContent() {
           }
         >
           {isAwaitingStart && !paired && <ObjectiveStartNote testType="reading" />}
-          {isAwaitingStart && examEligibility.eligible && (
-            <div className="px-4 pb-2">
-              <TakeWithFriend test={testData} />
-            </div>
-          )}
           {/* Gamification Components — confetti lives in TestResultsModal now. */}
           <XPNotification
             show={showXPNotification}

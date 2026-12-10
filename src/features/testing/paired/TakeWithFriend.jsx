@@ -10,6 +10,7 @@ export default function TakeWithFriend({
   isLocked = false,
   compact = false,
   iconOnly = false,
+  className,
 }) {
   const totalQuestions = Number(test?.total_questions ?? test?.question_count ?? 40);
   const testType = type || test?.test_type;
@@ -42,7 +43,10 @@ export default function TakeWithFriend({
         to={destination}
         aria-label={`Take ${test.title || 'this test'} with a friend`}
         title="Take with a friend"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#5a63df]/25 bg-[#5a63df]/[0.06] text-[#5a63df] transition-all duration-200 hover:border-[#5a63df]/45 hover:bg-[#5a63df]/[0.11] active:scale-[0.98] dark:border-[#8f97ff]/25 dark:bg-[#8f97ff]/[0.08] dark:text-[#b4b9ff] dark:hover:border-[#8f97ff]/45 dark:hover:bg-[#8f97ff]/[0.14]"
+        className={
+          className ||
+          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#5a63df]/25 bg-[#5a63df]/[0.06] text-[#5a63df] transition-all duration-200 hover:border-[#5a63df]/45 hover:bg-[#5a63df]/[0.11] active:scale-[0.98] dark:border-[#8f97ff]/25 dark:bg-[#8f97ff]/[0.08] dark:text-[#b4b9ff] dark:hover:border-[#8f97ff]/45 dark:hover:bg-[#8f97ff]/[0.14]'
+        }
       >
         <Users className="h-3.5 w-3.5" />
       </Link>

@@ -20,6 +20,13 @@ import {
 } from '@/features/testing/shared/components/ObjectiveQuotaControls';
 import { useQuotaLock } from '@/features/testing/shared/quota/useObjectiveTestQuota';
 import TakeWithFriend from '@/features/testing/paired/TakeWithFriend';
+import {
+  ROW_ICON_BTN,
+  ROW_RESULTS_BTN,
+  ROW_RESUME_BTN,
+  ROW_START_BTN,
+  RowIconSpacer,
+} from '@/features/testing/shared/testCard/BookCardParts';
 
 // ---------------------------------------------------------------------------
 // Grid Sub-components
@@ -231,84 +238,6 @@ export function GridActions({
 // Grouped Volume Card Sub-components
 // ---------------------------------------------------------------------------
 
-export function BookProgressBadge({ tests, sessions }) {
-  let completed = 0;
-  let inProgress = 0;
-
-  tests.forEach((t) => {
-    const s = sessions.find((session) => session.passage_id === t.id);
-    if (s) {
-      if (s.is_completed) {
-        completed++;
-      } else {
-        inProgress++;
-      }
-    }
-  });
-
-  if (completed === tests.length) {
-    return (
-      <Pill tone="ok">
-        <CheckCircle2 className="h-3 w-3" /> All Done
-      </Pill>
-    );
-  }
-
-  if (completed > 0 || inProgress > 0) {
-    return (
-      <Pill tone="accent">
-        {completed}/{tests.length} Completed
-      </Pill>
-    );
-  }
-
-  return <Pill tone="neutral">0/{tests.length} Completed</Pill>;
-}
-
-export function TestRowBadge({ isLocked, isCompleted, isResuming, progress, score, test }) {
-  if (isLocked) {
-    return <Lock className="h-3.5 w-3.5 shrink-0 text-amber-500" />;
-  }
-  if (isCompleted) {
-    return (
-      <span
-        className={cn(
-          NUM,
-          'shrink-0 rounded bg-[rgb(var(--signal-ok)/0.08)] px-1.5 py-0.5 text-[10px] font-black text-[rgb(var(--signal-ok))]'
-        )}
-      >
-        Band {typeof score === 'number' ? score.toFixed(1) : score}
-      </span>
-    );
-  }
-  if (isResuming) {
-    return (
-      <span
-        className={cn(
-          NUM,
-          'shrink-0 rounded bg-[#5a63df]/8 px-1.5 py-0.5 text-[10px] font-black text-[#5a63df] dark:text-[#a9afff]'
-        )}
-      >
-        {progress}%
-      </span>
-    );
-  }
-  return (
-    <span
-      className={cn(MICRO, MUTED, 'shrink-0 rounded bg-slate-100 px-1.5 py-0.5 dark:bg-white/5')}
-    >
-      {test?.free_starter ? 'Free Starter' : 'New'}
-    </span>
-  );
-}
-
-const ROW_PRIMARY_BTN =
-  'flex h-8 w-[82px] shrink-0 items-center justify-center gap-1 rounded-lg text-xs font-bold transition-all duration-200 ease-smooth-out active:scale-[0.98] cursor-pointer';
-const ROW_ICON_BTN = cn(
-  TILE,
-  'flex h-8 w-8 shrink-0 items-center justify-center text-slate-500 transition-all duration-200 hover:text-[#5a63df] hover:border-[#5a63df]/35 active:scale-[0.98] dark:text-slate-400 dark:hover:text-[#a9afff] cursor-pointer'
-);
-
 export function TestRowAction({
   isLocked,
   startLocked,
@@ -325,10 +254,7 @@ export function TestRowAction({
     return (
       <>
         <Link to={`/reading-test/${testSession.id}`}>
-          <button
-            type="button"
-            className={cn(ROW_PRIMARY_BTN, 'bg-[#5a63df] text-white hover:bg-[#484FB2]')}
-          >
+          <button type="button" className={ROW_RESUME_BTN}>
             Resume <Play className="h-3 w-3 fill-current" />
           </button>
         </Link>
@@ -338,7 +264,7 @@ export function TestRowAction({
           quotaLock={quotaLock}
           startLocked={startLocked}
           buttonClass={ROW_ICON_BTN}
-          iconClass="h-3.5 w-3.5"
+          iconClass="h-3 w-3"
         />
       </>
     );
@@ -347,13 +273,7 @@ export function TestRowAction({
     return (
       <>
         <Link to={`/reading-test/${testSession.id}?view-results=true`}>
-          <button
-            type="button"
-            className={cn(
-              TILE,
-              'flex h-8 w-[82px] shrink-0 items-center justify-center gap-1 rounded-lg text-xs font-bold text-slate-700 transition-all active:scale-95 dark:text-slate-200 cursor-pointer'
-            )}
-          >
+          <button type="button" className={ROW_RESULTS_BTN}>
             Results <ArrowRight className="h-3 w-3" />
           </button>
         </Link>
@@ -363,7 +283,7 @@ export function TestRowAction({
           quotaLock={quotaLock}
           startLocked={startLocked}
           buttonClass={ROW_ICON_BTN}
-          iconClass="h-3.5 w-3.5"
+          iconClass="h-3 w-3"
         />
       </>
     );
@@ -371,22 +291,19 @@ export function TestRowAction({
   if (quotaLock.locked) {
     return (
       <>
-        <LimitReachedButton compact test={test} quotaLock={quotaLock} className={ROW_PRIMARY_BTN} />
-        <div className="h-8 w-8 shrink-0" />
+        <LimitReachedButton compact test={test} quotaLock={quotaLock} className={ROW_START_BTN} />
+        <RowIconSpacer />
       </>
     );
   }
   return (
     <>
       <Link to={withLearningActivity(`/reading-test?test-id=${test.id}`)}>
-        <button
-          type="button"
-          className={cn(ROW_PRIMARY_BTN, 'bg-[#5a63df] text-white hover:bg-[#484FB2]')}
-        >
+        <button type="button" className={ROW_START_BTN}>
           Start <ChevronRight className="h-3.5 w-3.5" />
         </button>
       </Link>
-      <div className="h-8 w-8 shrink-0" />
+      <RowIconSpacer />
     </>
   );
 }
