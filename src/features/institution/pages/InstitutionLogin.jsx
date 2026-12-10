@@ -1,26 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { User } from '@/features/auth/services/User';
 import { signUpSchema, validateField } from '@/lib/validations';
 import DocumentHead from '@/components/shared/DocumentHead';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { PANEL, MUTED, WELL, MICRO } from '@/features/dashboard/components/primitives';
 import {
   clearRequestedDestination,
   saveRequestedDestination,
 } from '@/features/auth/utils/authDestination';
 import { clearAdminAccess } from '@/features/auth/utils/adminAccess';
-import InstitutionAuthIntro from '../components/InstitutionAuthIntro';
-import InstitutionPublicLayout from '../components/InstitutionPublicLayout';
-import { institutionDestination } from '../services/entry';
+import { MICRO } from '@/features/dashboard/components/primitives';
+import { cn } from '@/lib/cn';
+import { SmoothHeight, StepTransition } from '../components/entry/EntryMotion';
+import { EntryCard, EntryShell } from '../components/entry/EntryShell';
+import {
+  Notice,
+  PasswordField,
+  PrimaryButton,
+  TEXT_LINK,
+  TextField,
+  Waiting,
+} from '../components/entry/AuthFields';
+import { AuthSecondaryActions } from '../components/entry/AuthSecondaryActions';
+import { PanelShowcase } from '../components/entry/PanelShowcase';
+import { EmailLinkForm } from '../components/entry/EmailLinkForm';
+import { institutionDestination, preloadInstitutionEntryRoute } from '../services/entry';
 import { institutionInvitationRequest } from '../services/institutions';
 import { institutionLoginCopy } from './institutionLoginCopy';
-import { EmailSignInLink } from '../components/EmailSignInLink';
 
 export default function InstitutionLogin() {
   const { user, loading, authCheckComplete, signIn } = useAuth();
@@ -37,6 +44,7 @@ export default function InstitutionLogin() {
   const [confirmation, setConfirmation] = useState('');
   const [visible, setVisible] = useState(false);
   const [mode, setMode] = useState('signin');
+  const [direction, setDirection] = useState(1);
   const [invite, setInvite] = useState(null);
   const [checking, setChecking] = useState(Boolean(token));
   const [busy, setBusy] = useState(false);
@@ -46,6 +54,7 @@ export default function InstitutionLogin() {
 
   useEffect(() => {
     clearAdminAccess();
+    preloadInstitutionEntryRoute('/institution/apply');
   }, []);
   useEffect(() => {
     setMode('signin');
@@ -157,6 +166,7 @@ export default function InstitutionLogin() {
     }
   };
   const changeMode = (next) => {
+    setDirection(next === 'signin' ? -1 : 1);
     setMode(next);
     setPassword('');
     setConfirmation('');
@@ -166,198 +176,147 @@ export default function InstitutionLogin() {
   const copy = institutionLoginCopy({ recovery, mode, invite });
   const heading = copy.heading;
 
+  const journeyContext = invite
+    ? { institutionName: invite.institution_name, email: invite.email, kind: invite.kind }
+    : undefined;
+  const waitingLabel = checking
+    ? 'Checking your invitation…'
+    : user && !recovery
+      ? 'Signing you in…'
+      : 'Loading…';
+
   return (
-    <InstitutionPublicLayout>
+    <EntryShell
+      journey={invite ? 'invite' : null}
+      current={0}
+      context={journeyContext}
+      showcase={invite || recovery ? null : <PanelShowcase />}
+    >
       <DocumentHead
         title={heading}
-        description="Sign in to your approved institution panel or apply for institution access."
+        description="Sign in to your institution panel or create an institution account."
         noIndex
         noFollow
       />
-      <div className={`${PANEL} grid overflow-hidden rounded-2xl lg:grid-cols-5`}>
-        <InstitutionAuthIntro />
-        <section className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-2">
-          <div>
-            <p className={`${MICRO} ${MUTED} mb-2`}>Administrative Console</p>
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
+      <EntryCard
+        aria-labelledby="institution-auth-heading"
+        className={
+          invite
+            ? 'p-5 sm:p-7 lg:border-0 lg:bg-none lg:bg-transparent lg:p-0 dark:lg:bg-none'
+            : recovery
+              ? undefined
+              : 'border-0 bg-none bg-transparent p-0 sm:p-0 dark:bg-none'
+        }
+      >
+        <p
+          className={cn(MICRO, 'mb-2.5 flex items-center gap-2 text-[#4d56cf] dark:text-[#9ca3ff]')}
+        >
+          <span className="h-0.5 w-3.5 rounded-full bg-current" aria-hidden="true" />
+          <span>
+            {invite
+              ? 'Institution invitation'
+              : recovery
+                ? 'Password recovery'
+                : 'Institution portal'}
+          </span>
+        </p>
+        <SmoothHeight>
+          <StepTransition stepKey={mode} direction={direction}>
+            <h1
+              id="institution-auth-heading"
+              className="text-balance text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-slate-950 sm:text-[30px] dark:text-white"
+            >
               {heading}
             </h1>
-            <p className={`${MUTED} mt-2 text-xs leading-relaxed`}>{copy.subtitle}</p>
+            <p className="mt-2 text-[14.5px] leading-relaxed text-slate-600 dark:text-slate-300">
+              {copy.subtitle}
+            </p>
             {loading || checking || (user && !recovery) ? (
-              <div role="status" className="flex justify-center py-12">
-                <Loader2 className="h-6 w-6 animate-spin text-[#5a63df]" />
-                <span className="sr-only">Loading</span>
-              </div>
+              <Waiting label={waitingLabel} />
+            ) : mode === 'link' ? (
+              <EmailLinkForm
+                email={email}
+                onEmail={setEmail}
+                destination={destination}
+                locked={Boolean(invite)}
+                onBack={() => changeMode('signin')}
+              />
             ) : (
-              <form onSubmit={submit} className="mt-6 space-y-5">
-                {error && (
-                  <p
-                    role="alert"
-                    className="rounded-lg border border-[rgb(var(--signal-fault)/0.3)] bg-[rgb(var(--signal-fault)/0.06)] p-3 text-xs text-[rgb(var(--signal-fault))]"
-                  >
-                    {error}
-                  </p>
-                )}
-                {info && (
-                  <p
-                    role="status"
-                    className={`${WELL} rounded-lg border border-[#e4e2f0] p-3 text-xs text-slate-700 dark:border-white/10 dark:text-slate-200`}
-                  >
-                    {info}
-                  </p>
-                )}
+              <form onSubmit={submit} className="mt-7 space-y-5">
+                {error && <Notice tone="error">{error}</Notice>}
+                {info && <Notice>{info}</Notice>}
                 {!recovery && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="institution-email" className={`${MICRO} ${MUTED} ml-0.5`}>
-                      Email address
-                    </Label>
-                    <div className="relative group">
-                      <Input
-                        id="institution-email"
-                        type="email"
-                        autoComplete="email"
-                        required
-                        value={email}
-                        readOnly={Boolean(invite)}
-                        disabled={busy}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="h-11 rounded-md border border-[#e4e2f0] bg-white px-3 text-sm shadow-none transition-colors focus:border-[#5a63df] focus:ring-2 focus:ring-[#5a63df]/20 dark:border-white/10 dark:bg-[#141319] dark:text-slate-100 dark:placeholder:text-slate-500"
-                      />
-                    </div>
-                  </div>
+                  <TextField
+                    id="institution-email"
+                    label="Email address"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    readOnly={Boolean(invite)}
+                    disabled={busy}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
                 )}
                 {mode !== 'forgot' && (
-                  <div className="space-y-1.5">
-                    <div className="ml-0.5 flex items-center justify-between">
-                      <Label htmlFor="institution-password" className={`${MICRO} ${MUTED}`}>
-                        {recovery || mode === 'setup' ? 'New password' : 'Password'}
-                      </Label>
-                    </div>
-                    <div className="relative group">
-                      <Input
-                        id="institution-password"
-                        type={visible ? 'text' : 'password'}
-                        required
-                        autoComplete={
-                          recovery || mode === 'setup' ? 'new-password' : 'current-password'
-                        }
-                        className="h-11 rounded-md border border-[#e4e2f0] bg-white pl-3 pr-10 text-sm shadow-none transition-colors focus:border-[#5a63df] focus:ring-2 focus:ring-[#5a63df]/20 dark:border-white/10 dark:bg-[#141319] dark:text-slate-100 dark:placeholder:text-slate-500"
-                        value={password}
-                        disabled={busy}
-                        onChange={(e) => setPassword(e.target.value)}
-                      />
-                      <button
-                        type="button"
-                        aria-label={visible ? 'Hide password' : 'Show password'}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                        onClick={() => setVisible(!visible)}
-                      >
-                        {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                    </div>
-                  </div>
+                  <PasswordField
+                    id="institution-password"
+                    label={recovery || mode === 'setup' ? 'New password' : 'Password'}
+                    required
+                    autoComplete={
+                      recovery || mode === 'setup' ? 'new-password' : 'current-password'
+                    }
+                    value={password}
+                    disabled={busy}
+                    visible={visible}
+                    onToggleVisible={() => setVisible(!visible)}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
                 )}
                 {(recovery || mode === 'setup') && (
-                  <div className="space-y-1.5">
-                    <Label htmlFor="institution-confirm" className={`${MICRO} ${MUTED} ml-0.5`}>
-                      Confirm password
-                    </Label>
-                    <div className="relative group">
-                      <Input
-                        id="institution-confirm"
-                        type={visible ? 'text' : 'password'}
-                        autoComplete="new-password"
-                        required
-                        value={confirmation}
-                        disabled={busy}
-                        onChange={(e) => setConfirmation(e.target.value)}
-                        className="h-11 rounded-md border border-[#e4e2f0] bg-white px-3 text-sm shadow-none transition-colors focus:border-[#5a63df] focus:ring-2 focus:ring-[#5a63df]/20 dark:border-white/10 dark:bg-[#141319] dark:text-slate-100 dark:placeholder:text-slate-500"
-                      />
-                    </div>
-                    <p className={`${MUTED} text-[11px] leading-tight`}>
-                      At least 8 characters, including uppercase, lowercase, and a number.
-                    </p>
-                  </div>
+                  <PasswordField
+                    id="institution-confirm"
+                    label="Confirm password"
+                    autoComplete="new-password"
+                    required
+                    value={confirmation}
+                    disabled={busy}
+                    visible={visible}
+                    onChange={(e) => setConfirmation(e.target.value)}
+                    hint="8+ chars with uppercase, lowercase, and a number."
+                  />
                 )}
-                <Button
-                  type="submit"
-                  disabled={busy || (recovery && !user)}
-                  className="flex h-11 w-full items-center justify-center rounded-md bg-[#5a63df] text-sm font-bold text-white shadow-none hover:shadow-none transition-colors hover:bg-[#4d55c7] dark:bg-[#5a63df] dark:hover:bg-[#6c74e8] disabled:opacity-50"
-                >
-                  {busy ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      <span>Please wait…</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>{copy.submit}</span>
-                    </>
-                  )}
-                </Button>
+                <PrimaryButton busy={busy} disabled={busy || (recovery && !user)}>
+                  {copy.submit}
+                </PrimaryButton>
                 {!recovery && (
-                  <div className="space-y-2.5 pt-1 text-center text-xs">
-                    {mode === 'signin' && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        className="font-semibold text-[#5a63df] underline underline-offset-2 dark:text-[#bfc3ff]"
-                        onClick={() => changeMode('forgot')}
-                      >
-                        Forgot password?
-                      </button>
-                    )}
-                    {mode === 'forgot' && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        className="font-semibold text-[#5a63df] hover:underline dark:text-[#bfc3ff]"
-                        onClick={() => changeMode('signin')}
-                      >
-                        ← Back to institution sign in
-                      </button>
-                    )}
-                    {mode === 'signin' && (
-                      <div className="flex justify-center">
-                        <EmailSignInLink
-                          email={email.trim()}
-                          destination={destination}
-                          disabled={busy}
-                        />
-                      </div>
-                    )}
-                    {invite && mode === 'signin' && invite.has_account !== true && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        className="block w-full font-semibold text-[#5a63df] hover:underline dark:text-[#bfc3ff]"
-                        onClick={() => changeMode('setup')}
-                      >
-                        First time using this invitation? Set your password
-                      </button>
-                    )}
-                  </div>
+                  <AuthSecondaryActions
+                    mode={mode}
+                    invite={invite}
+                    busy={busy}
+                    onMode={changeMode}
+                  />
                 )}
               </form>
             )}
-          </div>
-          <div className="mt-6 border-t border-[#e4e2f0] pt-4 text-center text-xs space-y-2 dark:border-white/[0.07]">
-            <p className={MUTED}>
-              New institution?{' '}
-              <Link
-                to="/institution/apply"
-                aria-label="Apply for institution access"
-                className="font-semibold text-[#5a63df] underline underline-offset-2 hover:text-[#4d55c7] dark:text-[#bfc3ff] dark:hover:text-white"
-              >
-                Apply for access
-              </Link>
-            </p>
-            <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
-              First-time owners set a password through their invitation.
-            </p>
-          </div>
-        </section>
-      </div>
-    </InstitutionPublicLayout>
+          </StepTransition>
+        </SmoothHeight>
+        {!invite && !recovery && (
+          <p className="mt-8 border-t border-slate-200 pt-6 text-sm text-slate-600 dark:border-white/[0.08] dark:text-slate-300">
+            New coaching centre?{' '}
+            <Link
+              to="/institution/apply"
+              viewTransition
+              onMouseEnter={() => preloadInstitutionEntryRoute('/institution/apply')}
+              onFocus={() => preloadInstitutionEntryRoute('/institution/apply')}
+              aria-label="Apply for institution access"
+              className={TEXT_LINK}
+            >
+              Create an institution account
+            </Link>
+          </p>
+        )}
+      </EntryCard>
+    </EntryShell>
   );
 }

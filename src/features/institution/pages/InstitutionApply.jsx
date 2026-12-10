@@ -1,278 +1,197 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Building2,
-  User,
-  Mail,
-  Globe,
-  Users,
-  ArrowRight,
-  Loader2,
-  ShieldCheck,
-  AlertCircle,
-} from 'lucide-react';
+import { Globe } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import DocumentHead from '@/components/shared/DocumentHead';
-import InstitutionPublicLayout from '../components/InstitutionPublicLayout';
-import { PANEL, MICRO, MUTED } from '@/features/dashboard/components/primitives';
+import { MICRO } from '@/features/dashboard/components/primitives';
+import { countries } from '@/lib/countries';
+import { cn } from '@/lib/cn';
+import { preloadInstitutionEntryRoute } from '../services/entry';
 import { useInstitutionRequest } from '../services/useInstitutionRequest';
 import { RequestSubmitted } from '../components/RequestSubmitted';
 import { ApplyAccountFields } from '../components/ApplyAccountFields';
-import { countries } from '@/lib/countries';
-import InstitutionApprovalSteps from '../components/InstitutionApprovalSteps';
 import { NativeSelect } from '../components/NativeSelect';
-import { cn } from '@/lib/cn';
+import { EntryCard, EntryShell } from '../components/entry/EntryShell';
+import {
+  FIELD,
+  FieldLabel,
+  Notice,
+  PrimaryButton,
+  TEXT_LINK,
+  TextField,
+} from '../components/entry/AuthFields';
 
-const INPUT =
-  'w-full min-w-0 rounded-lg border border-[#e4e2f0] bg-white px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition-all duration-150 focus:border-[#5a63df] focus:ring-2 focus:ring-[#5a63df]/15 hover:border-stone-300 disabled:opacity-60 dark:border-white/10 dark:bg-[#141319] dark:hover:border-white/20 dark:focus:border-[#5a63df]';
+const STEP_FOR_OUTCOME = { verify: 1, existing: 0, review: 0 };
 
-function Field({ label, children, htmlFor, optional }) {
+function RequestFields({ busy, signedInEmail }) {
   return (
-    <div className="block min-w-0 space-y-1.5">
-      <div className="flex items-center justify-between">
-        <label
-          htmlFor={htmlFor}
-          className={`${MICRO} text-stone-500 dark:text-stone-400 cursor-pointer select-none`}
-        >
-          {label}
-        </label>
-        {optional && (
-          <span className="text-[10px] font-medium text-stone-400 dark:text-stone-500">
-            Optional
-          </span>
-        )}
+    <fieldset disabled={busy} className="grid min-w-0 gap-3.5 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <TextField
+          id="institution_name"
+          name="institution_name"
+          label="Institution name"
+          required
+          minLength={2}
+          maxLength={160}
+          autoComplete="organization"
+          placeholder="Northbridge IELTS Academy"
+        />
       </div>
-      {children}
-    </div>
+      <TextField
+        id="contact_name"
+        name="contact_name"
+        label="Contact person"
+        required
+        minLength={2}
+        maxLength={120}
+        autoComplete="name"
+        placeholder="Your full name"
+      />
+      <TextField
+        id="email"
+        name="email"
+        type="email"
+        label="Work email"
+        required
+        maxLength={254}
+        autoComplete="email"
+        placeholder="director@yourcentre.com"
+        {...(signedInEmail ? { value: signedInEmail, readOnly: true } : {})}
+      />
+      <div className="min-w-0">
+        <FieldLabel htmlFor="country">Country</FieldLabel>
+        <NativeSelect
+          id="country"
+          name="country"
+          aria-label="Country"
+          required
+          defaultValue=""
+          autoComplete="country-name"
+          icon={Globe}
+          className="h-10 rounded-lg border-slate-300 text-sm hover:border-slate-400 dark:border-white/15 dark:bg-[#18181f]"
+          placeholder="Select a country"
+          searchable
+        >
+          <option value="" disabled>
+            Select a country
+          </option>
+          {countries.map(({ code, name }) => (
+            <option key={code} value={name}>
+              {name}
+            </option>
+          ))}
+        </NativeSelect>
+      </div>
+      <TextField
+        id="expected_seats"
+        name="expected_seats"
+        type="number"
+        label="Expected student seats"
+        min={1}
+        max={100000}
+        step={1}
+        required
+        inputMode="numeric"
+        className="font-mono tabular-nums"
+        placeholder="50"
+      />
+      <ApplyAccountFields signedInEmail={signedInEmail} />
+      <div className="sm:col-span-2">
+        <FieldLabel htmlFor="message">
+          Anything we should know{' '}
+          <span className="font-normal text-slate-500 dark:text-slate-400">(optional)</span>
+        </FieldLabel>
+        <textarea
+          id="message"
+          name="message"
+          rows={2}
+          maxLength={2000}
+          placeholder="Batch sizes, exam dates, or when you want students to start."
+          className={`${FIELD} h-auto min-h-[68px] resize-y py-2 leading-relaxed`}
+        />
+      </div>
+      <div className="hidden" aria-hidden="true">
+        <label>
+          Website
+          <input name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+      </div>
+    </fieldset>
+  );
+}
+
+function RequestForm({ signedInEmail, busy, error, onSubmit }) {
+  return (
+    <EntryCard
+      aria-labelledby="institution-request-heading"
+      className="p-5 sm:p-7 lg:border-0 lg:bg-none lg:bg-transparent lg:p-0 dark:lg:bg-none"
+    >
+      <p className={cn(MICRO, 'mb-2 flex items-center gap-2 text-[#4d56cf] dark:text-[#9ca3ff]')}>
+        <span className="h-0.5 w-3.5 rounded-full bg-current" aria-hidden="true" />
+        <span>Institution account</span>
+      </p>
+      <h1
+        id="institution-request-heading"
+        className="text-balance text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-slate-950 sm:text-[27px] dark:text-white"
+      >
+        Create your institution account
+      </h1>
+      <p className="mt-1.5 max-w-[58ch] text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        Your panel opens once your email is confirmed. You only pay if you buy seats.
+      </p>
+      <form onSubmit={onSubmit} className="mt-5">
+        <RequestFields busy={busy} signedInEmail={signedInEmail} />
+        <div className="mt-5 space-y-2.5">
+          {error && <Notice tone="error">{error}</Notice>}
+          <PrimaryButton busy={busy} busyLabel="Creating your account…" disabled={busy}>
+            {signedInEmail ? 'Open my institution panel' : 'Create institution account'}
+          </PrimaryButton>
+          <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            Free pilot seat review within 24 hours. You can buy seats immediately.
+          </p>
+        </div>
+      </form>
+      <p className="mt-5 border-t border-slate-200 pt-4 text-sm text-slate-600 dark:border-white/[0.08] dark:text-slate-300">
+        Already have an institution account?{' '}
+        <Link
+          className={TEXT_LINK}
+          to="/institution/login"
+          viewTransition
+          onMouseEnter={() => preloadInstitutionEntryRoute('/institution/login')}
+          onFocus={() => preloadInstitutionEntryRoute('/institution/login')}
+        >
+          Sign in to your institution
+        </Link>
+      </p>
+    </EntryCard>
   );
 }
 
 export default function InstitutionApply() {
   const { user } = useAuth();
   const { busy, outcome, error, submit } = useInstitutionRequest(user);
-  const signedInEmail = user?.email;
-
+  useEffect(() => {
+    preloadInstitutionEntryRoute('/institution/login');
+  }, []);
   return (
-    <InstitutionPublicLayout>
+    <EntryShell
+      journey="request"
+      context={{ creating: true }}
+      current={outcome ? (STEP_FOR_OUTCOME[outcome.state] ?? 0) : 0}
+      wide={!outcome}
+    >
       <DocumentHead
-        title="Request institution access"
-        description="Request Pro and Premium access for your institution’s IELTS students."
+        title="Create an institution account"
+        description="Create an institution account to buy Pro and Premium IELTS seats for your students."
         noIndex
         noFollow
       />
-      <div className="mx-auto w-full max-w-2xl space-y-6">
-        {outcome ? (
-          <RequestSubmitted state={outcome.state} email={outcome.email} />
-        ) : (
-          <>
-            <div>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#5a63df]/20 bg-[#5a63df]/[0.06] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5a63df] dark:border-[#8f97ff]/25 dark:bg-[#8f97ff]/[0.12] dark:text-[#bfc3ff]">
-                <Building2 className="h-3 w-3" />
-                <span>For IELTS institutions</span>
-              </div>
-              <h1 className="mt-2 text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-                Request institution access
-              </h1>
-              <p className={`${MUTED} mt-2 text-xs sm:text-sm leading-relaxed max-w-xl`}>
-                Create your institution account. Your panel opens as soon as your email is
-                confirmed, so you can buy seats and invite students right away. Free pilot seats
-                follow a quick review.
-              </p>
-            </div>
-
-            <div>
-              <form
-                className={cn(
-                  PANEL,
-                  'space-y-5 p-5 sm:p-7 border border-stone-200/90 shadow-xs relative'
-                )}
-                onSubmit={submit}
-              >
-                <fieldset disabled={busy} className="grid min-w-0 gap-4.5 sm:grid-cols-2">
-                  <div className="min-w-0 sm:col-span-2">
-                    <Field label="Institution name" htmlFor="institution_name">
-                      <div className="relative">
-                        <Building2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/70" />
-                        <input
-                          id="institution_name"
-                          className={cn(INPUT, 'pl-9.5')}
-                          name="institution_name"
-                          required
-                          minLength={2}
-                          maxLength={160}
-                          autoComplete="organization"
-                          placeholder="e.g. Oxford English Academy"
-                        />
-                      </div>
-                    </Field>
-                  </div>
-
-                  <Field label="Contact person" htmlFor="contact_name">
-                    <div className="relative">
-                      <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/70" />
-                      <input
-                        id="contact_name"
-                        className={cn(INPUT, 'pl-9.5')}
-                        name="contact_name"
-                        required
-                        minLength={2}
-                        maxLength={120}
-                        autoComplete="name"
-                        placeholder="e.g. Dr. Eleanor Vance"
-                      />
-                    </div>
-                  </Field>
-
-                  <Field label="Work email" htmlFor="email">
-                    <div className="relative">
-                      <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/70" />
-                      <input
-                        id="email"
-                        className={cn(INPUT, 'pl-9.5')}
-                        name="email"
-                        type="email"
-                        required
-                        maxLength={254}
-                        autoComplete="email"
-                        {...(signedInEmail ? { value: signedInEmail, readOnly: true } : {})}
-                        placeholder="e.g. director@oxfordacademy.org"
-                      />
-                    </div>
-                  </Field>
-
-                  <Field label="Country" htmlFor="country">
-                    <NativeSelect
-                      id="country"
-                      name="country"
-                      aria-label="Country"
-                      required
-                      defaultValue=""
-                      autoComplete="country-name"
-                      icon={Globe}
-                      className="h-10 text-sm"
-                      placeholder="Select a country"
-                      searchable
-                    >
-                      <option value="" disabled>
-                        Select a country
-                      </option>
-                      {countries.map(({ code, name }) => (
-                        <option key={code} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                    </NativeSelect>
-                  </Field>
-
-                  <Field label="Expected student seats" htmlFor="expected_seats">
-                    <div className="relative">
-                      <Users className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground/70" />
-                      <input
-                        id="expected_seats"
-                        className={cn(INPUT, 'pl-9.5 font-mono')}
-                        name="expected_seats"
-                        type="number"
-                        min={1}
-                        max={100000}
-                        step={1}
-                        required
-                        placeholder="e.g. 50"
-                      />
-                    </div>
-                  </Field>
-
-                  <ApplyAccountFields signedInEmail={signedInEmail} inputClass={INPUT} />
-
-                  <div className="min-w-0 sm:col-span-2">
-                    <Field label="Message (optional)" htmlFor="message" optional>
-                      <textarea
-                        id="message"
-                        className={cn(
-                          INPUT,
-                          'min-h-[96px] py-2.5 resize-y text-xs sm:text-sm leading-relaxed'
-                        )}
-                        rows={3}
-                        name="message"
-                        maxLength={2000}
-                        placeholder="Tell us about your student numbers, test targets, or specific onboarding timeline..."
-                      />
-                    </Field>
-                  </div>
-
-                  <div className="hidden" aria-hidden="true">
-                    <label>
-                      Website
-                      <input name="website" tabIndex={-1} autoComplete="off" />
-                    </label>
-                  </div>
-                </fieldset>
-
-                {error && (
-                  <div
-                    role="alert"
-                    className="flex items-center gap-2 rounded-lg border border-red-500/25 bg-red-500/10 p-3 text-xs text-[rgb(var(--signal-fault))]"
-                  >
-                    <AlertCircle className="h-4 w-4 shrink-0" />
-                    <span>{error}</span>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className={cn(
-                    'group flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#5a63df] px-4 text-sm font-bold text-white shadow-xs transition-all duration-200 cursor-pointer',
-                    'hover:bg-[#4d55c7] hover:-translate-y-0.5 active:scale-[0.99] active:translate-y-0',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] focus-visible:ring-offset-2',
-                    'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0'
-                  )}
-                >
-                  {busy ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Creating your account…</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>
-                        {signedInEmail ? 'Open my institution panel' : 'Create institution account'}
-                      </span>
-                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-                    </>
-                  )}
-                </button>
-
-                {/* Account & Verification Notice */}
-                <div className="flex items-start gap-2.5 rounded-lg border border-stone-200/80 bg-stone-50/70 p-3 text-left dark:border-white/[0.07] dark:bg-white/[0.03]">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#5a63df] dark:text-[#bfc3ff] mt-0.5" />
-                  <div className="space-y-0.5 text-xs text-stone-600 dark:text-stone-300">
-                    <p className="font-semibold text-stone-800 dark:text-stone-200">
-                      No payment to start
-                    </p>
-                    <p className="text-[11px] leading-relaxed text-stone-500 dark:text-stone-400">
-                      You only pay if you buy seats. Our team reviews each new institution for free
-                      pilot seats, usually within 24 hours.
-                    </p>
-                  </div>
-                </div>
-              </form>
-            </div>
-
-            <section aria-label="Approval process" className={cn(PANEL, 'p-5 sm:p-6')}>
-              <InstitutionApprovalSteps />
-            </section>
-
-            <p className={`${MUTED} text-center text-xs`}>
-              Already approved or invited?{' '}
-              <Link
-                className="font-bold text-[#5a63df] hover:underline dark:text-[#bfc3ff]"
-                to="/institution/login"
-              >
-                Sign in to your institution
-              </Link>
-            </p>
-          </>
-        )}
-      </div>
-    </InstitutionPublicLayout>
+      {outcome ? (
+        <RequestSubmitted state={outcome.state} email={outcome.email} />
+      ) : (
+        <RequestForm signedInEmail={user?.email} busy={busy} error={error} onSubmit={submit} />
+      )}
+    </EntryShell>
   );
 }

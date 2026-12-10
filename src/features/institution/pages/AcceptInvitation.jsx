@@ -1,12 +1,61 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Building, ArrowRight, AlertCircle } from 'lucide-react';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { institutionRequest } from '../services/institutions';
-import InstitutionLayout from '../components/InstitutionLayout';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import { EntryCard, EntryShell } from '../components/entry/EntryShell';
+import { Notice, PrimaryButton, TEXT_LINK, Waiting } from '../components/entry/AuthFields';
+
+function AcceptCard({ error, busy, canRetry, onRetry }) {
+  return (
+    <EntryCard
+      aria-labelledby="accept-heading"
+      className="space-y-6 p-5 sm:p-7 lg:border-0 lg:bg-none lg:bg-transparent lg:p-0 dark:lg:bg-none"
+    >
+      <div className="space-y-2">
+        <h1
+          id="accept-heading"
+          className="text-balance text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-slate-900 sm:text-[32px] dark:text-slate-50"
+        >
+          {error ? 'Your invitation needs attention' : 'Joining your institution…'}
+        </h1>
+        <p className="text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
+          {error
+            ? 'Nothing was changed. Fix the problem below, then try again.'
+            : 'This takes a moment. Owners go to the institution panel; students see their access in their account.'}
+        </p>
+      </div>
+      {error ? (
+        <AcceptError error={error} busy={busy} canRetry={canRetry} onRetry={onRetry} />
+      ) : (
+        <Waiting label="Joining…" />
+      )}
+    </EntryCard>
+  );
+}
+
+function AcceptError({ error, busy, canRetry, onRetry }) {
+  return (
+    <>
+      <Notice tone="error">{error}</Notice>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <PrimaryButton
+          type="button"
+          busy={busy}
+          busyLabel="Joining…"
+          disabled={busy || !canRetry}
+          onClick={onRetry}
+          className="w-auto px-6"
+        >
+          Try again
+        </PrimaryButton>
+        <Link to="/institution" className={`${TEXT_LINK} text-sm`}>
+          Go to the institution panel
+        </Link>
+      </div>
+    </>
+  );
+}
 
 export default function AcceptInvitation() {
   const [params] = useSearchParams();
@@ -45,47 +94,13 @@ export default function AcceptInvitation() {
   }, []);
 
   return (
-    <InstitutionLayout navigation={false}>
-      <Card className="mx-auto my-10 max-w-lg space-y-6 p-6 sm:p-8 shadow-sm">
-        <div className="flex items-start gap-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-[#8f97ff]/18 dark:text-[#afb5ff]">
-            <Building className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-xl font-extrabold tracking-tight text-foreground">
-              {error ? 'Your invitation needs attention' : 'Joining your institution…'}
-            </h1>
-            <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">
-              Use the email address this invitation was sent to. Owner invitations open the
-              institution panel. Student invitations provide learning access, which waits until any
-              existing paid access ends. Personal subscriptions continue normally.
-            </p>
-          </div>
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-            <div className="min-w-0 flex-1">
-              <p className="font-bold">Unable to accept invitation</p>
-              <p className="mt-0.5">{error}</p>
-            </div>
-          </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-3 pt-2">
-          <Button size="default" disabled={busy || !params.get('token')} onClick={accept}>
-            {busy ? 'Joining…' : 'Try again'}
-            <ArrowRight className="ml-1.5 h-4 w-4" />
-          </Button>
-          <Button asChild variant="ghost" size="default">
-            <Link to="/institution">Institution panel</Link>
-          </Button>
-        </div>
-      </Card>
-    </InstitutionLayout>
+    <EntryShell journey="invite" current={error ? 0 : 1}>
+      <AcceptCard
+        error={error}
+        busy={busy}
+        canRetry={Boolean(params.get('token'))}
+        onRetry={accept}
+      />
+    </EntryShell>
   );
 }

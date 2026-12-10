@@ -89,6 +89,24 @@ describe('institution sign-in integration', () => {
         .every((link) => link.getAttribute('href').startsWith('/institution/'))
     ).toBe(true);
   });
+  it('shows returning owners what the panel does, not setup steps or sample data', () => {
+    mount();
+    expect(screen.queryByRole('list', { name: 'How institution access works' })).toBeNull();
+    const example = screen.getByRole('complementary', { name: 'What the institution panel does' });
+    expect(example).toHaveTextContent('IELTS seats in one place');
+    expect(example).not.toHaveTextContent(/Rina|Karim|\d{2} Dec/);
+  });
+  it('shows invited people their steps instead of the example panel', async () => {
+    api.invitation.mockResolvedValue(details);
+    mount(true, invited);
+    await screen.findByRole('heading', { name: 'Sign in to join Approved Centre' });
+    expect(screen.getByRole('list', { name: 'How institution access works' })).toHaveTextContent(
+      'Join Approved Centre'
+    );
+    expect(
+      screen.queryByRole('complementary', { name: 'What the institution panel does' })
+    ).toBeNull();
+  });
   it('retains invitation token after sign-in', async () => {
     api.invitation.mockResolvedValue(details);
     auth.signIn.mockResolvedValue({ session: {} });
@@ -160,6 +178,10 @@ describe('institution sign-in integration', () => {
     await screen.findByRole('heading', { name: 'Sign in to join Approved Centre' });
     expect(screen.queryByRole('button', { name: /First time/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Email me a sign-in link instead' }));
+    await screen.findByRole('heading', { name: 'Get a sign-in link' });
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Email address')).toHaveValue('owner@example.test');
+    fireEvent.click(screen.getByRole('button', { name: 'Email me a sign-in link' }));
     await screen.findByText(/Sign-in link sent to/);
     expect(api.otp).toHaveBeenCalledWith({
       email: 'owner@example.test',
@@ -169,6 +191,17 @@ describe('institution sign-in integration', () => {
       },
     });
     expect(localStorage.getItem('auth_destination')).toBe('/institution/accept?token=single-use');
+  });
+  it('opens the email link as its own step with only an email field, and goes back', async () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Email me a sign-in link instead' }));
+    await screen.findByRole('heading', { name: 'Get a sign-in link' });
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Email me a sign-in link' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter the email address');
+    expect(api.otp).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in with a password instead' }));
+    expect(screen.getByLabelText('Password')).toBeInTheDocument();
   });
   it('does not expose setup for an invalid invitation', async () => {
     api.invitation.mockRejectedValue(new Error('Invitation expired'));

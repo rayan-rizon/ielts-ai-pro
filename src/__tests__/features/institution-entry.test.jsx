@@ -145,7 +145,7 @@ describe('public institution requests', () => {
     fireEvent.change(country, { target: { value: 'Bangladesh' } });
     expect(country.checkValidity()).toBe(true);
     const steps = screen.getByRole('list', { name: 'How institution access works' });
-    for (const step of ['Create account', 'Confirm email', 'Pilot review'])
+    for (const step of ['Create your account', 'Confirm your email', 'Free pilot seats'])
       expect(steps).toHaveTextContent(step);
     expect(screen.getByLabelText('Create a password')).toBeRequired();
     expect(screen.getByRole('link', { name: 'Request access' })).toHaveAttribute(
