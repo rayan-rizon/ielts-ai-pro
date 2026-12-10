@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { toast } from 'sonner';
+import * as audioProcessing from '../utils/audioProcessing';
 
 import useSpeakingRecordingProcessor, {
   getAverageBrowserSpeechConfidence,
@@ -75,6 +76,40 @@ describe('speaking audio recovery message', () => {
     expect(toast.info).not.toHaveBeenCalled();
     expect(speakAiMessageFromLoadingState).not.toHaveBeenCalled();
     expect(requestAutoStart).not.toHaveBeenCalled();
+  });
+
+  it('uploads the full browser recording as WAV even for Part 2 without pronunciation sampling', async () => {
+    const webm = new Blob([new Uint8Array(4096)], { type: 'audio/webm' });
+    const wav = new Blob([new Uint8Array(8192)], { type: 'audio/wav' });
+    const convert = vi
+      .spyOn(audioProcessing, 'convertAudioBlobToWav16kMono')
+      .mockResolvedValue(wav);
+    try {
+      const { result } = renderHook(() =>
+        useSpeakingRecordingProcessor({
+          allParts: {},
+          acousticMetricsRef: { current: {} },
+          questionIndexRef: { current: 0 },
+          currentPartNumber: 2,
+          session: { id: 'session-1' },
+          speakingV2State: { revision: 1, status: 'active' },
+          setConversation: vi.fn(),
+          setIsProcessing: vi.fn(),
+          setProcessingStatus: vi.fn(),
+          useSpeakingV2: true,
+        })
+      );
+      callEdgeFunctionMultipart.mockResolvedValueOnce(null);
+      await result.current(webm, { duration: 93_000, speechDetected: true });
+      expect(convert).toHaveBeenCalledExactlyOnceWith(webm);
+      const [route, form] = callEdgeFunctionMultipart.mock.calls[0];
+      expect(route).toBe('processSpeakingSessionV2');
+      expect(form.get('audio')).toMatchObject({ type: 'audio/wav', size: wav.size });
+      expect(form.get('audioDurationMs')).toBe('93000');
+      expect(form.has('pronunciationAudio')).toBe(false);
+    } finally {
+      convert.mockRestore();
+    }
   });
 
   it('reconciles a stale turn with the authoritative speaking state', async () => {

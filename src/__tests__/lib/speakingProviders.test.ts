@@ -15,11 +15,73 @@ import {
   resolveAzurePronunciationAssessment,
   shouldGuardSilentSpeech,
   transcribeWithCloudflare,
+  tryTranscribeWithCohere,
 } from '../../../supabase/functions/_shared/speakingProviders';
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('speaking provider helpers', () => {
+  it('sends the full recording to Cohere in verbatim mode and preserves billed cost', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ text: 'Um, I, I pay by card.', usage: { cost: 0.00225 } })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      tryTranscribeWithCohere({
+        apiKey: 'test-key',
+        audioBase64: 'full-recording',
+        audioMimeType: 'audio/wav',
+        audioDurationMs: 90_000,
+      })
+    ).resolves.toMatchObject({
+      transcript: 'Um, I, I pay by card.',
+      model: 'cohere/transcribe-2',
+      provider: 'cohere',
+      billedCostUsd: 0.00225,
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [url, request] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://openrouter.ai/api/v1/audio/transcriptions');
+    expect(request.signal).toBeInstanceOf(AbortSignal);
+    expect(JSON.parse(request.body)).toMatchObject({
+      model: 'cohere/transcribe-2',
+      input_audio: { data: 'full-recording', format: 'wav' },
+      language: 'en',
+      provider: { options: { cohere: { transcript_mode: 'verbatim' } } },
+    });
+  });
+
+  it('leaves older WebM clients on the existing fallback without an unsupported request', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(
+      tryTranscribeWithCohere({
+        apiKey: 'test-key',
+        audioBase64: 'audio',
+        audioMimeType: 'audio/webm',
+      })
+    ).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(['', 'one two three four five six seven eight nine ten'])(
+    'lets fallback handle unusable Cohere text (%s)',
+    async (transcript) => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ text: transcript })));
+      await expect(
+        tryTranscribeWithCohere({
+          apiKey: 'test-key',
+          audioBase64: 'audio',
+          audioMimeType: 'audio/wav',
+          audioDurationMs: 2_000,
+        })
+      ).resolves.toBeNull();
+    }
+  );
+
   it('keeps a high-confidence browser transcript as the final provider outage fallback', () => {
     expect(
       createBrowserTranscriptRecovery({

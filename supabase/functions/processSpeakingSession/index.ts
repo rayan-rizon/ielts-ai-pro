@@ -25,6 +25,7 @@ import {
   shouldGuardSilentSpeech,
   transcribeWithCloudflare,
   transcribeWithGeminiFallback,
+  tryTranscribeWithCohere,
 } from '../_shared/speakingProviders.ts';
 import { resolvePartTwoTurn } from '../_shared/speakingTurnPolicy.ts';
 
@@ -436,6 +437,22 @@ serve(async (req: Request) => {
       transcriptionError = 'No speech detected by browser';
     }
 
+    const cohere =
+      audioBase64 && !transcript && !silenceGuarded
+        ? await tryTranscribeWithCohere({
+            apiKey: Deno.env.get('OPENROUTER_API_KEY'),
+            audioBase64,
+            audioMimeType,
+            audioDurationMs,
+          })
+        : null;
+    if (cohere) {
+      transcript = cohere.transcript;
+      transcriptionProvider = cohere.provider;
+      transcriptionModel = cohere.model;
+      transcriptionLatencyMs = cohere.latencyMs;
+    }
+
     if (audioBase64 && !transcript && !silenceGuarded) {
       const geminiApiKey = Deno.env.get('GEMINI_API_KEY') || '';
       try {
@@ -574,7 +591,8 @@ serve(async (req: Request) => {
         Math.max(1, cloudflareTranscriptionAttempts)
       : 0;
     const pronunciationCostUsd = Number(pronunciationData?.estimatedCostUsd) || 0;
-    const estimatedProviderCostUsd = transcriptionCostUsd + pronunciationCostUsd;
+    const estimatedProviderCostUsd =
+      (cohere?.billedCostUsd ?? transcriptionCostUsd) + pronunciationCostUsd;
 
     const responsePayload = {
       success: true,

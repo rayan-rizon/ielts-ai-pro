@@ -141,26 +141,25 @@ export default function useSpeakingRecordingProcessor({
             snapshotQuestionIndex,
           });
         }
-        const pronunciationPromise = preparePronunciationAudio({
-          acousticMetrics: acousticMetricsRef.current,
+        const { wavAudio, transcriptionAudio, audioBase64 } = await prepareSpeakingAudio(
           audioBlob,
+          useSpeakingV2
+        );
+        if (!isCurrentRequest()) return;
+        const pronunciationAudio = preparePronunciationAudio({
+          acousticMetrics: acousticMetricsRef.current,
+          wavAudio,
           durationMs: Number(metadata.duration),
           partNumber: currentPartNumber,
           pronunciationAttemptedParts: pronunciationAttemptedPartsRef.current,
         });
 
         setProcessingStatus('Uploading your answer...');
-        const [audioBase64, pronunciationAudio] = await Promise.all([
-          useSpeakingV2 ? Promise.resolve(null) : blobToBase64(audioBlob),
-          pronunciationPromise,
-        ]);
-        if (!isCurrentRequest()) return;
-
         setProcessingStatus(getTranscriptionStatus(pronunciationAudio));
 
         const response = useSpeakingV2
           ? await submitSpeakingV2TurnWithConflictRecovery({
-              audioBlob,
+              audioBlob: transcriptionAudio,
               audioPeaks: metadata.audioPeaks,
               audioDurationMs: Number(metadata.duration) || 0,
               browserTranscript: metadata.liveTranscript,
@@ -172,7 +171,7 @@ export default function useSpeakingRecordingProcessor({
             })
           : await processSpeakingTurn({
               audioBase64,
-              audioMimeType: audioBlob.type || 'audio/webm',
+              audioMimeType: transcriptionAudio.type || 'audio/webm',
               audioDurationMs: Number(metadata.duration) || null,
               conversationHistory: buildConversationHistory(conversationRef.current),
               currentPartNumber,
@@ -300,9 +299,21 @@ function prefetchExpectedExaminerSpeech({
   prefetchSpeakingTts(text);
 }
 
+async function prepareSpeakingAudio(audioBlob, useSpeakingV2) {
+  const wavAudio = await convertAudioBlobToWav16kMono(audioBlob).catch(() => null);
+  const transcriptionAudio = wavAudio || audioBlob;
+  const audioBase64 = useSpeakingV2 ? null : await blobToBase64(transcriptionAudio);
+  return { wavAudio, transcriptionAudio, audioBase64 };
+}
+
+function speakingRecordingFilename(mimeType) {
+  const extension = mimeType === 'audio/wav' ? 'wav' : 'webm';
+  return `speaking-${Date.now()}.${extension}`;
+}
+
 function preparePronunciationAudio({
   acousticMetrics,
-  audioBlob,
+  wavAudio,
   durationMs,
   partNumber,
   pronunciationAttemptedParts,
@@ -314,15 +325,12 @@ function preparePronunciationAudio({
       durationMs,
       existingSamples: acousticMetrics,
     });
-  if (!shouldPrepare) return Promise.resolve(null);
+  if (!shouldPrepare || !wavAudio) return null;
 
   // One bounded attempt per eligible part keeps payloads and Azure usage
   // predictable even when the provider is not configured or unavailable.
   pronunciationAttemptedParts.add(partNumber);
-  return convertAudioBlobToWav16kMono(audioBlob).catch((error) => {
-    console.warn('Pronunciation sample conversion unavailable:', error);
-    return null;
-  });
+  return wavAudio;
 }
 
 export async function processSpeakingV2Turn({
@@ -345,7 +353,7 @@ export async function processSpeakingV2Turn({
   formData.append('sessionId', sessionId);
   formData.append('expectedRevision', String(speakingV2State.revision));
   formData.append('idempotencyKey', idempotencyKey);
-  formData.append('audio', audioBlob, `speaking-${Date.now()}.webm`);
+  formData.append('audio', audioBlob, speakingRecordingFilename(audioBlob.type));
   formData.append('mimeType', audioBlob.type || 'audio/webm');
   formData.append('audioDurationMs', String(audioDurationMs));
   if (speakingReportAudioEnabled) {

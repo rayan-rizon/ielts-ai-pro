@@ -1,4 +1,5 @@
 export const CLOUDFLARE_WHISPER_MODEL = '@cf/openai/whisper-large-v3-turbo';
+export const COHERE_TRANSCRIBE_MODEL = 'cohere/transcribe-2';
 export const CLOUDFLARE_COST_PER_AUDIO_MINUTE_USD = 0.00051;
 export const AZURE_SPEECH_COST_PER_AUDIO_HOUR_USD = 1;
 
@@ -204,6 +205,73 @@ export function chooseVerifiedTranscript(params: {
   );
 
   return geminiSimilarity >= cloudflareSimilarity + 0.08 ? 'gemini-fallback' : 'cloudflare';
+}
+
+const COHERE_AUDIO_FORMATS = new Map([
+  ['audio/wav', 'wav'],
+  ['audio/wave', 'wav'],
+  ['audio/x-wav', 'wav'],
+  ['audio/flac', 'flac'],
+  ['audio/mpeg', 'mp3'],
+  ['audio/mp3', 'mp3'],
+  ['audio/ogg', 'ogg'],
+  ['application/ogg', 'ogg'],
+]);
+
+function readCohereTranscript(
+  payload: { text?: unknown; usage?: { cost?: unknown } } | null,
+  audioDurationMs?: number | null
+) {
+  const transcript = compactTranscript(payload?.text);
+  if (!transcript || isImplausiblyFastTranscript(transcript, audioDurationMs)) return null;
+  const cost = payload?.usage?.cost;
+  const billedCostUsd =
+    typeof cost === 'number' && Number.isFinite(cost) && cost >= 0 ? cost : null;
+  return { transcript, billedCostUsd };
+}
+
+export async function tryTranscribeWithCohere(params: {
+  apiKey?: string;
+  audioBase64: string;
+  audioMimeType: string;
+  audioDurationMs?: number | null;
+}) {
+  const format = COHERE_AUDIO_FORMATS.get(params.audioMimeType.split(';')[0].trim().toLowerCase());
+  if (!params.apiKey || !format) return null;
+
+  const startedAt = Date.now();
+  try {
+    const response = await fetch('https://openrouter.ai/api/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${params.apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: COHERE_TRANSCRIBE_MODEL,
+        language: 'en',
+        input_audio: { data: params.audioBase64, format },
+        provider: { options: { cohere: { transcript_mode: 'verbatim' } } },
+      }),
+      signal: AbortSignal.timeout(7_000),
+    });
+    if (!response.ok) {
+      console.warn('Speaking Cohere transcription failed', response.status);
+      await response.body?.cancel();
+      return null;
+    }
+    const result = readCohereTranscript(await response.json(), params.audioDurationMs);
+    if (!result) return null;
+    return {
+      ...result,
+      provider: 'cohere' as const,
+      model: COHERE_TRANSCRIBE_MODEL,
+      latencyMs: Date.now() - startedAt,
+    };
+  } catch {
+    console.warn('Speaking Cohere transcription returned an invalid or timed-out response');
+    return null;
+  }
 }
 
 export async function transcribeWithCloudflare(params: {

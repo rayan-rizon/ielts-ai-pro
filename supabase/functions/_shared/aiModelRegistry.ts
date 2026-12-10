@@ -121,6 +121,14 @@ export const MODELS: Record<string, ModelEntry> = {
     access: 'cloudflare',
     pricingNote: 'Billed per audio minute by Cloudflare Workers AI, not per token.',
   },
+  'cohere/transcribe-2': {
+    id: 'cohere/transcribe-2',
+    vendor: 'Cohere',
+    access: 'openrouter',
+    pricingNote: '$0.000025 per audio second ($0.0015 per minute).',
+    pricingSource:
+      'OpenRouter catalog price, verified 2026-12-10. Records usage.cost when returned.',
+  },
   'azure-pronunciation-assessment': {
     id: 'azure-pronunciation-assessment',
     vendor: 'Microsoft Azure Speech',
@@ -685,12 +693,17 @@ export const AI_ROUTES: AiRoute[] = [
   {
     id: 'speaking-transcription',
     surface: 'Speaking: audio transcription',
-    file: 'supabase/functions/processSpeakingSession/index.ts',
+    file: 'supabase/functions/_shared/speakingProviders.ts',
     steps: [
       {
-        model: '@cf/openai/whisper-large-v3-turbo',
+        model: 'cohere/transcribe-2',
         role: 'primary',
-        when: 'Cloudflare credentials present; one VAD-off retry on empty speech.',
+        when: 'Every eligible Speaking answer with supported audio and an OpenRouter key.',
+      },
+      {
+        model: '@cf/openai/whisper-large-v3-turbo',
+        role: 'fallback',
+        when: 'Cohere is unavailable or returns unusable speech. One VAD-off retry on empty speech.',
       },
       {
         model: 'gemini-2.5-flash-lite',

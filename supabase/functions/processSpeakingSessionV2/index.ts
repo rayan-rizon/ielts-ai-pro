@@ -22,6 +22,7 @@ import {
   shouldGuardSilentSpeech,
   transcribeWithCloudflare,
   transcribeWithGeminiFallback,
+  tryTranscribeWithCohere,
 } from '../_shared/speakingProviders.ts';
 import {
   buildSpeakingExaminerText,
@@ -58,6 +59,7 @@ const MAX_PRONUNCIATION_BYTES = Math.round(1.2 * 1024 * 1024);
 
 type StateRow = {
   test_session_id: string;
+  user_id: string;
   passage_id: string;
   mode: SpeakingMode;
   status: string;
@@ -354,6 +356,12 @@ async function transcribeAudio(params: {
   browserHint: { transcript: string; confidence: number } | null;
 }) {
   const startedAt = Date.now();
+  const cohere = await tryTranscribeWithCohere({
+    ...params,
+    apiKey: Deno.env.get('OPENROUTER_API_KEY'),
+  });
+  if (cohere) return cohere;
+
   let transcript = '';
   let provider = 'cloudflare';
   let model = '';
@@ -457,6 +465,7 @@ async function transcribeAudio(params: {
     attempts,
     verificationReason,
     latencyMs: Date.now() - startedAt,
+    billedCostUsd: null,
   };
 }
 
@@ -519,7 +528,7 @@ function speakingTurnProviderMetadata({
   coachSource,
   coachError,
 }: {
-  transcription: any;
+  transcription: Awaited<ReturnType<typeof transcribeAudio>>;
   decision: any;
   state: StateRow;
   coachReply: any;
@@ -529,6 +538,9 @@ function speakingTurnProviderMetadata({
   return {
     transcriptionProvider: transcription.provider,
     transcriptionModel: transcription.model,
+    ...(transcription.billedCostUsd !== null
+      ? { transcriptionBilledCostUsd: transcription.billedCostUsd }
+      : {}),
     semantic: decision.provider,
     ...(state.mode === 'practice'
       ? {
@@ -609,7 +621,8 @@ async function handleTurn(params: {
   const idempotencyKey = String(form.get('idempotencyKey') || '');
   const audio = form.get('audio');
   const pronunciationAudio = form.get('pronunciationAudio');
-  const audioDurationMs = Math.max(0, Number(form.get('audioDurationMs')) || 0);
+  // Native PCM capture reports sample-accurate durations. The turn RPC accepts integer ms.
+  const audioDurationMs = Math.max(0, Math.round(Number(form.get('audioDurationMs'))) || 0);
   const speechDetected = String(form.get('speechDetected') || '') === 'false' ? false : null;
   let hintInput: any[] = [];
   try {
