@@ -1,5 +1,6 @@
 import { pickLatestSessionForTest } from './writingSessionHelpers';
 import { resolveWritingSessionState } from './writingFeedbackHelpers';
+import { officialFirstNewest } from '../shared/utils/libraryOrder';
 
 // Tab matcher strategy mapping
 const TAB_MATCHERS = {
@@ -30,5 +31,5 @@ export function filterWritingTests(passages, sessions, activeTab, searchQuery) {
       const latestSession = pickLatestSessionForTest(sessions, testId);
       return matchesTab(test, latestSession, activeTab) && matchesSearch(test, query);
     })
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    .sort(officialFirstNewest);
 }

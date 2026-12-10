@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { getQuestionCount, formatTestTitle, cn } from '@/lib/utils';
 import { NUM, MICRO, PILL_BASE, pillTone } from '../../ui/primitives';
+import { isMockPaper } from '@/features/testing/mock/mockLibrary';
 
 // Paid tiers all read as "accent" — the point is free vs. gated, not which
 // paid tier, so one tone for pro+premium keeps the table from turning into
@@ -334,6 +335,14 @@ const TestTable = ({
                             <span className={cn(PILL_BASE, pillTone('accent'), 'shrink-0')}>
                               <GraduationCap className="w-2 h-2" />
                               Cambridge
+                            </span>
+                          )}
+                          {isMockPaper(test) && (
+                            <span
+                              className={cn(PILL_BASE, pillTone('accent'), 'shrink-0')}
+                              title="Listed on the learner Mock Tests page while Active"
+                            >
+                              Mock
                             </span>
                           )}
                         </div>

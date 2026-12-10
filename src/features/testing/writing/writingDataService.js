@@ -40,6 +40,7 @@ async function fetchPassages(offset, pageSize) {
     )
     .eq('test_type', 'writing')
     .eq('is_active', true)
+    .order('is_official_cambridge', { ascending: false })
     .order('created_at', { ascending: false })
     .range(offset, offset + pageSize - 1);
 }

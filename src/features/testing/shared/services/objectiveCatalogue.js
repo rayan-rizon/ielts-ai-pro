@@ -5,13 +5,17 @@ const CATALOGUE_COLUMNS =
 const CATALOGUE_BATCH = 500;
 
 function catalogueQuery(testType, columns, options) {
-  return supabase
-    .from('library_passages')
-    .select(columns, options)
-    .eq('test_type', testType)
-    .eq('is_active', true)
-    .order('created_at', { ascending: false, nullsFirst: false })
-    .order('id', { ascending: true });
+  return (
+    supabase
+      .from('library_passages')
+      .select(columns, options)
+      .eq('test_type', testType)
+      .eq('is_active', true)
+      // Cambridge papers first, our mock tests after them (see libraryOrder.js).
+      .order('is_official_cambridge', { ascending: false })
+      .order('created_at', { ascending: false, nullsFirst: false })
+      .order('id', { ascending: true })
+  );
 }
 
 async function newestFreeIds(testType, freeLimit) {

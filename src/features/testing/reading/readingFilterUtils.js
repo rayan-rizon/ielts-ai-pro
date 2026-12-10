@@ -1,3 +1,5 @@
+import { officialFirstNewest } from '../shared/utils/libraryOrder';
+
 // ---------------------------------------------------------------------------
 // Tab-matching strategy map — avoids long if/else chains in filter fn
 // ---------------------------------------------------------------------------
@@ -38,5 +40,5 @@ export function filterReadingTests(passages, sessions, activeTab, searchQuery) {
   const query = searchQuery.toLowerCase();
   return passages
     .filter((test) => matchesTab(test, sessions, activeTab) && matchesSearch(test, query))
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    .sort(officialFirstNewest);
 }

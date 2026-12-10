@@ -2,6 +2,7 @@
 // Speaking Filter Utilities
 // ---------------------------------------------------------------------------
 import { resolveSpeakingAttemptState } from './speakingCardHelpers';
+import { officialFirstNewest } from '../shared/utils/libraryOrder';
 
 const TAB_MATCHERS = {
   all: () => true,
@@ -30,5 +31,5 @@ export function filterSpeakingTests(passages, sessions, activeTab, searchQuery) 
       const session = resolveSpeakingAttemptState(testSession).isResuming ? testSession : undefined;
       return matchesTab(test, session, activeTab) && matchesSearch(test, query);
     })
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    .sort(officialFirstNewest);
 }

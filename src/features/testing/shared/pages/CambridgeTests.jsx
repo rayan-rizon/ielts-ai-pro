@@ -99,16 +99,24 @@ const isModuleCompletedWithScore = (module, session) => {
   return !!(module && session?.is_completed && session?.score != null);
 };
 
-const TestCardPill = ({ progressPercent }) =>
-  progressPercent > 0 ? (
-    <Pill tone={progressPercent === 100 ? 'ok' : 'accent'} className="shrink-0">
-      <span className={NUM}>{progressPercent}%</span> done
-    </Pill>
-  ) : (
-    <Pill tone="neutral" className="shrink-0">
-      <ShieldCheck className="h-3 w-3" /> Official
+/** What a kit card shows before it is started. Cambridge kits say "Official". */
+const OFFICIAL_BADGE = { label: 'Official', icon: ShieldCheck, tone: 'neutral' };
+
+const TestCardPill = ({ progressPercent, badge = OFFICIAL_BADGE }) => {
+  if (progressPercent > 0) {
+    return (
+      <Pill tone={progressPercent === 100 ? 'ok' : 'accent'} className="shrink-0">
+        <span className={NUM}>{progressPercent}%</span> done
+      </Pill>
+    );
+  }
+  const BadgeIcon = badge.icon;
+  return (
+    <Pill tone={badge.tone} className="shrink-0">
+      <BadgeIcon className="h-3 w-3" /> {badge.label}
     </Pill>
   );
+};
 
 const TestCardBandScore = ({ overallBandScore, completedScoresLength, moduleScores }) => (
   <div className={cn(WELL, 'flex items-center justify-between gap-3 rounded-lg p-2')}>
@@ -210,7 +218,7 @@ const calculateCardStats = (title, modules, sessions) => {
   };
 };
 
-const CambridgeTestCard = ({ title, modules, sessions }) => {
+const CambridgeTestCard = ({ title, modules, sessions, badge }) => {
   const { progressPercent, moduleScores, hasScores, completedScoresLength, overallBandScore } =
     useMemo(() => calculateCardStats(title, modules, sessions), [title, modules, sessions]);
 
@@ -227,7 +235,7 @@ const CambridgeTestCard = ({ title, modules, sessions }) => {
               Full IELTS exam simulation, all four skills.
             </p>
           </div>
-          <TestCardPill progressPercent={progressPercent} />
+          <TestCardPill progressPercent={progressPercent} badge={badge} />
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-2">
@@ -257,7 +265,7 @@ const CambridgeTestCard = ({ title, modules, sessions }) => {
 
 const MemoizedCambridgeTestCard = memo(CambridgeTestCard);
 
-const mapUserSessions = (sessionData) => {
+export const mapUserSessions = (sessionData) => {
   const userSessions = {};
   sessionData.forEach((s) => {
     const pId = s.passage_id;
@@ -349,7 +357,14 @@ const fetchCambridgeTestData = async () => {
   };
 };
 
-const CambridgeTestsControls = ({ searchQuery, setSearchQuery, activeTab, setActiveTab, tabs }) => (
+export const CambridgeTestsControls = ({
+  searchQuery,
+  setSearchQuery,
+  activeTab,
+  setActiveTab,
+  tabs,
+  placeholder = 'Find a series or book...',
+}) => (
   <div
     className={cn(
       TILE,
@@ -359,7 +374,7 @@ const CambridgeTestsControls = ({ searchQuery, setSearchQuery, activeTab, setAct
     <div className="group relative w-full lg:max-w-xs">
       <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#5a63df]" />
       <Input
-        placeholder="Find a series or book..."
+        placeholder={placeholder}
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
         className="h-10 rounded-lg border-[#e2e5f2] bg-white pl-9 text-base font-semibold sm:h-9 sm:text-xs dark:border-white/10 dark:bg-[#131315]"
@@ -444,7 +459,7 @@ const CambridgeCardSkeleton = () => (
   </div>
 );
 
-const CambridgeTestsGrid = ({ loading, filteredGroups, sessions }) => {
+export const CambridgeTestsGrid = ({ loading, filteredGroups, sessions, emptyMessage }) => {
   if (loading) {
     return (
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -460,7 +475,9 @@ const CambridgeTestsGrid = ({ loading, filteredGroups, sessions }) => {
       <div className={cn(PANEL, 'p-4 sm:p-5')}>
         <Empty icon={BookOpen}>
           <span className={cn(TITLE, 'block text-sm')}>No kits found</span>
-          <span className="mt-1 block">Try searching for a different year or book series.</span>
+          <span className="mt-1 block">
+            {emptyMessage || 'Try searching for a different year or book series.'}
+          </span>
         </Empty>
       </div>
     );
@@ -470,7 +487,7 @@ const CambridgeTestsGrid = ({ loading, filteredGroups, sessions }) => {
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {filteredGroups.map((group, index) => (
         <motion.div
-          key={index}
+          key={group.key || index}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: Math.min(index * 0.03, 0.3), duration: 0.25 }}
@@ -479,6 +496,7 @@ const CambridgeTestsGrid = ({ loading, filteredGroups, sessions }) => {
             title={group.title}
             modules={group.modules}
             sessions={sessions}
+            badge={group.badge}
           />
         </motion.div>
       ))}

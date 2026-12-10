@@ -10,6 +10,7 @@ import {
 } from '@/features/testing/listening/ListeningGrid';
 import ObjectiveLibraryResults from '@/features/testing/shared/components/ObjectiveLibraryResults';
 import { ObjectiveLimitDialog } from '@/features/testing/shared/components/ObjectiveQuotaControls';
+import { officialFirstNewest } from '../utils/libraryOrder';
 
 // ---------------------------------------------------------------------------
 // Tab-matching logic (pure, module-level)
@@ -46,7 +47,7 @@ function filterTests(passages, sessions, activeTab, searchQuery) {
         (test.description || '').toLowerCase().includes(query)
       );
     })
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    .sort(officialFirstNewest);
 }
 
 // ---------------------------------------------------------------------------

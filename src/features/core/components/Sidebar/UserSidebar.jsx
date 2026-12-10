@@ -2,7 +2,14 @@ import React, { memo } from 'react';
 import { profileAvatarUrl } from '@/lib/profileAvatar';
 import { Link } from 'react-router-dom';
 import { Logo, LogoIcon } from '@/components/shared/Logo';
-import { Crown, GraduationCap, LogOut, User as UserIcon, ArrowRight } from 'lucide-react';
+import {
+  ClipboardCheck,
+  Crown,
+  GraduationCap,
+  LogOut,
+  User as UserIcon,
+  ArrowRight,
+} from 'lucide-react';
 import {
   SidebarHeader,
   SidebarContent,
@@ -153,11 +160,10 @@ const NavigationSection = ({ label, items, currentPath, className }) => (
 );
 
 const LearnerNavigation = ({ currentPath }) => {
-  const cambridgeTests = {
-    title: 'Cambridge Tests',
-    url: createPageUrl('CambridgeTests'),
-    icon: GraduationCap,
-  };
+  const testItems = [
+    { title: 'Mock Tests', url: createPageUrl('MockTests'), icon: ClipboardCheck },
+    { title: 'Cambridge Tests', url: createPageUrl('CambridgeTests'), icon: GraduationCap },
+  ];
 
   return (
     <SidebarContent className="flex-1 px-3 py-2.5 gap-2 group-data-[collapsible=icon]:p-1.5 group-data-[collapsible=icon]:pt-4">
@@ -167,8 +173,8 @@ const LearnerNavigation = ({ currentPath }) => {
         currentPath={currentPath}
       />
       <NavigationSection
-        label="Official tests"
-        items={[cambridgeTests]}
+        label="Tests"
+        items={testItems}
         currentPath={currentPath}
         className="pt-2"
       />

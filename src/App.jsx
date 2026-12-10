@@ -149,6 +149,7 @@ const AdminUserDetails = lazyWithRetry(() => import('@/features/admin/pages/Admi
 const CambridgeTests = lazyWithRetry(
   () => import('@/features/testing/shared/pages/CambridgeTests.jsx')
 );
+const MockTestLibrary = lazyWithRetry(() => import('@/features/testing/mock/MockTestLibrary.jsx'));
 const ListeningTest = lazyWithRetry(
   () => import('@/features/testing/listening/pages/ListeningTest.jsx')
 );
@@ -510,6 +511,18 @@ const getRoutes = () =>
           <Layout currentPageName="AdminUserDetails" data-oid="2s1aw06">
             <LazyPage data-oid="sxq2tzn">
               <AdminUserDetails data-oid="ouob912" />
+            </LazyPage>
+          </Layout>
+        </ProtectedRoute>
+      ),
+    },
+    {
+      path: '/mock-tests',
+      element: (
+        <ProtectedRoute>
+          <Layout currentPageName="MockTests">
+            <LazyPage>
+              <MockTestLibrary />
             </LazyPage>
           </Layout>
         </ProtectedRoute>
