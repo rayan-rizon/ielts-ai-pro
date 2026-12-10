@@ -128,7 +128,8 @@ describe('InstitutionWorkspace', () => {
     );
 
     await screen.findByRole('heading', { name: 'Oxford English Academy' });
-    expect(screen.getByText('Provide student access')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add students' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Email' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Alice Student')).toBeInTheDocument();
     expect(screen.getByText('bob@student.org')).toBeInTheDocument();
 
@@ -136,6 +137,43 @@ describe('InstitutionWorkspace', () => {
     fireEvent.change(searchInput, { target: { value: 'Alice' } });
     expect(screen.getByText('Alice Student')).toBeInTheDocument();
     expect(screen.queryByText('bob@student.org')).not.toBeInTheDocument();
+  });
+
+  it('invites a student by email from the free seats without choosing an allocation', async () => {
+    state.request.mockResolvedValue(mockDetailData);
+    render(
+      <MemoryRouter initialEntries={['/institution?institution=school&tab=students']}>
+        <InstitutionWorkspace institutionId="school" />
+      </MemoryRouter>
+    );
+    await screen.findByRole('heading', { name: 'Add students' });
+    expect(screen.queryByLabelText('Seat allocation')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Student email'), {
+      target: { value: 'new@student.org' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send invite' }));
+    await waitFor(() =>
+      expect(state.request).toHaveBeenCalledWith('invite', {
+        institution_id: 'school',
+        email: 'new@student.org',
+        name: '',
+        order_id: 'ord-1',
+      })
+    );
+  });
+
+  it('points to Buy seats when no seat is free', async () => {
+    state.request.mockResolvedValue({
+      ...mockDetailData,
+      seats: mockDetailData.seats.filter((seat) => seat.status !== 'available'),
+    });
+    render(
+      <MemoryRouter initialEntries={['/institution?institution=school&tab=students']}>
+        <InstitutionWorkspace institutionId="school" />
+      </MemoryRouter>
+    );
+    expect(await screen.findByText('No free seats to hand out')).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Email' })).not.toBeInTheDocument();
   });
 
   it('renders subscription buy seats tab and calculates price quote', async () => {
@@ -159,11 +197,9 @@ describe('InstitutionWorkspace', () => {
     );
 
     await screen.findByRole('heading', { name: 'Buy student seats' });
-    const calcButton = screen.getByRole('button', { name: 'Calculate price' });
-    fireEvent.click(calcButton);
-
-    await screen.findByText('Calculated Price');
-    expect(screen.getByText('Pay with Stripe')).toBeInTheDocument();
+    // The price arrives on its own; no calculate step.
+    expect((await screen.findAllByText('$99.90')).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /Continue to payment/ })).toBeEnabled();
   });
 
   it('renders billing tab with orders table', async () => {

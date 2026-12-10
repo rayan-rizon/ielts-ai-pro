@@ -21,6 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { NativeSelect } from './NativeSelect';
 import { cn } from '@/lib/cn';
 import DocumentHead from '@/components/shared/DocumentHead';
+import { SlidingPill } from './motion/PanelMotion';
 
 const INSTITUTION_SECTIONS = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -30,8 +31,7 @@ const INSTITUTION_SECTIONS = [
   { key: 'settings', label: 'Settings', icon: Settings },
 ];
 
-const ACCENT_ACTIVE =
-  'bg-[#5a63df]/10 text-[#4a52c9] border-[#5a63df]/20 dark:bg-[#5a63df]/20 dark:text-[#c3c7ff] dark:border-[#5a63df]/25';
+const ACCENT_ACTIVE = 'text-[#4a52c9] dark:text-[#c3c7ff]';
 const ACCENT_HOVER =
   'hover:bg-[#5a63df]/[0.07] hover:text-[#4a52c9] dark:hover:bg-white/8 dark:hover:text-white';
 
@@ -98,7 +98,7 @@ function InstitutionSidebarCard({ institution, institutions, isCollapsed, onSwit
   if (isCollapsed) {
     return (
       <div
-        className="mt-4 rounded-xl border border-border/80 bg-card p-2.5 shadow-xs transition-all md:flex md:items-center md:justify-center md:p-2"
+        className="mt-5 rounded-xl border border-[#e4e2f0] bg-[#f7f7fb] p-2.5 md:flex md:items-center md:justify-center md:p-2 dark:border-white/[0.07] dark:bg-white/[0.03]"
         title={`${institution.name} (Institution)`}
       >
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-[#8f97ff]/18 dark:text-[#afb5ff]">
@@ -109,16 +109,19 @@ function InstitutionSidebarCard({ institution, institutions, isCollapsed, onSwit
   }
 
   return (
-    <div className="mt-4 rounded-xl border border-border/80 bg-card p-2.5 shadow-xs transition-all">
-      <div className="flex items-center gap-2 min-w-0">
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary dark:bg-[#8f97ff]/18 dark:text-[#afb5ff]">
-          <Building className="h-3.5 w-3.5" />
+    <div className="mt-5 rounded-xl border border-[#e4e2f0] bg-[#f7f7fb] p-2.5 dark:border-white/[0.07] dark:bg-white/[0.03]">
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#5a63df]/20 bg-white text-[#4d56cf] dark:border-[#8f97ff]/25 dark:bg-[#8f97ff]/[0.12] dark:text-[#c3c7ff]">
+          <Building className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-            Institution
+          <p
+            className="truncate text-[13px] font-bold leading-tight text-foreground"
+            title={institution.name}
+          >
+            {institution.name}
           </p>
-          <p className="truncate text-xs font-bold text-card-foreground">{institution.name}</p>
+          <p className="text-[11px] text-muted-foreground">Institution panel</p>
         </div>
       </div>
 
@@ -167,20 +170,22 @@ function InstitutionNavLinks({ navigation, currentTab, institutionId, isCollapse
             aria-label={label}
             title={label}
             className={cn(
-              'group relative mb-0.5 flex items-center rounded-lg border border-transparent font-semibold transition-all duration-150 ease-smooth-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+              'group relative isolate mb-0.5 flex items-center rounded-lg border border-transparent font-semibold transition-[color,background-color,transform] duration-150 ease-smooth-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
               isCollapsed
                 ? 'justify-center p-2.5 md:h-10 md:w-full'
                 : 'gap-2.5 px-3 py-2 text-[13px]',
               isActive ? ACCENT_ACTIVE : cn('text-slate-600 dark:text-slate-300', ACCENT_HOVER)
             )}
           >
-            {!isCollapsed && (
-              <span
-                className={cn(
-                  'absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-[#5a63df] transition-all duration-200 ease-sidebar',
-                  isActive ? 'scale-y-100 opacity-100' : 'scale-y-0 opacity-0'
+            {isActive && (
+              <SlidingPill
+                group="institution-nav-active"
+                className="rounded-lg border border-[#5a63df]/20 bg-[#5a63df]/10 dark:border-[#5a63df]/25 dark:bg-[#5a63df]/20"
+              >
+                {!isCollapsed && (
+                  <span className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-[#5a63df]" />
                 )}
-              />
+              </SlidingPill>
             )}
             <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
             <span className={cn('truncate whitespace-nowrap', isCollapsed && 'sr-only')}>
@@ -295,7 +300,7 @@ function InstitutionSidebarFooter({
   onSignOut,
 }) {
   return (
-    <div className="mt-3 flex items-center justify-between gap-1 md:mt-4 md:flex-col md:items-stretch rounded-t-2xl border-t border-x border-border/80 bg-card/40 dark:bg-white/[0.03] -mx-1 -mb-3 p-2.5 pt-3 shadow-2xs md:mt-auto md:-mx-2 md:-mb-4">
+    <div className="mt-3 flex items-center justify-between gap-1 border-t border-[#e4e2f0] pt-3 md:mt-auto md:flex-col md:items-stretch dark:border-white/[0.07]">
       <InstitutionCollapseButton isCollapsed={isCollapsed} onToggle={onToggleCollapse} />
       <InstitutionThemeToggle
         isCollapsed={isCollapsed}
@@ -312,24 +317,12 @@ function InstitutionPreviewBanner({ preview }) {
   if (!preview) return null;
 
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-primary/25 dark:border-[#8f97ff]/25 bg-primary/5 dark:bg-[#8f97ff]/[0.06] p-4 text-xs text-foreground shadow-xs">
-      <ShieldCheck className="h-5 w-5 shrink-0 text-primary dark:text-[#afb5ff] mt-0.5" />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="font-extrabold text-primary dark:text-[#afb5ff]">
-            Institution panel preview
-          </p>
-          <Badge
-            variant="outline"
-            className="border-primary/30 dark:border-[#8f97ff]/30 text-primary dark:text-[#afb5ff] dark:bg-[#8f97ff]/10"
-          >
-            Admin Preview
-          </Badge>
-        </div>
-        <p className="text-muted-foreground mt-1 text-xs">
-          Previewing as platform admin. Manage pricing and free seats in Platform admin.
-        </p>
-      </div>
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-[#5a63df]/20 bg-white px-3 py-2 text-xs dark:border-[#8f97ff]/20 dark:bg-[#8f97ff]/[0.06]">
+      <ShieldCheck className="h-4 w-4 shrink-0 text-[#4d56cf] dark:text-[#afb5ff]" />
+      <p className="font-bold text-[#4d56cf] dark:text-[#c3c7ff]">Admin preview</p>
+      <p className="text-muted-foreground">
+        You are seeing what the owner sees. Pricing and free seats live in Platform admin.
+      </p>
     </div>
   );
 }
@@ -365,7 +358,7 @@ export default function InstitutionLayout({
   };
 
   return (
-    <div className="min-h-dvh w-full bg-background text-foreground md:flex">
+    <div className="min-h-dvh w-full bg-[#f3f3f8] text-foreground md:flex dark:bg-[#0a0a0d]">
       <DocumentHead
         title={institution?.name ? `${institution.name} — Institution` : 'Institution portal'}
         noIndex
@@ -381,7 +374,7 @@ export default function InstitutionLayout({
       {/* Collapsible Sidebar */}
       <aside
         className={cn(
-          'shrink-0 border-b border-border bg-sidebar md:bg-linear-to-b md:from-white md:to-[#faf9ff] dark:md:from-[#141319] dark:md:to-[#100f15] md:border-b-0 md:border-r border-[#e4e2f0] dark:border-white/[0.07] p-3 md:sticky md:top-0 md:flex md:h-dvh md:flex-col transition-[width] duration-200 ease-sidebar',
+          'relative z-10 shrink-0 border-b border-[#e4e2f0] bg-white p-3 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:border-b-0 md:border-r dark:border-white/[0.07] dark:bg-[#0f0f14] transition-[width] duration-200 ease-sidebar',
           isCollapsed ? 'md:w-16 md:p-2' : 'md:w-64 md:p-4'
         )}
       >
@@ -412,8 +405,13 @@ export default function InstitutionLayout({
       </aside>
 
       {/* Main Content Area */}
-      <main id="institution-content" className="min-w-0 flex-1 p-4 sm:p-6 md:p-8">
-        <div className="mx-auto max-w-6xl space-y-4">
+      <main id="institution-content" className="relative min-w-0 flex-1 p-4 sm:p-6 md:p-8">
+        {/* Quiet dot grid behind the header, fading out before the content. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(circle_at_1px_1px,rgba(15,23,42,0.10)_1px,transparent_0)] bg-size-[22px_22px] mask-[linear-gradient(to_bottom,black,transparent)] dark:bg-[radial-gradient(circle_at_1px_1px,rgba(255,255,255,0.07)_1px,transparent_0)]"
+        />
+        <div className="relative mx-auto max-w-6xl space-y-4">
           <InstitutionPreviewBanner preview={preview} />
           {children}
         </div>

@@ -2,7 +2,7 @@ import React from 'react';
 import { Check, RefreshCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
-import { Bar, MICRO, MUTED, NUM, PANEL, Pill } from '@/features/dashboard/components/primitives';
+import { Bar, MUTED, NUM, PANEL, Pill, WELL } from '@/features/dashboard/components/primitives';
 import { date } from '../institutionUtils';
 import { allocationUsage, endingSoon, seatTotals, setupSteps } from '../../services/setupProgress';
 import { renewableSeats } from '../../services/renewal';
@@ -90,20 +90,54 @@ function SetupProgress({ steps, onAction }) {
   );
 }
 
-function LedgerCell({ label, value, hint, tone }) {
+// Where every seat is right now, left to right in the order a seat moves.
+const FLOW = [
+  {
+    key: 'available',
+    label: 'To hand out',
+    hint: 'Free to invite',
+    swatch: 'bg-[#d9d8ea] dark:bg-white/20',
+  },
+  { key: 'invited', label: 'Invited', hint: 'Not accepted yet', swatch: 'bg-[#5a63df]/40' },
+  { key: 'waiting', label: 'Waiting', hint: 'Own plan ends first', swatch: 'bg-[#5a63df]/70' },
+  { key: 'active', label: 'Active', hint: 'Using access now', swatch: 'bg-[#5a63df]' },
+];
+
+function FlowBar({ counts, total }) {
+  if (!total) return <div className={cn(WELL, 'h-3 rounded-full')} aria-hidden="true" />;
   return (
-    <div className="min-w-0 px-4 py-3">
-      <p className={cn(MICRO, MUTED)}>{label}</p>
+    <div
+      aria-hidden="true"
+      className="flex h-3 gap-[3px] overflow-hidden rounded-full bg-[#f4f3fb] dark:bg-white/4"
+    >
+      {FLOW.filter((f) => counts[f.key] > 0).map((f) => (
+        <span
+          key={f.key}
+          className={cn('h-full first:rounded-l-full last:rounded-r-full', f.swatch)}
+          style={{ width: `${(counts[f.key] / total) * 100}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function FlowCell({ label, hint, value, swatch, tone }) {
+  return (
+    <div className="min-w-0">
+      <p className={cn(MUTED, 'flex items-center gap-1.5 text-[11px] font-semibold')}>
+        <span aria-hidden="true" className={cn('h-2 w-2 shrink-0 rounded-[3px]', swatch)} />
+        {label}
+      </p>
       <p
         className={cn(
           NUM,
-          'mt-1 text-xl font-bold',
+          'mt-1 text-[22px] font-bold leading-none',
           tone === 'warn' && value > 0 ? 'text-[rgb(var(--signal-warn))]' : 'text-foreground'
         )}
       >
         {value}
       </p>
-      <p className={cn(MUTED, 'text-[10px]')}>{hint}</p>
+      <p className={cn(MUTED, 'mt-1 text-[11px]')}>{hint}</p>
     </div>
   );
 }
@@ -114,22 +148,46 @@ function SeatLedger({ counts, totals, ending }) {
     totals.bonus && `${totals.bonus} bonus`,
     totals.free && `${totals.free} free`,
   ].filter(Boolean);
+  const inUse = counts.invited + counts.waiting + counts.active;
   return (
-    <section aria-label="Seat ledger" className={cn(PANEL, 'overflow-hidden')}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#e4e2f0] px-4 py-3 dark:border-white/[0.07]">
-        <h2 className="text-sm font-extrabold text-foreground">
-          <span className={NUM}>{totals.total}</span> seats
-        </h2>
-        <span className={cn(MUTED, 'text-[11px]')}>
-          {breakdown.length ? breakdown.join(', ') : 'No seats yet'}
-        </span>
+    <section aria-label="Seat ledger" className={cn(PANEL, 'p-4 sm:p-5')}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-extrabold text-foreground">Seats</h2>
+          <p className="mt-1 flex items-baseline gap-2">
+            <span className={cn(NUM, 'text-[38px] font-bold leading-none text-foreground')}>
+              {totals.total}
+            </span>
+            <span className={cn(MUTED, 'text-xs')}>
+              {breakdown.length ? breakdown.join(', ') : 'No seats yet'}
+            </span>
+          </p>
+        </div>
+        <p className={cn(MUTED, 'text-xs')}>
+          {totals.total > 0 ? (
+            <>
+              <span className={cn(NUM, 'font-semibold text-foreground')}>{inUse}</span> of{' '}
+              <span className={NUM}>{totals.total}</span> handed out
+            </>
+          ) : (
+            'Seats you buy or receive free show up here.'
+          )}
+        </p>
       </div>
-      <div className="grid grid-cols-2 divide-x divide-y divide-[#e4e2f0] sm:grid-cols-5 sm:divide-y-0 dark:divide-white/[0.07]">
-        <LedgerCell label="To hand out" value={counts.available} hint="Free to invite" />
-        <LedgerCell label="Invited" value={counts.invited} hint="Not accepted yet" />
-        <LedgerCell label="Waiting" value={counts.waiting} hint="Own plan ends first" />
-        <LedgerCell label="Active" value={counts.active} hint="Using access now" />
-        <LedgerCell label="Ending soon" value={ending.length} hint="Within 14 days" tone="warn" />
+      <div className="mt-4">
+        <FlowBar counts={counts} total={totals.total} />
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-[#eceafa] pt-4 sm:grid-cols-5 dark:border-white/[0.07]">
+        {FLOW.map((f) => (
+          <FlowCell key={f.key} {...f} value={counts[f.key]} />
+        ))}
+        <FlowCell
+          label="Ending soon"
+          hint="Within 14 days"
+          value={ending.length}
+          swatch="bg-[rgb(var(--signal-warn))]"
+          tone="warn"
+        />
       </div>
     </section>
   );
@@ -210,16 +268,19 @@ function EndingSoon({ seats, renewable, onRenew }) {
 export function OverviewTab({ institution, seats, orders = [], counts, admin = false, onAction }) {
   const steps = setupSteps({ institution, seats, orders, counts, admin });
   const ending = endingSoon(seats);
+  const setupDone = steps.every((step) => step.done);
   return (
     <div className="space-y-3">
-      <SetupProgress steps={steps} onAction={onAction} />
+      {!setupDone && <SetupProgress steps={steps} onAction={onAction} />}
       <SeatLedger counts={counts} totals={seatTotals(seats, orders)} ending={ending} />
-      <Allocations usage={allocationUsage(seats, orders)} />
-      <EndingSoon
-        seats={ending}
-        renewable={renewableSeats(seats).length}
-        onRenew={onAction ? () => onAction('renew') : undefined}
-      />
+      <div className="grid gap-3 lg:grid-cols-2 [&>*:only-child]:lg:col-span-2">
+        <Allocations usage={allocationUsage(seats, orders)} />
+        <EndingSoon
+          seats={ending}
+          renewable={renewableSeats(seats).length}
+          onRenew={onAction ? () => onAction('renew') : undefined}
+        />
+      </div>
     </div>
   );
 }

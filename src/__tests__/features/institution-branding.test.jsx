@@ -49,13 +49,26 @@ describe('institution branding', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('enables saving only after a change, and Discard puts the saved values back', () => {
+    render(<SettingsTab institution={school} act={vi.fn()} />);
+    const save = screen.getByRole('button', { name: 'Save changes' });
+    expect(save).toBeDisabled();
+    const name = screen.getByLabelText('Institution name');
+    fireEvent.change(name, { target: { value: 'Academy North' } });
+    expect(save).toBeEnabled();
+    expect(screen.getByText('You have unsaved changes.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(name).toHaveValue('Academy');
+    expect(save).toBeDisabled();
+  });
+
   it('previews a selection and only uploads when saving', async () => {
     const act = vi.fn().mockResolvedValue({ id: 'school' });
     render(<SettingsTab institution={school} act={act} />);
     fireEvent.change(screen.getByLabelText('Institution logo'), { target: { files: [file()] } });
     await waitFor(() => expect(screen.getByRole('img')).toHaveAttribute('src', 'blob:preview'));
     expect(storage.upload).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
       expect(act).toHaveBeenCalledWith(
         'update',
@@ -91,7 +104,7 @@ describe('institution branding', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove logo' }));
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.getByText('Powered by IELTS AI Pro')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
       expect(act).toHaveBeenCalledWith('update', expect.objectContaining({ logo_url: '' }))
     );
@@ -102,7 +115,7 @@ describe('institution branding', () => {
     const act = vi.fn().mockResolvedValue(null);
     render(<SettingsTab institution={school} act={act} />);
     fireEvent.change(screen.getByLabelText('Institution logo'), { target: { files: [file()] } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() =>
       expect(storage.remove).toHaveBeenCalledWith([expect.stringMatching(/^school\/.+\.png$/)])
     );
@@ -114,8 +127,8 @@ describe('institution branding', () => {
     const act = vi.fn();
     render(<SettingsTab institution={school} act={act} />);
     fireEvent.change(screen.getByLabelText('Institution logo'), { target: { files: [file()] } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save details' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled());
     expect(act).not.toHaveBeenCalled();
     expect(storage.remove).not.toHaveBeenCalled();
   });

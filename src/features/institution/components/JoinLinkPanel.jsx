@@ -27,7 +27,7 @@ async function copyText(text) {
   }
 }
 
-function CreateJoinLinkForm({ allocations, seats, act, busy, disabled }) {
+function CreateJoinLinkForm({ allocations, seats, act, busy, disabled, orderId }) {
   const usable = allocations.filter((o) => freeSeats(seats, o.id) > 0);
   if (!usable.length) {
     return (
@@ -36,11 +36,43 @@ function CreateJoinLinkForm({ allocations, seats, act, busy, disabled }) {
       </p>
     );
   }
-  return <JoinLinkFields usable={usable} seats={seats} act={act} busy={busy} disabled={disabled} />;
+  return (
+    <JoinLinkFields
+      usable={usable}
+      seats={seats}
+      act={act}
+      busy={busy}
+      disabled={disabled}
+      fixedOrderId={orderId}
+    />
+  );
 }
 
-function JoinLinkFields({ usable, seats, act, busy, disabled }) {
-  const [orderId, setOrderId] = useState('');
+function AllocationSelect({ usable, seats, value, onChange }) {
+  return (
+    <label className="block text-xs font-semibold text-foreground">
+      Allocation
+      <NativeSelect
+        wrapperClassName="mt-1.5"
+        aria-label="Join link allocation"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {usable.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.tier.toUpperCase()} · {o.months ? `${o.months} months` : `${o.access_days} days`} ·{' '}
+            {freeSeats(seats, o.id)} free
+          </option>
+        ))}
+      </NativeSelect>
+    </label>
+  );
+}
+
+// fixedOrderId: the caller already chose the seats, so no allocation picker here.
+function JoinLinkFields({ usable, seats, act, busy, disabled, fixedOrderId }) {
+  const [picked, setOrderId] = useState('');
+  const orderId = fixedOrderId || picked;
   const [maxUses, setMaxUses] = useState('');
   const [days, setDays] = useState(14);
   const chosen = pickAllocation(usable, orderId);
@@ -50,23 +82,15 @@ function JoinLinkFields({ usable, seats, act, busy, disabled }) {
       (result) => result && setMaxUses('')
     );
   return (
-    <div className="grid gap-3 sm:grid-cols-[1fr_7rem_7rem_auto] sm:items-end">
-      <label className="block text-xs font-semibold text-foreground">
-        Allocation
-        <NativeSelect
-          wrapperClassName="mt-1.5"
-          aria-label="Join link allocation"
-          value={chosen}
-          onChange={(e) => setOrderId(e.target.value)}
-        >
-          {usable.map((o) => (
-            <option key={o.id} value={o.id}>
-              {o.tier.toUpperCase()} · {o.months ? `${o.months} months` : `${o.access_days} days`} ·{' '}
-              {freeSeats(seats, o.id)} free
-            </option>
-          ))}
-        </NativeSelect>
-      </label>
+    <div
+      className={cn(
+        'grid gap-3 sm:items-end',
+        fixedOrderId ? 'sm:grid-cols-[8rem_8rem_auto]' : 'sm:grid-cols-[1fr_7rem_7rem_auto]'
+      )}
+    >
+      {!fixedOrderId && (
+        <AllocationSelect usable={usable} seats={seats} value={chosen} onChange={setOrderId} />
+      )}
       <label className="block text-xs font-semibold text-foreground">
         Students
         <Input
@@ -150,8 +174,54 @@ function JoinLinkRow({ institution, link, act, busy }) {
   );
 }
 
-export function JoinLinkPanel({ institution, allocations, seats, joinLinks, act, busy }) {
+function JoinLinkList({ institution, joinLinks, act, busy }) {
+  if (!joinLinks.length) return null;
+  return (
+    <div>
+      <p className={cn(MICRO, MUTED)}>Your links</p>
+      <ul className="divide-y divide-[#e4e2f0] dark:divide-white/[0.07]">
+        {joinLinks.map((link) => (
+          <JoinLinkRow key={link.id} institution={institution} link={link} act={act} busy={busy} />
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function JoinLinkPanel({
+  institution,
+  allocations,
+  seats,
+  joinLinks,
+  act,
+  busy,
+  embedded,
+  orderId,
+}) {
   const statusActive = institution.status === 'active';
+  const body = (
+    <>
+      <CreateJoinLinkForm
+        allocations={allocations}
+        seats={seats}
+        act={act}
+        busy={busy}
+        disabled={!statusActive}
+        orderId={embedded ? orderId : undefined}
+      />
+      <JoinLinkList institution={institution} joinLinks={joinLinks} act={act} busy={busy} />
+    </>
+  );
+  if (embedded)
+    return (
+      <div className="space-y-4">
+        <p className="text-xs text-muted-foreground">
+          Post one link in your class group. Each student who opens it and signs in takes a free
+          seat, up to the limit you set.
+        </p>
+        {body}
+      </div>
+    );
   return (
     <Card className="p-5 sm:p-6 space-y-4">
       <div className="space-y-1">
@@ -164,29 +234,7 @@ export function JoinLinkPanel({ institution, allocations, seats, joinLinks, act,
           seat from the allocation, up to the limit you set. No email list needed.
         </p>
       </div>
-      <CreateJoinLinkForm
-        allocations={allocations}
-        seats={seats}
-        act={act}
-        busy={busy}
-        disabled={!statusActive}
-      />
-      {joinLinks.length > 0 && (
-        <div>
-          <p className={cn(MICRO, MUTED)}>Your links</p>
-          <ul className="divide-y divide-[#e4e2f0] dark:divide-white/[0.07]">
-            {joinLinks.map((link) => (
-              <JoinLinkRow
-                key={link.id}
-                institution={institution}
-                link={link}
-                act={act}
-                busy={busy}
-              />
-            ))}
-          </ul>
-        </div>
-      )}
+      {body}
     </Card>
   );
 }

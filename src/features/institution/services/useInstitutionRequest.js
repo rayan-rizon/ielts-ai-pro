@@ -3,13 +3,24 @@ import { useNavigate } from 'react-router-dom';
 import { signUpSchema, validateField } from '@/lib/validations';
 import { trackAppEvent } from '@/lib/tracking';
 import { panelPath, requestInstitutionAccess } from './selfServe';
+import {
+  COMMON_PASSWORD_MESSAGE,
+  WEAK_PASSWORD_MESSAGE,
+  isCommonPassword,
+  isWeakPasswordError,
+} from './passwordStrength';
 
 function passwordProblem(password, confirmation) {
   const validation = validateField(signUpSchema.shape.password, password);
   if (!validation.valid) return validation.error;
   if (password.length > 128) return 'Use a password with at most 128 characters.';
+  if (isCommonPassword(password)) return COMMON_PASSWORD_MESSAGE;
   if (password !== confirmation) return 'Passwords do not match.';
   return '';
+}
+
+function focusPassword(form) {
+  form.querySelector('#password')?.focus();
 }
 
 // Form state for "Request institution access": validates the password for new applicants, keeps
@@ -19,11 +30,14 @@ export function useInstitutionRequest(user) {
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState(null);
   const [error, setError] = useState('');
+  // Password problems show under the password fields, not at the bottom of the form.
+  const [passwordError, setPasswordError] = useState('');
   const requestKey = useRef(crypto.randomUUID());
 
   const run = async (fields, password) => {
     setBusy(true);
     setError('');
+    setPasswordError('');
     try {
       const result = await requestInstitutionAccess({
         fields,
@@ -35,7 +49,8 @@ export function useInstitutionRequest(user) {
       if (result.state === 'ready') navigate(panelPath(result.institutionId));
       else setOutcome({ ...result, email: fields.email });
     } catch (e) {
-      setError(e.message);
+      if (isWeakPasswordError(e)) setPasswordError(WEAK_PASSWORD_MESSAGE);
+      else setError(e.message);
     } finally {
       setBusy(false);
     }
@@ -48,9 +63,18 @@ export function useInstitutionRequest(user) {
     const { password = '', password_confirmation: confirmation = '', ...fields } = form;
     if (user?.email) fields.email = user.email;
     const problem = user ? '' : passwordProblem(password, confirmation);
-    if (problem) return setError(problem);
+    setError('');
+    setPasswordError(problem);
+    if (problem) return focusPassword(e.currentTarget);
     return run(fields, password);
   };
 
-  return { busy, outcome, error, submit };
+  return {
+    busy,
+    outcome,
+    error,
+    passwordError,
+    clearPasswordError: () => setPasswordError(''),
+    submit,
+  };
 }

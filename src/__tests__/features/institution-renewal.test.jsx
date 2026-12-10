@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import InstitutionWorkspace from '../../features/institution/components/InstitutionWorkspace';
@@ -168,7 +168,6 @@ describe('renewal flow in the owner workspace', () => {
     const banner = await screen.findByRole('region', { name: 'Renewing students' });
     expect(banner).toHaveTextContent('Renewing 2 students');
     expect(banner).toHaveTextContent('Rina, karim@x.test');
-    fireEvent.click(screen.getByRole('button', { name: 'Calculate price' }));
     await waitFor(() =>
       expect(state.request).toHaveBeenCalledWith(
         'quote',
@@ -180,7 +179,10 @@ describe('renewal flow in the owner workspace', () => {
         })
       )
     );
-    fireEvent.click(await screen.findByRole('button', { name: /Pay with Stripe/ }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /Continue to payment/ })).toBeEnabled()
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Continue to payment/ }));
     await waitFor(() =>
       expect(state.request).toHaveBeenCalledWith(
         'checkout',
@@ -229,7 +231,7 @@ describe('renewal flow in the owner workspace', () => {
     const progress = await screen.findByRole('region', { name: 'Renewal in progress' });
     expect(progress).toHaveTextContent('Payment received. Renewing 2 students');
     expect(progress).toHaveTextContent('No new invitation is needed');
-    expect(screen.queryByRole('button', { name: /Invite/ })).not.toBeInTheDocument();
+    expect(within(progress).queryByRole('button', { name: /Invite/ })).not.toBeInTheDocument();
     await waitFor(() =>
       expect(state.request).toHaveBeenCalledWith('renew_assign', {
         institution_id: 'school',

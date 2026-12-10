@@ -23,7 +23,11 @@ async function createAccount(fields, password) {
       data: { full_name: fields.contact_name },
     },
   });
-  if (error) throw new Error(error.message || 'We could not create your account. Try again.');
+  if (error) {
+    const failure = new Error(error.message || 'We could not create your account. Try again.');
+    failure.code = error.code;
+    throw failure;
+  }
   if (isExistingAccount(data.user)) return { state: 'existing' };
   if (data.session) return claimOutcome(await institutionRequest('claim_request'));
   return { state: 'verify' };

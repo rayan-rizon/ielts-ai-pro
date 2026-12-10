@@ -131,7 +131,7 @@ function renderApply() {
     </MemoryRouter>
   );
 }
-function fillPasswords(password = 'StrongPassword123', confirmation = password) {
+function fillPasswords(password = 'Lantern-Harbor42', confirmation = password) {
   fireEvent.change(screen.getByLabelText('Create a password'), { target: { value: password } });
   fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: confirmation } });
 }
@@ -176,7 +176,7 @@ describe('public institution requests', () => {
     );
     expect(state.signUp).toHaveBeenCalledWith({
       email: 'owner@example.test',
-      password: 'StrongPassword123',
+      password: 'Lantern-Harbor42',
       options: {
         emailRedirectTo: `${window.location.origin}/institution`,
         data: { full_name: 'Owner Name' },
@@ -186,11 +186,40 @@ describe('public institution requests', () => {
   it('refuses mismatched passwords before saving anything', async () => {
     renderApply();
     fillApplication();
-    fillPasswords('StrongPassword123', 'StrongPassword124');
+    fillPasswords('Lantern-Harbor42', 'Lantern-Harbor43');
     fireEvent.click(screen.getByRole('button', { name: 'Create institution account' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Passwords do not match');
     expect(state.submit).not.toHaveBeenCalled();
     expect(state.signUp).not.toHaveBeenCalled();
+  });
+  it('flags a common password in the checklist and stops before saving', async () => {
+    renderApply();
+    fillApplication();
+    fillPasswords('Password123');
+    const rules = screen.getByRole('list', { name: 'Password rules' });
+    expect(rules).toHaveTextContent('Hard to guess');
+    fireEvent.click(screen.getByRole('button', { name: 'Create institution account' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Avoid common words');
+    expect(screen.getByLabelText('Create a password')).toHaveAttribute('aria-invalid', 'true');
+    expect(state.submit).not.toHaveBeenCalled();
+  });
+  it('shows a leaked-password refusal under the password fields', async () => {
+    state.submit.mockResolvedValue({ received: true });
+    state.signUp.mockResolvedValue({
+      data: {},
+      error: { code: 'weak_password', message: 'Password is known to be weak and easy to guess' },
+    });
+    renderApply();
+    fillApplication();
+    fillPasswords();
+    fireEvent.click(screen.getByRole('button', { name: 'Create institution account' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('leaked passwords');
+    expect(alert).toHaveAttribute('id', 'password-problem');
+    fireEvent.change(screen.getByLabelText('Create a password'), {
+      target: { value: 'Orbit-Meadow-77' },
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
   it('sends an existing account to sign in, with a sign-in link for Google users', async () => {
     state.submit.mockResolvedValue({ received: true });

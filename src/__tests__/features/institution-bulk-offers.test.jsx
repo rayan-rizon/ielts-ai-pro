@@ -24,28 +24,44 @@ const renderTab = (props) =>
       institution={institution}
       purchase={{ tier: 'pro', months: 1, quantity: props.quote?.quantity ?? 10 }}
       setPurchase={props.setPurchase ?? vi.fn()}
-      quote={props.quote ?? null}
-      buy={vi.fn()}
+      live={{ quote: props.quote ?? null, quoting: false, error: '', retry: vi.fn() }}
+      onCheckout={props.onCheckout ?? vi.fn()}
       busy={false}
     />
   );
 
 describe('Institution bulk offers on Buy seats', () => {
-  it('lists the free-seat thresholds before a quote exists', () => {
+  it('marks the free-seat thresholds on the seat presets before a quote exists', () => {
     renderTab({});
-    expect(screen.getByText('Bulk offers')).toBeInTheDocument();
-    expect(screen.getByText('50+')).toBeInTheDocument();
-    expect(screen.getByText('100+')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /50 seats.*\+5 free/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /100 seats.*\+10 free/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Continue to payment/ })).toBeDisabled();
+  });
+  it('shows the total and pays from the summary once priced', () => {
+    const onCheckout = vi.fn();
+    renderTab({ quote, onCheckout });
+    expect(screen.getByRole('button', { name: /Continue to payment\s*\$404\.55/ })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: /Continue to payment/ }));
+    expect(onCheckout).toHaveBeenCalled();
+  });
+  it('changes seats with the stepper and keeps typed numbers in range', () => {
+    const setPurchase = vi.fn();
+    renderTab({ setPurchase });
+    fireEvent.click(screen.getByRole('button', { name: 'One seat more' }));
+    expect(setPurchase).toHaveBeenLastCalledWith({ tier: 'pro', months: 1, quantity: 11 });
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '' } });
+    expect(setPurchase).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '99999' } });
+    expect(setPurchase).toHaveBeenLastCalledWith({ tier: 'pro', months: 1, quantity: 10000 });
   });
 
   it('shows the saving and offers the next threshold', () => {
     const setPurchase = vi.fn();
     renderTab({ quote, setPurchase });
-    expect(screen.getByText('10%')).toBeInTheDocument();
-    expect(
-      screen.getByText(/Add 5 more seats to get a \$8\.49 seat rate and 5 free seats/)
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Use 50 seats/ }));
+    expect(screen.getByText('Save 10%')).toBeInTheDocument();
+    expect(screen.getByText('Get 5 free seats')).toBeInTheDocument();
+    const next = screen.getByRole('button', { name: 'Use 50' });
+    fireEvent.click(next);
     expect(setPurchase).toHaveBeenCalledWith({ tier: 'pro', months: 1, quantity: 50 });
   });
 
@@ -61,7 +77,9 @@ describe('Institution bulk offers on Buy seats', () => {
         next_offer: null,
       },
     });
-    expect(screen.getByText('100 + 10 free = 110 seats')).toBeInTheDocument();
-    expect(screen.getByText(/free seats\s+included/)).toBeInTheDocument();
+    const summary = screen.getByRole('complementary', { name: 'Order summary' });
+    expect(summary).toHaveTextContent('Seats100');
+    expect(summary).toHaveTextContent('+10 free');
+    expect(screen.queryByRole('button', { name: /Use \d+/ })).not.toBeInTheDocument();
   });
 });

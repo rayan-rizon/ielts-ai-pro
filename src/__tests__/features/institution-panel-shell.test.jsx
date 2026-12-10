@@ -71,7 +71,7 @@ describe('separate institution panel', () => {
       </MemoryRouter>
     );
     await screen.findByRole('heading', { name: 'IELTS Centre' });
-    expect(screen.getByText('Institution panel preview')).toBeInTheDocument();
+    expect(screen.getByText('Admin preview')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Grant free seats' })).not.toBeInTheDocument();
   });
   it('shows errors and permits retry without remaining stuck in loading', async () => {
@@ -85,7 +85,7 @@ describe('separate institution panel', () => {
     );
     await screen.findByRole('alert');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await screen.findByRole('heading', { name: 'Your institution panel' });
+    await screen.findByRole('heading', { name: 'No institution on this account yet' });
   });
   it('turns a confirmed self-serve request into the panel on the first visit', async () => {
     const school = { id: 'school', name: 'New Centre', status: 'active', currency: 'USD' };

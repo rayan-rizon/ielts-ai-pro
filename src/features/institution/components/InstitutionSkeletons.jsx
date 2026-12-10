@@ -34,8 +34,8 @@ export function InstitutionWorkspaceSkeleton() {
     >
       <SkeletonHeader />
       <div className="flex gap-4 border-b border-stone-200/80 pb-2.5 dark:border-white/[0.07]">
-        {[64, 56, 60, 48, 56].map((width) => (
-          <div key={width} className={cn(LINE, 'h-4')} style={{ width }} />
+        {[64, 56, 60, 48, 56].map((width, index) => (
+          <div key={index} className={cn(LINE, 'h-4')} style={{ width }} />
         ))}
       </div>
       <SkeletonBlock className="h-36" />

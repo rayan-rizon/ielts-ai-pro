@@ -19,6 +19,8 @@ import { WorkspaceHeader, WorkspaceTabs } from './workspace/WorkspaceHeader';
 import { OwnerJoinNotice } from './workspace/OwnerJoinNotice';
 import { PausedNotice, PilotReviewNotice } from './workspace/PauseInstitution';
 import { RenewalProgress, RenewingStudents } from './workspace/Renewal';
+import { useLiveQuote } from '../services/useLiveQuote';
+import { FadeSwap } from './motion/PanelMotion';
 import { useRenewal } from './workspace/useRenewal';
 import { InstitutionWorkspaceSkeleton } from './InstitutionSkeletons';
 
@@ -186,8 +188,9 @@ function WorkspaceTabContent({
   importCsv,
   purchase,
   setPurchase,
-  quote,
-  buy,
+  live,
+  onCheckout,
+  onBuySeats,
   checkoutSuccess,
   institutionId,
   onOverviewAction,
@@ -241,6 +244,7 @@ function WorkspaceTabContent({
         importCsv={importCsv}
         admin={admin}
         joinLinks={data.join_links}
+        onBuySeats={onBuySeats}
       />
     );
   }
@@ -253,8 +257,8 @@ function WorkspaceTabContent({
           institution={data.institution}
           purchase={purchase}
           setPurchase={setPurchase}
-          quote={quote}
-          buy={buy}
+          live={live}
+          onCheckout={onCheckout}
           busy={busy}
         />
       </div>
@@ -306,9 +310,15 @@ export default function InstitutionWorkspace({
   const [orderId, setOrderId] = useState('');
 
   const [purchase, setPurchase] = useState({ tier: 'pro', months: 1, quantity: 10 });
-  const [quote, setQuote] = useState(null);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const renewal = useRenewal({ data, params, setParams, setPurchase });
+  const live = useLiveQuote({
+    institutionId,
+    purchase,
+    requestId,
+    renewIds: renewal.ids,
+    enabled: Boolean(data) && tab === 'subscription' && data.institution.status === 'active',
+  });
 
   const load = useCallback(async () => {
     try {
@@ -337,13 +347,11 @@ export default function InstitutionWorkspace({
   useEffect(() => {
     setData(null);
     setOrderId('');
-    setQuote(null);
     setInviteResult(null);
     load();
   }, [load]);
 
   useEffect(() => {
-    setQuote(null);
     setRequestId(crypto.randomUUID());
   }, [purchase, institutionId]);
 
@@ -375,17 +383,16 @@ export default function InstitutionWorkspace({
   const open = (action, title, extra = {}) =>
     setOperation({ action, title, institution: data?.institution, ...extra });
 
-  const buy = async (checkout) => {
+  const checkout = async () => {
     setBusy(true);
     try {
-      const result = await institutionRequest(checkout ? 'checkout' : 'quote', {
+      const result = await institutionRequest('checkout', {
         institution_id: institutionId,
         ...purchase,
         request_id: requestId,
         ...(renewal.ids.length ? { renew_seat_ids: renewal.ids } : {}),
       });
-      if (checkout) window.location.assign(result.url);
-      else setQuote(result);
+      window.location.assign(result.url);
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -466,7 +473,12 @@ export default function InstitutionWorkspace({
         next.set('renew', '1');
         return next;
       });
-    else selectTab(action);
+    else {
+      selectTab(action);
+      // "Invite students" lands on the email field, ready to type.
+      if (action === 'students')
+        requestAnimationFrame(() => document.getElementById('invite-email')?.focus());
+    }
   };
   const seats = data.seats;
   const counts = computeSeatCounts(seats);
@@ -494,6 +506,7 @@ export default function InstitutionWorkspace({
         busy={busy}
         onRefresh={handleRefresh}
         open={open}
+        onAction={overviewAction}
         onStatusChange={(status) =>
           act('update', {
             status,
@@ -530,37 +543,40 @@ export default function InstitutionWorkspace({
         />
       )}
 
-      <WorkspaceTabContent
-        tab={tab}
-        admin={admin}
-        data={data}
-        seats={seats}
-        counts={counts}
-        allocations={allocations}
-        studentSeats={studentSeats}
-        orderId={orderId}
-        setOrderId={setOrderId}
-        open={open}
-        act={act}
-        busy={busy}
-        search={search}
-        setSearch={setSearch}
-        filter={filter}
-        setFilter={setFilter}
-        csv={csv}
-        setCsv={setCsv}
-        importResults={importResults}
-        setImportResults={setImportResults}
-        importCsv={importCsv}
-        purchase={purchase}
-        setPurchase={setPurchase}
-        quote={quote}
-        buy={buy}
-        checkoutSuccess={params.get('checkout') === 'success'}
-        institutionId={institutionId}
-        onOverviewAction={overviewAction}
-        renewal={renewal}
-      />
+      <FadeSwap swapKey={tab}>
+        <WorkspaceTabContent
+          tab={tab}
+          admin={admin}
+          data={data}
+          seats={seats}
+          counts={counts}
+          allocations={allocations}
+          studentSeats={studentSeats}
+          orderId={orderId}
+          setOrderId={setOrderId}
+          open={open}
+          act={act}
+          busy={busy}
+          search={search}
+          setSearch={setSearch}
+          filter={filter}
+          setFilter={setFilter}
+          csv={csv}
+          setCsv={setCsv}
+          importResults={importResults}
+          setImportResults={setImportResults}
+          importCsv={importCsv}
+          purchase={purchase}
+          setPurchase={setPurchase}
+          live={live}
+          onCheckout={checkout}
+          onBuySeats={() => selectTab('subscription')}
+          checkoutSuccess={params.get('checkout') === 'success'}
+          institutionId={institutionId}
+          onOverviewAction={overviewAction}
+          renewal={renewal}
+        />
+      </FadeSwap>
 
       <OperationDialog
         key={operation?.title}

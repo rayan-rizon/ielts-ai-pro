@@ -135,14 +135,23 @@
    * jarring light-blue tint (#e8f0fe). These rules preserve crisp surface
    * colors and text contrast in both light and dark themes.
    */
+  /* Tell the browser which theme is showing, so native autofill and password
+     previews (Safari paints them from the OS appearance) match the page. */
+  :root.light {
+    color-scheme: light;
+  }
+  :root.dark {
+    color-scheme: dark;
+  }
+
   input:-webkit-autofill,
   input:-webkit-autofill:hover,
   input:-webkit-autofill:focus,
   input:-webkit-autofill:active {
-    -webkit-text-fill-color: #0f172a;
-    caret-color: #0f172a;
-    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
-    transition: background-color 5000s ease-in-out 0s;
+    -webkit-text-fill-color: #0f172a !important;
+    caret-color: #0f172a !important;
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+    transition: background-color 5000s ease-in-out 0s !important;
   }
 
   .dark input:-webkit-autofill,
@@ -153,6 +162,18 @@
     caret-color: #f8fafc !important;
     -webkit-box-shadow: 0 0 0 1000px #131315 inset !important;
     transition: background-color 5000s ease-in-out 0s !important;
+  }
+
+  /* Focus rings are box-shadows too; keep the fill and add the ring back. */
+  input:-webkit-autofill:focus {
+    -webkit-box-shadow:
+      0 0 0 1000px #ffffff inset,
+      0 0 0 3px rgb(90 99 223 / 0.15) !important;
+  }
+  .dark input:-webkit-autofill:focus {
+    -webkit-box-shadow:
+      0 0 0 1000px #131315 inset,
+      0 0 0 3px rgb(90 99 223 / 0.25) !important;
   }
 }
 

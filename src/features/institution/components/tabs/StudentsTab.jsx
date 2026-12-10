@@ -1,27 +1,28 @@
 import React from 'react';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { Empty } from '@/features/dashboard/components/primitives';
-import { Search, Plus, Users } from 'lucide-react';
-import { toast } from 'sonner';
-import { NativeSelect } from '../NativeSelect';
+import { Search, Users } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { NUM, PANEL } from '@/features/dashboard/components/primitives';
 import { StatusBadge } from '../StatusBadge';
-import { Field } from '../formUtils';
 import { date } from '../institutionUtils';
 import { STATUS_LABELS } from '../../services/history';
-import { parseStudentCsv } from '../../services/csv';
-import { JoinLinkPanel } from '../JoinLinkPanel';
+import { AddStudents } from '../students/AddStudents';
+
+const ROW_ACTION =
+  'h-7 px-2 text-xs font-semibold text-[#4d56cf] hover:bg-[#5a63df]/[0.07] hover:text-[#3b44b5] dark:text-[#bfc3ff] dark:hover:text-white';
+const ROW_DANGER =
+  'h-7 px-2 text-xs font-semibold text-[rgb(var(--signal-fault))] hover:bg-[rgb(var(--signal-fault)/0.08)] hover:text-[rgb(var(--signal-fault))]';
 
 function StudentRowActions({ seat, admin, busy, usable, statusActive, act, open }) {
   return (
-    <div className="flex items-center justify-end gap-1.5 flex-wrap">
+    <div className="flex flex-wrap items-center justify-end gap-0.5">
       {seat.status === 'invited' && (
         <>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
+            className={ROW_ACTION}
             disabled={busy || !usable(seat) || !statusActive}
             onClick={() =>
               act('invite', {
@@ -34,19 +35,21 @@ function StudentRowActions({ seat, admin, busy, usable, statusActive, act, open 
             Resend
           </Button>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
+            className={ROW_ACTION}
             onClick={() => open('invite', 'Reassign unused seat', { seat })}
           >
             Reassign
           </Button>
           <Button
-            variant="destructive"
+            variant="ghost"
             size="sm"
+            className={ROW_DANGER}
             disabled={busy}
             onClick={() => act('cancel', { seat_id: seat.id })}
           >
-            Cancel
+            Cancel invite
           </Button>
         </>
       )}
@@ -54,8 +57,9 @@ function StudentRowActions({ seat, admin, busy, usable, statusActive, act, open 
         <>
           {['active', 'expired'].includes(seat.status) && (
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
+              className={ROW_ACTION}
               onClick={() => open('extend', 'Extend student access', { seat })}
             >
               Extend
@@ -63,8 +67,9 @@ function StudentRowActions({ seat, admin, busy, usable, statusActive, act, open 
           )}
           {seat.status === 'waiting' && (
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
+              className={ROW_ACTION}
               onClick={() => open('release', 'Release waiting seat', { seat })}
             >
               Release
@@ -72,8 +77,9 @@ function StudentRowActions({ seat, admin, busy, usable, statusActive, act, open 
           )}
           {seat.activated_at && seat.status === 'active' && (
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
+              className={ROW_ACTION}
               onClick={() => open('correct', 'Correct seat recipient', { seat })}
             >
               Correct
@@ -81,8 +87,9 @@ function StudentRowActions({ seat, admin, busy, usable, statusActive, act, open 
           )}
           {seat.status !== 'revoked' && (
             <Button
-              variant="destructive"
+              variant="ghost"
               size="sm"
+              className={ROW_DANGER}
               onClick={() => open('revoke', 'Revoke student access', { seat })}
             >
               Revoke
@@ -104,14 +111,137 @@ function getAccessUntilLabel(seat) {
   return date(seat.access_until);
 }
 
-async function readStudentCsv(file, setCsv, setImportResults) {
-  if (!file) return;
-  try {
-    setCsv(parseStudentCsv(await file.text()));
-    setImportResults([]);
-  } catch (err) {
-    toast.error(err.message);
+const FILTERS = ['all', 'invited', 'waiting', 'active', 'expired', 'revoked'];
+
+function statusCounts(seats) {
+  const counts = Object.fromEntries(FILTERS.map((f) => [f, 0]));
+  for (const seat of seats) {
+    if (seat.status === 'available') continue;
+    counts.all += 1;
+    if (seat.status in counts) counts[seat.status] += 1;
   }
+  return counts;
+}
+
+function FilterChips({ seats, value, onChange }) {
+  const counts = statusCounts(seats);
+  return (
+    <div role="group" aria-label="Student status" className="flex flex-wrap gap-1.5">
+      {FILTERS.filter((f) => f === 'all' || counts[f] > 0 || f === value).map((f) => (
+        <button
+          key={f}
+          type="button"
+          aria-pressed={value === f}
+          onClick={() => onChange(f)}
+          className={cn(
+            'inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df]',
+            value === f
+              ? 'border-[#5a63df]/40 bg-[#5a63df]/[0.08] text-[#4d56cf] dark:border-[#8f97ff]/35 dark:bg-[#8f97ff]/[0.12] dark:text-[#c3c7ff]'
+              : 'border-[#e4e2f0] bg-white text-muted-foreground hover:text-foreground dark:border-white/10 dark:bg-white/[0.03]'
+          )}
+        >
+          {f === 'all' ? 'All' : STATUS_LABELS[f] || f}
+          <span className={cn(NUM, 'text-[11px] opacity-70')}>{counts[f]}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function StudentRow({ seat, rowProps }) {
+  return (
+    <tr className="transition-colors hover:bg-[#f7f7fb] dark:hover:bg-white/[0.02]">
+      <td className="max-w-[16rem]">
+        <p className="truncate font-bold text-foreground">
+          {seat.recipient_name || seat.recipient_email}
+        </p>
+        {seat.recipient_name && (
+          <p className="truncate text-[11px] text-muted-foreground">{seat.recipient_email}</p>
+        )}
+      </td>
+      <td>
+        <span className="font-semibold text-foreground">
+          {seat.tier === 'premium' ? 'Premium' : 'Pro'}
+        </span>
+        <span className="block text-[11px] text-muted-foreground">
+          {seat.source === 'complimentary' ? 'Free seat' : 'Purchased'}
+        </span>
+      </td>
+      <td>
+        <StatusBadge status={seat.status} />
+      </td>
+      <td className="font-mono tabular-nums">{getAccessUntilLabel(seat)}</td>
+      <td className="text-right">
+        <StudentRowActions seat={seat} {...rowProps} />
+      </td>
+    </tr>
+  );
+}
+
+function RosterEmpty({ hasStudents }) {
+  return (
+    <div className="px-6 py-10 text-center">
+      <Users className="mx-auto h-5 w-5 text-[#5a63df]" aria-hidden="true" />
+      <p className="mt-2 text-sm font-bold text-foreground">
+        {hasStudents ? 'No students match this view' : 'No students yet'}
+      </p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {hasStudents
+          ? 'Clear the search or pick another status.'
+          : 'Students you invite show up here with their status.'}
+      </p>
+    </div>
+  );
+}
+
+function StudentRoster({ seats, studentSeats, search, setSearch, filter, setFilter, rowProps }) {
+  const hasStudents = seats.some((s) => s.status !== 'available');
+  return (
+    <section aria-labelledby="student-roster" className={cn(PANEL, 'overflow-hidden')}>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eceafa] p-4 dark:border-white/[0.07]">
+        <h2 id="student-roster" className="text-sm font-extrabold text-foreground">
+          Students
+        </h2>
+        <div className={cn('relative w-full sm:w-64', !hasStudents && 'hidden')}>
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            aria-label="Search students"
+            placeholder="Search by name or email"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="h-9 pl-9"
+          />
+        </div>
+        {hasStudents && (
+          <div className="w-full">
+            <FilterChips seats={seats} value={filter} onChange={setFilter} />
+          </div>
+        )}
+      </div>
+      {studentSeats.length > 0 ? (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs [&_td]:px-4 [&_td]:py-3 [&_th]:px-4 [&_th]:py-2.5">
+            <thead className="border-b border-[#eceafa] text-[11px] font-semibold text-muted-foreground dark:border-white/[0.07]">
+              <tr>
+                {['Student', 'Plan', 'Status', 'Access until', ''].map((x, n) => (
+                  <th key={n} scope="col">
+                    {x}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#eceafa] dark:divide-white/[0.06]">
+              {studentSeats.map((s) => (
+                <StudentRow key={s.id} seat={s} rowProps={rowProps} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <RosterEmpty hasStudents={hasStudents} />
+      )}
+    </section>
+  );
 }
 
 export function StudentsTab({
@@ -136,226 +266,18 @@ export function StudentsTab({
   importCsv,
   admin,
   joinLinks = [],
+  onBuySeats,
 }) {
   const statusActive = institution.status === 'active';
-
-  const handleCsvChange = (e) => readStudentCsv(e.target.files?.[0], setCsv, setImportResults);
-
+  const rowProps = { admin, busy, usable, statusActive, act, open };
   return (
-    <div className="space-y-5">
-      {/* Provide access card */}
-      <Card className="p-5 sm:p-6 space-y-5">
-        <div className="flex items-center gap-2">
-          <span className="h-4 w-1 rounded-full bg-primary dark:bg-[#8f97ff]" />
-          <h2 className="text-base font-bold text-foreground">Provide student access</h2>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
-          <label className="block text-xs font-semibold text-foreground">
-            Seat allocation
-            <NativeSelect
-              wrapperClassName="mt-1.5"
-              value={orderId}
-              onChange={(e) => setOrderId(e.target.value)}
-            >
-              <option value="">Choose an allocation</option>
-              {allocations.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.tier.toUpperCase()} ·{' '}
-                  {o.months ? `${o.months} months` : `${o.access_days} days`} ·{' '}
-                  {o.source === 'complimentary' ? 'Free seats' : 'Purchased'} ·{' '}
-                  {seats.filter((s) => s.order_id === o.id && s.status === 'available').length}{' '}
-                  available
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
-          <div>
-            <Button
-              disabled={!orderId || busy || !statusActive}
-              size="sm"
-              className="h-9"
-              onClick={() =>
-                open('invite', 'Invite student', {
-                  description: 'The student signs in and accepts to receive access.',
-                })
-              }
-            >
-              <Plus className="mr-1.5 h-3.5 w-3.5" />
-              Invite student
-            </Button>
-          </div>
-        </div>
-
-        {/* CSV Import */}
-        <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-3">
-          <Field label="Import CSV (email, name)" hint="Maximum 50 students per batch">
-            <input
-              type="file"
-              className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-foreground hover:file:bg-accent cursor-pointer"
-              accept=".csv,text/csv"
-              disabled={busy || !statusActive}
-              onChange={handleCsvChange}
-            />
-          </Field>
-
-          {csv && (
-            <div className="space-y-3 pt-2">
-              <div className="max-h-48 overflow-y-auto rounded-md border border-input bg-background p-3 text-xs">
-                {csv.map((r) => (
-                  <div
-                    key={r.row}
-                    className="flex items-center justify-between py-1.5 border-b border-border/50 last:border-0"
-                  >
-                    <span className="truncate">
-                      {r.email}{' '}
-                      {r.name && <span className="text-muted-foreground">({r.name})</span>}
-                    </span>
-                    {r.error ? (
-                      <span className="text-destructive font-semibold">{r.error}</span>
-                    ) : (
-                      <Badge variant="secondary" className="text-[10px]">
-                        Valid
-                      </Badge>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy || !orderId || !csv.some((r) => !r.error)}
-                onClick={importCsv}
-              >
-                {busy ? 'Sending…' : `Send ${csv.filter((r) => !r.error).length} invitations`}
-              </Button>
-
-              {importResults.length > 0 && (
-                <div className="space-y-1.5 pt-2">
-                  {importResults.map((r) => (
-                    <div
-                      key={r.email}
-                      className="flex items-center justify-between text-xs rounded-md p-2 bg-background border border-border"
-                    >
-                      <span className="truncate">
-                        {r.email}: {r.delivery_error || 'Sent'}
-                      </span>
-                      {r.url && (
-                        <a
-                          className="text-primary dark:text-[#afb5ff] font-semibold underline ml-2 shrink-0"
-                          href={r.url}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Invitation link
-                        </a>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </Card>
-
-      <JoinLinkPanel {...{ institution, allocations, seats, joinLinks, act, busy }} />
-
-      {/* Student Search & Filter Bar */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px] max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            aria-label="Search students"
-            placeholder="Search students"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9"
-          />
-        </div>
-
-        <NativeSelect
-          aria-label="Student status"
-          wrapperClassName="w-auto"
-          className="w-36 h-9"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        >
-          {['all', 'invited', 'waiting', 'active', 'expired', 'revoked'].map((x) => (
-            <option key={x} value={x}>
-              {STATUS_LABELS[x] || x}
-            </option>
-          ))}
-        </NativeSelect>
-
-        <span className="text-xs text-muted-foreground ml-auto font-medium">
-          Showing {studentSeats.length} {studentSeats.length === 1 ? 'student' : 'students'}
-        </span>
-      </div>
-
-      {/* Student Seats Table */}
-      <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs [&_td]:px-4 [&_td]:py-3.5 [&_th]:px-4 [&_th]:py-3">
-            <thead className="bg-muted/40 border-b border-border text-muted-foreground uppercase font-semibold text-[11px] tracking-wider">
-              <tr>
-                {['Student', 'Plan', 'Source', 'Status', 'Access until', ''].map((x, n) => (
-                  <th key={n}>{x}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {studentSeats.map((s) => (
-                <tr key={s.id} className="hover:bg-muted/30 transition-colors">
-                  <td>
-                    <p className="font-bold text-foreground">
-                      {s.recipient_name || s.recipient_email}
-                    </p>
-                    <p className="text-muted-foreground text-[11px]">{s.recipient_email}</p>
-                  </td>
-                  <td>
-                    <Badge
-                      variant={s.tier === 'premium' ? 'default' : 'secondary'}
-                      className="text-[11px]"
-                    >
-                      {s.tier === 'premium' ? 'Premium' : 'Pro'}
-                    </Badge>
-                  </td>
-                  <td>
-                    <span className="text-xs text-muted-foreground capitalize">
-                      {s.source === 'complimentary' ? 'Free grant' : 'Purchased'}
-                    </span>
-                  </td>
-                  <td>
-                    <StatusBadge status={s.status} />
-                  </td>
-                  <td className="font-mono tabular-nums text-xs">{getAccessUntilLabel(s)}</td>
-                  <td className="text-right">
-                    <StudentRowActions
-                      seat={s}
-                      admin={admin}
-                      busy={busy}
-                      usable={usable}
-                      statusActive={statusActive}
-                      act={act}
-                      open={open}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {studentSeats.length === 0 && (
-            <div className="p-8">
-              <Empty
-                icon={Users}
-                title="No students match this view"
-                description="Try clearing search filters or invite new students using an available allocation above."
-              />
-            </div>
-          )}
-        </div>
-      </Card>
+    <div className="space-y-4">
+      <AddStudents
+        {...{ institution, seats, allocations, orderId, setOrderId, act, busy, joinLinks }}
+        upload={{ csv, setCsv, importResults, setImportResults, importCsv }}
+        onBuySeats={onBuySeats}
+      />
+      <StudentRoster {...{ seats, studentSeats, search, setSearch, filter, setFilter, rowProps }} />
     </div>
   );
 }

@@ -23,7 +23,7 @@ import {
 
 const STEP_FOR_OUTCOME = { verify: 1, existing: 0, review: 0 };
 
-function RequestFields({ busy, signedInEmail }) {
+function RequestFields({ busy, signedInEmail, passwordError, onPasswordChange }) {
   return (
     <fieldset disabled={busy} className="grid min-w-0 gap-3.5 sm:grid-cols-2">
       <div className="sm:col-span-2">
@@ -96,7 +96,11 @@ function RequestFields({ busy, signedInEmail }) {
         className="font-mono tabular-nums"
         placeholder="50"
       />
-      <ApplyAccountFields signedInEmail={signedInEmail} />
+      <ApplyAccountFields
+        signedInEmail={signedInEmail}
+        problem={passwordError}
+        onPasswordChange={onPasswordChange}
+      />
       <div className="sm:col-span-2">
         <FieldLabel htmlFor="message">
           Anything we should know{' '}
@@ -121,7 +125,8 @@ function RequestFields({ busy, signedInEmail }) {
   );
 }
 
-function RequestForm({ signedInEmail, busy, error, onSubmit }) {
+function RequestForm({ signedInEmail, request }) {
+  const { busy, error, passwordError, clearPasswordError, submit } = request;
   return (
     <EntryCard
       aria-labelledby="institution-request-heading"
@@ -140,8 +145,13 @@ function RequestForm({ signedInEmail, busy, error, onSubmit }) {
       <p className="mt-1.5 max-w-[58ch] text-sm leading-relaxed text-slate-600 dark:text-slate-300">
         Your panel opens once your email is confirmed. You only pay if you buy seats.
       </p>
-      <form onSubmit={onSubmit} className="mt-5">
-        <RequestFields busy={busy} signedInEmail={signedInEmail} />
+      <form onSubmit={submit} className="mt-5">
+        <RequestFields
+          busy={busy}
+          signedInEmail={signedInEmail}
+          passwordError={passwordError}
+          onPasswordChange={clearPasswordError}
+        />
         <div className="mt-5 space-y-2.5">
           {error && <Notice tone="error">{error}</Notice>}
           <PrimaryButton busy={busy} busyLabel="Creating your account…" disabled={busy}>
@@ -170,7 +180,8 @@ function RequestForm({ signedInEmail, busy, error, onSubmit }) {
 
 export default function InstitutionApply() {
   const { user } = useAuth();
-  const { busy, outcome, error, submit } = useInstitutionRequest(user);
+  const request = useInstitutionRequest(user);
+  const { outcome } = request;
   useEffect(() => {
     preloadInstitutionEntryRoute('/institution/login');
   }, []);
@@ -190,7 +201,7 @@ export default function InstitutionApply() {
       {outcome ? (
         <RequestSubmitted state={outcome.state} email={outcome.email} />
       ) : (
-        <RequestForm signedInEmail={user?.email} busy={busy} error={error} onSubmit={submit} />
+        <RequestForm signedInEmail={user?.email} request={request} />
       )}
     </EntryShell>
   );
