@@ -43,8 +43,8 @@ describe('admin objective test limits', () => {
     const free = within(freeCard);
     expect(screen.queryByText('General API')).toBeNull();
     expect(screen.queryByText('Burst/min')).toBeNull();
-    expect(free.getByText('Reading & Listening free tests')).toBeTruthy();
-    expect(free.getByText(/for the life of the account/)).toBeTruthy();
+    expect(free.getByText('Free test starts')).toBeTruthy();
+    expect(free.getByText('Per skill, lifetime')).toBeTruthy();
     expect(free.queryByLabelText('Daily free tests')).toBeNull();
     const [readingLimit, listeningLimit] = free.getAllByLabelText('Newest free tests limit');
     expect(readingLimit.disabled).toBe(true);
@@ -73,7 +73,7 @@ describe('admin objective test limits', () => {
 
     const proCard = screen.getByText('pro tier').closest('.overflow-hidden');
     expect(within(proCard).queryByText('Free mock sets')).toBeNull();
-    expect(within(proCard).getAllByText('Unlimited test starts')).toHaveLength(2);
+    expect(within(proCard).getByText('Reading & Listening: unlimited')).toBeTruthy();
     expect(within(proCard).queryByLabelText('Newest free tests limit')).toBeNull();
   });
 });

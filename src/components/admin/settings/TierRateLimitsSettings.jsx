@@ -137,71 +137,122 @@ const LimitInput = ({ label, value, onChange, placeholder = '0' }) => (
   </div>
 );
 
-const CompactTestLimitInput = ({ label, value, onChange }) => {
+/**
+ * A limit with an explicit "No limit" switch. `name` only labels the controls
+ * for assistive tech; the row shows its own label.
+ */
+const CompactTestLimitInput = ({ name, value, onChange }) => {
   const isUnlimited = value === -1;
   return (
-    <div className="flex items-center justify-between gap-2 min-w-0 h-7">
-      <label
+    <div className="flex items-center gap-2.5 shrink-0">
+      <Input
+        type="number"
+        min="0"
+        step="1"
+        aria-label={`${name} limit`}
+        value={isUnlimited ? '' : value}
+        placeholder="∞"
+        disabled={isUnlimited}
+        onChange={(event) => onChange(event.target.value)}
         className={cn(
-          MICRO,
-          'flex items-center gap-1 text-stone-600 dark:text-stone-300 cursor-pointer select-none leading-none min-w-0'
+          NUM,
+          'h-7 w-16 rounded-md border-stone-200/90 dark:border-white/10 bg-white px-2 text-xs font-bold text-center transition-colors dark:bg-[#131315]',
+          'placeholder:text-stone-400 dark:placeholder:text-stone-500',
+          'hover:border-stone-300 dark:hover:border-white/20 focus-visible:ring-1 focus-visible:ring-[#5a63df]',
+          'disabled:opacity-60 disabled:bg-stone-100/70 dark:disabled:bg-white/[0.03] disabled:cursor-not-allowed'
         )}
-      >
+      />
+      <label className="flex items-center gap-1.5 text-[11px] font-semibold text-stone-500 dark:text-stone-400 cursor-pointer select-none whitespace-nowrap">
         <input
           type="checkbox"
-          aria-label={`${label} unlimited`}
+          aria-label={`${name} unlimited`}
           checked={isUnlimited}
           onChange={(event) => onChange(event.target.checked ? -1 : 0)}
-          className="h-3.5 w-3.5 rounded border-stone-300 dark:border-white/20 text-[#5a63df] focus:ring-[#5a63df] accent-[#5a63df] cursor-pointer shrink-0"
+          className="h-3.5 w-3.5 rounded border-stone-300 dark:border-white/20 accent-[#5a63df] cursor-pointer"
         />
-        <span className="truncate">{label}</span>
-        <span className="sr-only">unlimited</span>
+        No limit
       </label>
-      <div className="w-20 shrink-0">
-        <Input
-          type="number"
-          min="0"
-          step="1"
-          aria-label={`${label} limit`}
-          value={isUnlimited ? '' : value}
-          placeholder="No limit"
-          disabled={isUnlimited}
-          onChange={(event) => onChange(event.target.value)}
-          className={cn(
-            NUM,
-            'h-7 w-full rounded-md border-stone-200/90 dark:border-white/10 bg-white px-2 text-xs font-bold transition-all dark:bg-[#131315]',
-            'placeholder:text-[10px] placeholder:text-stone-400 dark:placeholder:text-stone-500 text-center',
-            'hover:border-stone-300 dark:hover:border-white/20',
-            'focus-visible:ring-1 focus-visible:ring-[#5a63df]',
-            'disabled:opacity-60 disabled:bg-stone-100/70 dark:disabled:bg-white/[0.03] disabled:text-stone-400 dark:disabled:text-stone-500 disabled:cursor-not-allowed'
-          )}
-        />
-      </div>
     </div>
   );
 };
 
-/** Free tier only: how many full mock sets open in every skill (web and app). */
+/** A section title with an optional one-line hint on the right. */
+const SectionTitle = ({ icon: Icon, title, hint }) => (
+  <div className="flex items-baseline justify-between gap-2">
+    <span
+      className={cn(
+        MICRO,
+        'text-stone-600 dark:text-stone-300 flex items-center gap-1.5 font-bold leading-none'
+      )}
+    >
+      <Icon className="w-3 h-3 text-stone-400 shrink-0" />
+      {title}
+    </span>
+    {hint ? (
+      <span className="text-[11px] text-stone-400 dark:text-stone-500 truncate">{hint}</span>
+    ) : null}
+  </div>
+);
+
+/** One labelled limit inside a well: icon and name left, control right. */
+const LimitRow = ({ icon: Icon, label, name, value, onChange }) => (
+  <div className="flex items-center justify-between gap-3 px-2.5 py-1.5">
+    <span className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 dark:text-stone-200 min-w-0">
+      <Icon className="w-3 h-3 text-stone-400 shrink-0" />
+      <span className="truncate">{label}</span>
+    </span>
+    <CompactTestLimitInput name={name} value={value} onChange={onChange} />
+  </div>
+);
+
+const LIMIT_WELL =
+  'rounded-lg border border-stone-200/70 dark:border-white/6 bg-stone-50/50 dark:bg-white/[0.02] divide-y divide-stone-200/60 dark:divide-white/5';
+
+/** Lifetime Reading and Listening starts: editable for Free, unlimited for paid tiers. */
+const ObjectiveStartsField = ({ tierName, getVal, onValueChange }) => (
+  <div className="space-y-1.5 pt-2 border-t border-stone-100 dark:border-white/5">
+    <SectionTitle
+      icon={GraduationCap}
+      title="Free test starts"
+      hint={tierName === 'free' ? 'Per skill, lifetime' : null}
+    />
+    {tierName === 'free' ? (
+      <div className={LIMIT_WELL}>
+        <LimitRow
+          icon={BookOpen}
+          label="Reading"
+          name="Newest free tests"
+          value={getVal('reading_test_limit') ?? -1}
+          onChange={(v) => onValueChange('reading_test_limit', v)}
+        />
+        <LimitRow
+          icon={Headphones}
+          label="Listening"
+          name="Newest free tests"
+          value={getVal('listening_test_limit') ?? -1}
+          onChange={(v) => onValueChange('listening_test_limit', v)}
+        />
+      </div>
+    ) : (
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 dark:text-stone-200">
+        <span className="w-1.5 h-1.5 rounded-full bg-[rgb(var(--signal-ok))] shrink-0" />
+        Reading &amp; Listening: unlimited
+      </p>
+    )}
+  </div>
+);
+
+/** Free tier only: full mock sets open in every skill, on web and app. */
 const FreeMockSetsField = ({ tierName, getVal, onValueChange }) => {
   if (tierName !== 'free') return null;
   return (
     <div className="space-y-1.5 pt-2 border-t border-stone-100 dark:border-white/5">
-      <span
-        className={cn(
-          MICRO,
-          'text-stone-600 dark:text-stone-300 flex items-center gap-1.5 font-bold leading-none'
-        )}
-      >
-        <Layers className="w-3 h-3 text-stone-400 shrink-0" />
-        Free mock sets
-      </span>
-      <p className="text-[11px] leading-snug text-stone-500 dark:text-stone-400">
-        How many full mock sets (Mock Test 1, 2, …) a free learner can open in all four skills, on
-        the web and in the app. The start limits above still apply.
-      </p>
-      <div className="p-2 rounded-lg border border-stone-200/70 dark:border-white/6 bg-stone-50/50 dark:bg-white/[0.02]">
-        <CompactTestLimitInput
+      <SectionTitle icon={Layers} title="Free mock sets" hint="All skills, web and app" />
+      <div className={LIMIT_WELL}>
+        <LimitRow
+          icon={Layers}
           label="Open sets"
+          name="Open sets"
           value={getVal('free_mock_sets') ?? 0}
           onChange={(v) => onValueChange('free_mock_sets', v)}
         />
@@ -230,14 +281,6 @@ const TierHeader = ({
           <h4 className="text-sm font-extrabold text-stone-900 dark:text-stone-50 capitalize truncate">
             {tierName} tier
           </h4>
-          <p
-            className={cn(
-              MICRO,
-              'text-stone-500 dark:text-stone-400 mt-0.5 normal-case tracking-normal text-[10px] truncate'
-            )}
-          >
-            {config.description}
-          </p>
         </div>
       </div>
       <button
@@ -255,9 +298,6 @@ const TierHeader = ({
 
     {/* Currency rail */}
     <div className="flex items-center gap-1.5 pt-2.5 overflow-x-auto no-scrollbar">
-      <span className={cn(MICRO, 'text-stone-400 dark:text-stone-500 mr-0.5 shrink-0 text-[8px]')}>
-        Region:
-      </span>
       {availableCurrencies.map((cur) => {
         const isCurActive = selectedCur === cur;
         const curChanged = hasChanges(cur);
@@ -286,7 +326,7 @@ const TierHeader = ({
             <span
               className={cn(
                 'relative z-10 w-1.5 h-1.5 rounded-full bg-[rgb(var(--signal-warn))] transition-opacity duration-150',
-                curChanged ? 'opacity-100 animate-pulse' : 'opacity-0'
+                curChanged ? 'opacity-100' : 'opacity-0'
               )}
             />
           </button>
@@ -378,106 +418,7 @@ const TierBody = ({
           </div>
         </div>
 
-        {/* Reading and Listening individual test starts */}
-        <div className="space-y-1.5 pt-2 border-t border-stone-100 dark:border-white/5">
-          <span
-            className={cn(
-              MICRO,
-              'text-stone-600 dark:text-stone-300 flex items-center gap-1.5 font-bold leading-none'
-            )}
-          >
-            <GraduationCap className="w-3 h-3 text-stone-400 shrink-0" />
-            Reading &amp; Listening free tests
-          </span>
-          <p className="text-[10px] leading-snug text-stone-500 dark:text-stone-400">
-            Total new Practice or Exam tests a free learner can start per skill, for the life of the
-            account. Paired tests and resumed tests do not count.
-          </p>
-
-          {tierName === 'free' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {/* Reading */}
-              <div className="space-y-1.5 p-2 rounded-lg border border-stone-200/70 dark:border-white/6 bg-stone-50/50 dark:bg-white/[0.02]">
-                <div
-                  className={cn(
-                    MICRO,
-                    'flex items-center gap-1.5 text-stone-700 dark:text-stone-200 font-bold leading-none'
-                  )}
-                >
-                  <BookOpen className="h-2.5 w-2.5 text-stone-500 shrink-0" />
-                  <span>Reading</span>
-                </div>
-                <div className="space-y-1">
-                  <CompactTestLimitInput
-                    label="Newest free tests"
-                    value={getVal('reading_test_limit') ?? -1}
-                    onChange={(v) => onValueChange('reading_test_limit', v)}
-                  />
-                </div>
-              </div>
-
-              {/* Listening */}
-              <div className="space-y-1.5 p-2 rounded-lg border border-stone-200/70 dark:border-white/6 bg-stone-50/50 dark:bg-white/[0.02]">
-                <div
-                  className={cn(
-                    MICRO,
-                    'flex items-center gap-1.5 text-stone-700 dark:text-stone-200 font-bold leading-none'
-                  )}
-                >
-                  <Headphones className="h-2.5 w-2.5 text-stone-500 shrink-0" />
-                  <span>Listening</span>
-                </div>
-                <div className="space-y-1">
-                  <CompactTestLimitInput
-                    label="Newest free tests"
-                    value={getVal('listening_test_limit') ?? -1}
-                    onChange={(v) => onValueChange('listening_test_limit', v)}
-                  />
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {/* Reading */}
-              <div className="flex flex-col justify-between p-2 rounded-lg border border-stone-200/60 dark:border-white/6 bg-stone-50/40 dark:bg-white/[0.015] min-h-[88px]">
-                <div
-                  className={cn(
-                    MICRO,
-                    'flex items-center gap-1.5 text-stone-700 dark:text-stone-200 font-bold leading-none'
-                  )}
-                >
-                  <BookOpen className="h-2.5 w-2.5 text-stone-500 shrink-0" />
-                  <span>Reading</span>
-                </div>
-                <div className="flex items-center gap-1.5 py-1 text-[11px] font-medium text-stone-600 dark:text-stone-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[rgb(var(--signal-ok))] shrink-0" />
-                  <span className="font-semibold text-stone-800 dark:text-stone-100">
-                    Unlimited test starts
-                  </span>
-                </div>
-              </div>
-
-              {/* Listening */}
-              <div className="flex flex-col justify-between p-2 rounded-lg border border-stone-200/60 dark:border-white/6 bg-stone-50/40 dark:bg-white/[0.015] min-h-[88px]">
-                <div
-                  className={cn(
-                    MICRO,
-                    'flex items-center gap-1.5 text-stone-700 dark:text-stone-200 font-bold leading-none'
-                  )}
-                >
-                  <Headphones className="h-2.5 w-2.5 text-stone-500 shrink-0" />
-                  <span>Listening</span>
-                </div>
-                <div className="flex items-center gap-1.5 py-1 text-[11px] font-medium text-stone-600 dark:text-stone-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[rgb(var(--signal-ok))] shrink-0" />
-                  <span className="font-semibold text-stone-800 dark:text-stone-100">
-                    Unlimited test starts
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+        <ObjectiveStartsField tierName={tierName} getVal={getVal} onValueChange={onValueChange} />
 
         <FreeMockSetsField tierName={tierName} getVal={getVal} onValueChange={onValueChange} />
       </div>
@@ -487,7 +428,7 @@ const TierBody = ({
         <div className="h-6 flex items-center">
           {changed ? (
             <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-[rgb(var(--signal-warn))]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[rgb(var(--signal-warn))] animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[rgb(var(--signal-warn))]" />
               Unsaved
             </span>
           ) : activeLimitData.updated_at ? (
