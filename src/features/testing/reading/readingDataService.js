@@ -119,7 +119,7 @@ export async function fetchReadingData(
   { page = 1, pageSize = 32, existingData = null, starterOnly = false, freeLimit = -1 } = {}
 ) {
   const [{ data: testsData, totalCount }, takenCountsData] = await Promise.all([
-    fetchObjectiveCatalogue('reading', { page, pageSize, starterOnly, freeLimit }),
+    fetchObjectiveCatalogue('reading', { page, pageSize, starterOnly, freeLimit, user }),
     fetchTakenCounts(),
   ]);
 

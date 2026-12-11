@@ -74,6 +74,7 @@ const QUOTA_FIELDS = [
   'speaking_monthly_limit',
   'reading_test_limit',
   'listening_test_limit',
+  'free_mock_sets',
 ];
 
 const DEFAULT_QUOTAS = {
@@ -86,6 +87,7 @@ const DEFAULT_QUOTAS = {
   speaking_monthly_limit: 5,
   reading_test_limit: -1,
   listening_test_limit: -1,
+  free_mock_sets: 0,
 };
 
 const limitKey = (tier, currency) => `${tier}_${currency || 'ALL'}`;
@@ -173,6 +175,35 @@ const CompactTestLimitInput = ({ label, value, onChange }) => {
             'focus-visible:ring-1 focus-visible:ring-[#5a63df]',
             'disabled:opacity-60 disabled:bg-stone-100/70 dark:disabled:bg-white/[0.03] disabled:text-stone-400 dark:disabled:text-stone-500 disabled:cursor-not-allowed'
           )}
+        />
+      </div>
+    </div>
+  );
+};
+
+/** Free tier only: how many full mock sets open in every skill (web and app). */
+const FreeMockSetsField = ({ tierName, getVal, onValueChange }) => {
+  if (tierName !== 'free') return null;
+  return (
+    <div className="space-y-1.5 pt-2 border-t border-stone-100 dark:border-white/5">
+      <span
+        className={cn(
+          MICRO,
+          'text-stone-600 dark:text-stone-300 flex items-center gap-1.5 font-bold leading-none'
+        )}
+      >
+        <Layers className="w-3 h-3 text-stone-400 shrink-0" />
+        Free mock sets
+      </span>
+      <p className="text-[11px] leading-snug text-stone-500 dark:text-stone-400">
+        How many full mock sets (Mock Test 1, 2, …) a free learner can open in all four skills, on
+        the web and in the app. The start limits above still apply.
+      </p>
+      <div className="p-2 rounded-lg border border-stone-200/70 dark:border-white/6 bg-stone-50/50 dark:bg-white/[0.02]">
+        <CompactTestLimitInput
+          label="Open sets"
+          value={getVal('free_mock_sets') ?? 0}
+          onChange={(v) => onValueChange('free_mock_sets', v)}
         />
       </div>
     </div>
@@ -447,6 +478,8 @@ const TierBody = ({
             </div>
           )}
         </div>
+
+        <FreeMockSetsField tierName={tierName} getVal={getVal} onValueChange={onValueChange} />
       </div>
 
       {/* Footer */}

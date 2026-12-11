@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { applyFreeMockAccess, getFreeMockSets } from '@/features/testing/mock/freeMockAccess';
 
 // ---------------------------------------------------------------------------
 // Pure merge helpers
@@ -61,7 +62,15 @@ function safeObject(obj) {
   return obj && typeof obj === 'object' ? obj : {};
 }
 
-async function fetchPassages(offset, pageSize) {
+async function fetchPassages(user, offset, pageSize) {
+  const [result, freeMockSets] = await Promise.all([
+    queryPassages(offset, pageSize),
+    getFreeMockSets(user),
+  ]);
+  return { ...result, data: applyFreeMockAccess(result.data, freeMockSets) };
+}
+
+function queryPassages(offset, pageSize) {
   return supabase
     .from('passages')
     .select(
@@ -106,7 +115,7 @@ export async function fetchSpeakingData(user, page = 1, pageSize = 32, existingD
     data: testsData,
     count: totalCount,
     error: passageError,
-  } = await fetchPassages(offset, pageSize);
+  } = await fetchPassages(user, offset, pageSize);
   if (passageError) {
     console.error('Error fetching passages:', passageError);
   }

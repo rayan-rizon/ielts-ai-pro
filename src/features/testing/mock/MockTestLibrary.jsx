@@ -29,6 +29,7 @@ import {
   onlyMocks,
 } from './mockLibrary';
 import MockTestCard from './MockTestCard';
+import { applyFreeMockAccess, getFreeMockSets } from './freeMockAccess';
 import MockLibraryControls from './MockLibraryControls';
 
 const ALL_TAB = { id: 'all', label: 'All sets', icon: LayoutGrid };
@@ -36,8 +37,9 @@ const AVAILABLE_TAB = { id: 'available', label: 'Available', icon: Unlock };
 const IN_PROGRESS_TAB = { id: 'in-progress', label: 'In progress', icon: Clock };
 const COMPLETED_TAB = { id: 'completed', label: 'Completed', icon: CheckCircle2 };
 
-async function fetchMockSets(userId) {
-  const [papers, sessions] = await Promise.all([
+async function fetchMockSets(user) {
+  const userId = user?.id;
+  const [papers, sessions, freeMockSets] = await Promise.all([
     onlyMocks(
       supabase
         .from('library_passages')
@@ -52,10 +54,14 @@ async function fetchMockSets(userId) {
           .eq('user_id', userId)
           .order('created_at', { ascending: true })
       : Promise.resolve({ data: [] }),
+    getFreeMockSets(user),
   ]);
   if (papers.error) throw papers.error;
   // Sessions arrive oldest first, so the newest attempt per paper wins the map.
-  return { sets: groupMockSets(papers.data), sessions: mapUserSessions(sessions.data || []) };
+  return {
+    sets: groupMockSets(applyFreeMockAccess(papers.data, freeMockSets)),
+    sessions: mapUserSessions(sessions.data || []),
+  };
 }
 
 function getSetProgressFlags(set, sessions) {
@@ -171,7 +177,7 @@ export default function MockTestLibrary() {
   const isPaidUser = isAdmin || hasPaidAccess(user);
 
   const { data, loading } = useDataQuery(`mock-test-sets-${userId || 'anon'}`, () =>
-    fetchMockSets(userId)
+    fetchMockSets(user)
   );
 
   const sets = useMemo(() => data?.sets || [], [data?.sets]);

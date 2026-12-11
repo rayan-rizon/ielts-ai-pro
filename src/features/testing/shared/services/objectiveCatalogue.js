@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { applyFreeMockAccess, getFreeMockSets } from '@/features/testing/mock/freeMockAccess';
 
 const CATALOGUE_COLUMNS =
   'id,title,is_official_cambridge,cambridge_year,cambridge_test_number,test_type,test_format,is_active,total_questions,created_at,duration_minutes,access_tier';
@@ -49,10 +50,15 @@ async function fetchStarterPage(testType, offset, end, freeLimit) {
   };
 }
 
-export async function fetchObjectiveCatalogue(
-  testType,
-  { page, pageSize, starterOnly, freeLimit }
-) {
+export async function fetchObjectiveCatalogue(testType, options) {
+  const [result, freeMockSets] = await Promise.all([
+    fetchCataloguePage(testType, options),
+    getFreeMockSets(options.user),
+  ]);
+  return { ...result, data: applyFreeMockAccess(result.data, freeMockSets) };
+}
+
+async function fetchCataloguePage(testType, { page, pageSize, starterOnly, freeLimit }) {
   const offset = (page - 1) * pageSize;
   const end = offset + pageSize;
   if (starterOnly) return fetchStarterPage(testType, offset, end, freeLimit);

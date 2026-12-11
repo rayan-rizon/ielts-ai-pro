@@ -28,6 +28,8 @@ const DEFAULT_LIMITS = {
     // Matches the live Free setting, so a failed read never promises unlimited.
     reading_test_limit: 6,
     listening_test_limit: 6,
+    // A failed read shows no extra free mocks; the server still decides.
+    free_mock_sets: 0,
   },
   pro: {
     writing_monthly_limit: 100,
@@ -78,7 +80,7 @@ export async function fetchAllTierLimits(currency = 'ALL') {
     const { data, error } = await supabase
       .from('tier_rate_limits')
       .select(
-        'tier, currency, writing_monthly_limit, speaking_monthly_limit, writing_daily_limit, speaking_daily_limit, reading_test_limit, listening_test_limit'
+        'tier, currency, writing_monthly_limit, speaking_monthly_limit, writing_daily_limit, speaking_daily_limit, reading_test_limit, listening_test_limit, free_mock_sets'
       )
       .in('currency', [cacheKey, 'ALL']);
 
@@ -98,6 +100,7 @@ export async function fetchAllTierLimits(currency = 'ALL') {
         speaking_daily_limit: row.speaking_daily_limit,
         reading_test_limit: row.reading_test_limit,
         listening_test_limit: row.listening_test_limit,
+        free_mock_sets: row.free_mock_sets,
       };
     });
 
@@ -110,6 +113,7 @@ export async function fetchAllTierLimits(currency = 'ALL') {
         speaking_daily_limit: row.speaking_daily_limit,
         reading_test_limit: row.reading_test_limit,
         listening_test_limit: row.listening_test_limit,
+        free_mock_sets: row.free_mock_sets,
       };
     });
 

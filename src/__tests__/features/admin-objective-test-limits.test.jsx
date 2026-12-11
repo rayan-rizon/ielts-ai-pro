@@ -24,6 +24,7 @@ describe('admin objective test limits', () => {
       speaking_monthly_limit: 2,
       reading_test_limit: -1,
       listening_test_limit: -1,
+      free_mock_sets: 2,
     };
     mocks.list.mockResolvedValue(
       ['free', 'pro', 'premium', 'admin'].map((tier) => ({ ...base, tier }))
@@ -50,6 +51,10 @@ describe('admin objective test limits', () => {
     expect(listeningLimit.disabled).toBe(true);
     fireEvent.click(free.getAllByLabelText('Newest free tests unlimited')[0]);
     fireEvent.change(readingLimit, { target: { value: '5' } });
+    expect(free.getByText('Free mock sets')).toBeTruthy();
+    const mockSets = free.getByLabelText('Open sets limit');
+    expect(mockSets.value).toBe('2');
+    fireEvent.change(mockSets, { target: { value: '3' } });
     fireEvent.click(free.getByRole('button', { name: /^save$/i }));
     await waitFor(() =>
       expect(mocks.upsert).toHaveBeenCalledWith(
@@ -58,6 +63,7 @@ describe('admin objective test limits', () => {
         expect.objectContaining({
           reading_test_limit: 5,
           listening_test_limit: -1,
+          free_mock_sets: 3,
           daily_limit: 0,
           monthly_limit: 3,
           burst_limit: 3,
@@ -66,6 +72,7 @@ describe('admin objective test limits', () => {
     );
 
     const proCard = screen.getByText('pro tier').closest('.overflow-hidden');
+    expect(within(proCard).queryByText('Free mock sets')).toBeNull();
     expect(within(proCard).getAllByText('Unlimited test starts')).toHaveLength(2);
     expect(within(proCard).queryByLabelText('Newest free tests limit')).toBeNull();
   });

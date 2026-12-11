@@ -1120,6 +1120,7 @@ export type Database = {
         Row: {
           burst_limit: number;
           daily_limit: number;
+          free_mock_sets: number;
           id: string;
           monthly_limit: number;
           reading_test_limit: number;
@@ -1135,6 +1136,7 @@ export type Database = {
         Insert: {
           burst_limit?: number;
           daily_limit?: number;
+          free_mock_sets?: number;
           id?: string;
           monthly_limit?: number;
           reading_test_limit?: number;
@@ -1150,6 +1152,7 @@ export type Database = {
         Update: {
           burst_limit?: number;
           daily_limit?: number;
+          free_mock_sets?: number;
           id?: string;
           monthly_limit?: number;
           reading_test_limit?: number;

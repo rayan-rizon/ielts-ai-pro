@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const { from, rpc } = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
 vi.mock('@/lib/supabase', () => ({ supabase: { from, rpc } }));
+// The free-mock-sets read has its own tests; keep it off the catalogue mock here.
+vi.mock('@/lib/tierLimitsUtils', () => ({
+  fetchAllTierLimits: async () => ({ free: { free_mock_sets: 0 } }),
+}));
 vi.mock('@/features/testing/shared/services/practiceExposure', () => ({
   markPartlyPractised: async (rows) => rows,
 }));

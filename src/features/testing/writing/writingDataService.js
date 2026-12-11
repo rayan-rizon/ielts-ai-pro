@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { applyFreeMockAccess, getFreeMockSets } from '@/features/testing/mock/freeMockAccess';
 
 // ---------------------------------------------------------------------------
 // Taken counts + meta mergers (pure)
@@ -31,7 +32,15 @@ function mergeSessions(existingSessions, freshSessions) {
 // Supabase fetchers
 // ---------------------------------------------------------------------------
 
-async function fetchPassages(offset, pageSize) {
+async function fetchPassages(user, offset, pageSize) {
+  const [result, freeMockSets] = await Promise.all([
+    queryPassages(offset, pageSize),
+    getFreeMockSets(user),
+  ]);
+  return { ...result, data: applyFreeMockAccess(result.data, freeMockSets) };
+}
+
+function queryPassages(offset, pageSize) {
   return supabase
     .from('passages')
     .select(
@@ -91,7 +100,7 @@ export async function fetchWritingData(user, page = 1, pageSize = 32, existingDa
     data: testsData,
     count: totalCount,
     error: passageError,
-  } = await fetchPassages(offset, pageSize);
+  } = await fetchPassages(user, offset, pageSize);
   if (passageError) {
     console.error('Error fetching passages:', passageError);
   }

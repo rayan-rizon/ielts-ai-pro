@@ -14,6 +14,8 @@ interface TierRateLimitType {
   speaking_monthly_limit: number;
   reading_test_limit: number;
   listening_test_limit: number;
+  /** Free tier: full mock sets open in every skill; 0 none, -1 all. */
+  free_mock_sets?: number;
   created_at?: string;
   updated_at?: string;
   updated_by?: string;
