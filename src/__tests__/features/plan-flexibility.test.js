@@ -169,3 +169,19 @@ describe('reschedule migration', () => {
     );
   });
 });
+
+describe('reschedule day limit counts only the current plan', () => {
+  const sql = readFileSync(
+    resolve(process.cwd(), 'supabase/migrations/20261212023930_reschedule_counts_current_plan.sql'),
+    'utf8'
+  );
+
+  it("keeps the limits and ignores older plans' unfinished rows", () => {
+    expect(sql).toContain('v_day_limit constant integer := 240');
+    expect(sql).toContain('current_date + 30');
+    expect(sql).toContain('other.learning_path_id is not distinct from v_path_id');
+    expect(sql).toContain(
+      'grant execute on function public.reschedule_learning_path_activity(uuid, date) to authenticated'
+    );
+  });
+});

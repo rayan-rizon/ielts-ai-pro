@@ -210,9 +210,23 @@ export function lightenReentryDays(
   return lightDates;
 }
 
+const focusOf = (task: any) => `${task?.module}:${task?.evidence_key}`;
+
 /**
- * Brings missed work back after a roll, and restarts gently after a break.
- * Returns what changed so the plan can say so plainly.
+ * Missed tasks the new schedule does not already cover. A plan rebuilt from
+ * new results plans its focus areas afresh, so a missed task whose focus is
+ * already in it would only repeat that work.
+ */
+export function withoutPlannedFocus(missed: any[], schedule: Record<string, any[]>) {
+  const planned = new Set(flatTasks(schedule).map(focusOf));
+  return missed.filter((task) => !planned.has(focusOf(task)));
+}
+
+/**
+ * Brings missed work back after a roll or a rebuild from new results, and
+ * restarts gently after a break. A rebuild (`replanned`) skips missed tasks
+ * whose focus the new schedule already holds. Returns what changed so the plan
+ * can say so plainly.
  */
 export function recoverMissedWork({
   schedule,
@@ -223,6 +237,7 @@ export function recoverMissedWork({
   previousStartDate,
   availability,
   today,
+  replanned = false,
 }: {
   schedule: Record<string, any[]>;
   previousSchedule: Record<string, any[]> | null | undefined;
@@ -232,8 +247,11 @@ export function recoverMissedWork({
   previousStartDate: string;
   availability: any;
   today: string;
+  /** The schedule was rebuilt from new results rather than rolled forward. */
+  replanned?: boolean;
 }) {
-  const missed = findMissedTasks({ previousSchedule, activityDates, completedKeys, today });
+  const found = findMissedTasks({ previousSchedule, activityDates, completedKeys, today });
+  const missed = replanned ? withoutPlannedFocus(found, schedule) : found;
   const { carried } = carryMissedTasks(schedule, missed, { availability, today, completedKeys });
   const returning = isReturningAfterBreak({ lastCompletedDate, previousStartDate, today });
   const lightDates = returning ? lightenReentryDays(schedule, { availability, today }) : [];

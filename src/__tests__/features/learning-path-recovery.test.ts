@@ -6,6 +6,7 @@ import {
   lightenReentryDays,
   MAX_CARRIED_TASKS,
   recoverMissedWork,
+  withoutPlannedFocus,
 } from '../../../supabase/functions/_shared/learningPathRecovery';
 
 const TODAY = '2026-12-14'; // a Monday
@@ -250,5 +251,56 @@ describe('recovering a missed week end to end', () => {
     });
     expect(schedule[TODAY]).toHaveLength(1);
     expect(schedule[TODAY][0].carried_from).toBeTruthy();
+  });
+});
+
+describe('recovering missed work when new results rebuild the plan', () => {
+  const missedDrill = () =>
+    task(addDays(TODAY, -2), { module: 'reading', evidence_key: 'skill:headings' });
+  const missedMock = () =>
+    task(addDays(TODAY, -1), { module: 'writing', activity_type: 'practice_assessment' });
+
+  it('skips a missed task whose focus the new plan already holds', () => {
+    const drill = missedDrill();
+    const mock = missedMock();
+    const fresh = byDate([task(TODAY, { module: 'reading', evidence_key: 'skill:headings' })]);
+    expect(withoutPlannedFocus([drill, mock], fresh)).toEqual([mock]);
+  });
+
+  it('brings back missed work the rebuilt plan does not cover, and says so', () => {
+    const previous = byDate([missedDrill(), missedMock()]);
+    const fresh = byDate([
+      task(TODAY, { module: 'reading', evidence_key: 'skill:headings', priority: 'medium' }),
+      task(addDays(TODAY, 1), { module: 'listening', priority: 'medium' }),
+    ]);
+    const { schedule, recovery } = recoverMissedWork({
+      schedule: fresh,
+      previousSchedule: previous,
+      completedKeys: new Set(),
+      lastCompletedDate: addDays(TODAY, -3),
+      previousStartDate: addDays(TODAY, -3),
+      availability,
+      today: TODAY,
+      replanned: true,
+    });
+    expect(recovery).toMatchObject({ missed_count: 1, carried_count: 1 });
+    const carried = allTasks(schedule).filter((item) => item.carried_from);
+    expect(carried).toHaveLength(1);
+    expect(carried[0].module).toBe('writing');
+  });
+
+  it('a roll still carries everything it found', () => {
+    const { recovery } = recoverMissedWork({
+      schedule: byDate([
+        task(TODAY, { module: 'reading', evidence_key: 'skill:headings', priority: 'medium' }),
+      ]),
+      previousSchedule: byDate([missedDrill(), missedMock()]),
+      completedKeys: new Set(),
+      lastCompletedDate: addDays(TODAY, -3),
+      previousStartDate: addDays(TODAY, -3),
+      availability,
+      today: TODAY,
+    });
+    expect(recovery.missed_count).toBe(2);
   });
 });

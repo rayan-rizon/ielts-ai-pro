@@ -101,6 +101,49 @@ async function loadFinishedWork(supabase: any, userId: string, timezone: string)
   };
 }
 
+/** Dates the learner moved this plan's tasks to, by activity key; null when the read fails. */
+async function loadActivityDates(supabase: any, pathId: string, userId: string) {
+  const { data, error } = await supabase
+    .from('learning_path_activities')
+    .select('activity_key, scheduled_date')
+    .eq('learning_path_id', pathId)
+    .eq('user_id', userId);
+  if (error) {
+    console.error('Learning Path activity read failed', error);
+    return null;
+  }
+  return Object.fromEntries(
+    (data || [])
+      .filter((activity: any) => activity.activity_key)
+      .map((activity: any) => [activity.activity_key, activity.scheduled_date])
+  ) as Record<string, string | null>;
+}
+
+/**
+ * Brings missed work from the previous plan into a plan rebuilt from new
+ * results. Null (no change) for a first or legacy plan, or when a read fails:
+ * the new plan is still saved, only without recovery.
+ */
+async function recoverReplannedWork(
+  supabase: any,
+  { latest, userId, schedule, availability, today }: any
+) {
+  const previousStartDate =
+    latest?.path_data?.version === 2 ? getPlanStartDate(latest.path_data) : null;
+  if (!previousStartDate) return null;
+  const activityDates = await loadActivityDates(supabase, latest.id, userId);
+  if (!activityDates) return null;
+  return recoverRolledWeek(supabase, userId, {
+    schedule,
+    previousSchedule: latest.path_data.weekly_schedule,
+    activityDates,
+    previousStartDate,
+    availability,
+    today,
+    replanned: true,
+  });
+}
+
 /** Brings missed work back into a rolled week; null (no change) when finished work cannot be read. */
 async function recoverRolledWeek(
   supabase: any,
@@ -127,6 +170,13 @@ function recoveryMessage(recovery: any) {
   return carried
     ? `${sessions} moved into the coming days so ${carried === 1 ? 'it still gets' : 'they still get'} done.`
     : null;
+}
+
+/** Why the plan changed. A rebuild says its reason first, then what recovery brought back. */
+function planChangeMessage({ recovery, rolling, keptMessage, trigger, module }: any) {
+  const recovered = recoveryMessage(recovery);
+  if (rolling) return recovered || keptMessage || triggerMessage(trigger, module);
+  return [triggerMessage(trigger, module), recovered].filter(Boolean).join(' ');
 }
 
 const triggerMessage = (trigger: string, module?: string) => {
@@ -799,24 +849,14 @@ const handleRequest = async (req: Request) => {
     let keepsPreviousWeek = false;
     let recovery: ReturnType<typeof recoverMissedWork>['recovery'] | null = null;
     if (rolling) {
-      const { data: savedActivities, error: activityError } = await supabase
-        .from('learning_path_activities')
-        .select('activity_key, scheduled_date')
-        .eq('learning_path_id', latest.id)
-        .eq('user_id', profile.id);
-      if (activityError) {
-        console.error('Learning Path activity read failed', activityError);
+      const activityDates = await loadActivityDates(supabase, latest.id, profile.id);
+      if (!activityDates) {
         return errorResponse(
           'Your saved plan could not be loaded. It is unchanged. Please retry.',
           503,
           corsHeaders
         );
       }
-      const activityDates = Object.fromEntries(
-        (savedActivities || [])
-          .filter((activity: any) => activity.activity_key)
-          .map((activity: any) => [activity.activity_key, activity.scheduled_date])
-      );
       const previousHorizonDays = getPlanLength(latestPath);
       const freshStart = getRolledScheduleStart(
         previousStartDate as string,
@@ -859,6 +899,13 @@ const handleRequest = async (req: Request) => {
         recurringMistakes[0] || null
       );
     } else {
+      recovery = await recoverReplannedWork(supabase, {
+        latest,
+        userId: profile.id,
+        schedule: scheduleData.schedule,
+        availability,
+        today: localToday,
+      });
       scheduleData.schedule = mergeRecoveryTasks(scheduleData.schedule, latestPath, availability);
       scheduleData.schedule = scheduleRecurringRepair(
         scheduleData.schedule,
@@ -980,11 +1027,13 @@ const handleRequest = async (req: Request) => {
       recurring_mistakes: recurringMistakes,
       coach_summary:
         keepsPreviousWeek && latestPath.coach_summary ? latestPath.coach_summary : coach.summary,
-      why_plan_changed:
-        recoveryMessage(recovery) ||
-        (keepsPreviousWeek && latestPath.why_plan_changed
-          ? latestPath.why_plan_changed
-          : triggerMessage(effectiveTrigger, body?.module)),
+      why_plan_changed: planChangeMessage({
+        recovery,
+        rolling,
+        keptMessage: keepsPreviousWeek ? latestPath.why_plan_changed : null,
+        trigger: effectiveTrigger,
+        module: body?.module,
+      }),
       recovery,
       next_checkpoint: checkpoint,
       deterministic_fallback: keepsPreviousWeek
