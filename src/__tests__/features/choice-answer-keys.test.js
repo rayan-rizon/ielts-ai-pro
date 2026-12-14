@@ -47,6 +47,21 @@ describe('choice answer keys', () => {
     expect(rows.map((row) => row.isCorrect)).toEqual([true, true]);
   });
 
+  // The mobile app sends a pair as the option letters, e.g. ["E", "A"].
+  it('marks letter picks from the mobile app against a full-line key, in either order', () => {
+    const key = '["A. decorating","E. childcare"]';
+    const forward = gradeListeningPair(key, ['A', 'E']);
+    const reversed = gradeListeningPair(key, ['E', 'A']);
+    expect(forward.map((row) => row.isCorrect)).toEqual([true, true]);
+    expect(reversed.map((row) => row.isCorrect)).toEqual([true, true]);
+    expect(gradeListeningPair(key, ['A', 'D']).map((row) => row.isCorrect)).toEqual([true, false]);
+  });
+
+  it('never gives a mark for a letter that is not one of the options', () => {
+    const rows = gradeListeningPair('["A","E"]', ['F', 'Z']);
+    expect(rows.map((row) => row.isCorrect)).toEqual([false, false]);
+  });
+
   it('accepts the two picks in either order', () => {
     const key = '["C. delivering meals","E. childcare"]';
     const forward = gradeListeningPair(key, ['C. delivering meals', 'E. childcare']);
