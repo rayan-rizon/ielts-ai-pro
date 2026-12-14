@@ -13,6 +13,12 @@ describe('AudioPlayer Component', () => {
         disconnect() {}
       }
     );
+    if (!Element.prototype.hasPointerCapture) {
+      Element.prototype.hasPointerCapture = () => false;
+    }
+    if (!Element.prototype.scrollIntoView) {
+      Element.prototype.scrollIntoView = () => {};
+    }
   });
 
   afterEach(() => {
@@ -136,9 +142,18 @@ describe('AudioPlayer Component', () => {
     const { container } = render(<AudioPlayer src="/test-audio.mp3" />);
     const audioElement = container.querySelector('audio');
 
-    const rateSelects = screen.getAllByRole('combobox', { name: 'Audio playback speed' });
-    fireEvent.change(rateSelects[0], { target: { value: '1.25' } });
+    const rateSelect = screen.getByRole('combobox', { name: 'Audio playback speed' });
+    fireEvent.click(rateSelect);
+    fireEvent.click(screen.getByRole('option', { name: '1.25x' }));
 
     expect(audioElement.playbackRate).toBe(1.25);
+  });
+
+  it('uses a container-query root so narrow split panes stack cleanly without clipping', () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+    const { container } = render(<AudioPlayer src="/test-audio.mp3" />);
+
+    expect(container.firstChild).toHaveClass('@container');
+    expect(container.firstChild).not.toHaveClass('overflow-hidden');
   });
 });

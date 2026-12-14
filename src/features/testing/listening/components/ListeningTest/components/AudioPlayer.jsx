@@ -1,9 +1,25 @@
 import { usePairedAudio } from '@/features/testing/paired/usePairedAudio';
 import React, { useState, useEffect, useRef, useCallback, useImperativeHandle } from 'react';
-import { AlertCircle, Play, Pause, RotateCcw, RotateCw, Volume2 } from 'lucide-react';
+import * as SliderPrimitive from '@radix-ui/react-slider';
+import { AlertCircle, Gauge, Play, Pause, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Slider } from '@/components/ui/slider';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { NUM, PANEL, WELL } from '@/features/dashboard/components/primitives.jsx';
 import { cn } from '@/lib/cn';
+
+const PLAYBACK_RATES = [
+  { value: '0.75', label: '0.75x' },
+  { value: '1', label: '1.0x' },
+  { value: '1.25', label: '1.25x' },
+  { value: '1.5', label: '1.5x' },
+  { value: '2', label: '2.0x' },
+];
 
 /**
  * Format raw seconds into MM:SS string display.
@@ -428,12 +444,12 @@ function AudioStatusBanners({ audioError, onRetry, pairedAudio }) {
     <>
       {audioError && (
         <div
-          className="mt-2 flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
+          className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
           role="alert"
         >
-          <span className="flex items-center gap-2">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            {audioError}
+          <span className="flex min-w-0 items-center gap-2">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{audioError}</span>
           </span>
           <Button type="button" size="sm" variant="outline" onClick={onRetry}>
             Retry audio
@@ -441,11 +457,16 @@ function AudioStatusBanners({ audioError, onRetry, pairedAudio }) {
         </div>
       )}
       {pairedAudio?.active && (
-        <div className="text-xs" role="status">
-          Audio follows the shared test timeline.
-          {pairedAudio.interrupted && (
-            <span> Playback was interrupted; you have rejoined at the current position.</span>
-          )}
+        <div
+          className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300"
+          role="status"
+        >
+          <span>
+            Audio follows the shared test timeline.
+            {pairedAudio.interrupted && (
+              <span> Playback was interrupted; you have rejoined at the current position.</span>
+            )}
+          </span>
           {pairedAudio.blocked && (
             <Button size="sm" onClick={pairedAudio.enable}>
               Enable shared audio
@@ -454,6 +475,59 @@ function AudioStatusBanners({ audioError, onRetry, pairedAudio }) {
         </div>
       )}
     </>
+  );
+}
+
+function SkipTenIcon({ direction }) {
+  const isBack = direction === 'back';
+
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className="h-6 w-6" aria-hidden="true">
+      <path
+        d={isBack ? 'M 4.3 9.4 A 8.5 8.5 0 1 0 9.8 4.8' : 'M 19.7 9.4 A 8.5 8.5 0 1 1 14.2 4.8'}
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d={isBack ? 'M 12.2 2.2 L 9.2 4.8 L 12.2 7.2' : 'M 11.8 2.2 L 14.8 4.8 L 11.8 7.2'}
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <text
+        x="12"
+        y="16.2"
+        textAnchor="middle"
+        fill="currentColor"
+        fontSize="8.5"
+        fontWeight="700"
+        letterSpacing="-0.03em"
+        style={{ fontVariantNumeric: 'tabular-nums' }}
+      >
+        10
+      </text>
+    </svg>
+  );
+}
+
+function SkipButton({ direction, onClick }) {
+  const isBack = direction === 'back';
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={onClick}
+      className="h-9 w-9 shrink-0 rounded-full text-slate-500 hover:bg-[#5a63df]/10 hover:text-[#5a63df] active:scale-[0.96] dark:text-slate-400 dark:hover:bg-[#8f97ff]/15 dark:hover:text-[#a9afff] transition-[background-color,color,transform] duration-150"
+      title={isBack ? 'Back 10s' : 'Forward 10s'}
+      aria-label={isBack ? 'Seek backward 10 seconds' : 'Seek forward 10 seconds'}
+    >
+      <SkipTenIcon direction={direction} />
+    </Button>
   );
 }
 
@@ -481,7 +555,7 @@ function AudioPrimaryControls({
           onClick={() => {
             if (!isAwaitingStart) void onPlay();
           }}
-          className="rounded-full bg-[#5a63df] px-4 text-[10px] font-black uppercase tracking-wider text-white hover:bg-[#4a52c9]"
+          className="h-8 rounded-full bg-[#5a63df] px-3.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white whitespace-nowrap hover:bg-[#4a52c9] active:scale-[0.96] transition-[background-color,transform] duration-150"
         >
           {currentTime > 0 ? 'Resume audio' : 'Start audio'}
         </Button>
@@ -489,91 +563,87 @@ function AudioPrimaryControls({
     }
 
     return (
-      <div className="rounded-full bg-[#5a63df]/10 px-3 py-2 text-[10px] font-black uppercase tracking-wider text-[#5a63df] dark:bg-[#5a63df]/15 dark:text-[#a9afff]">
+      <div className="rounded-full border border-[#5a63df]/20 bg-[#5a63df]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#5a63df] whitespace-nowrap dark:border-[#5a63df]/25 dark:bg-[#5a63df]/15 dark:text-[#a9afff]">
         {examReview ? 'Audio complete' : 'Playing once'}
       </div>
     );
   }
 
   return (
-    <div className="flex items-center gap-2 sm:gap-4" data-oid="play-controls">
+    <div className="flex items-center gap-2">
       <Button
+        type="button"
         size="icon"
         aria-label={isPlaying ? 'Pause audio' : 'Play audio'}
-        className="h-10 w-10 sm:h-12 sm:w-12 shrink-0 rounded-full bg-[#5a63df] text-white hover:bg-[#4a52c9] hover:scale-105 active:scale-95 transition-all duration-300 border-none relative z-10"
+        className="h-9 w-9 @[440px]:h-10 @[440px]:w-10 shrink-0 rounded-full bg-[#5a63df] text-white hover:bg-[#4a52c9] active:scale-[0.96] transition-[background-color,transform] duration-150 border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df]/45 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-[#141319]"
         onClick={onTogglePlay}
-        data-oid="91.6o0_"
       >
-        {isPlaying ? (
-          <Pause className="h-4 w-4 sm:h-5 sm:w-5 fill-current" data-oid="pkaan-f" />
-        ) : (
-          <Play className="h-4 w-4 sm:h-5 sm:w-5 ml-0.5 sm:ml-1 fill-current" data-oid="1ootsw:" />
-        )}
+        <span className="relative flex h-4 w-4 items-center justify-center" aria-hidden="true">
+          <Pause
+            className={cn(
+              'absolute h-4 w-4 fill-current transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)]',
+              isPlaying ? 'scale-100 opacity-100 blur-0' : 'scale-50 opacity-0 blur-[2px]'
+            )}
+          />
+          <Play
+            className={cn(
+              'absolute h-4 w-4 ms-0.5 fill-current transition-[opacity,transform,filter] duration-200 ease-[cubic-bezier(0.2,0,0,1)]',
+              isPlaying ? 'scale-50 opacity-0 blur-[2px]' : 'scale-100 opacity-100 blur-0'
+            )}
+          />
+        </span>
       </Button>
 
-      <div className="flex items-center gap-0.5 sm:gap-1" data-oid="8m:tyid">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => onSkip(-10)}
-          className="h-8 w-8 sm:h-9 sm:w-9 text-slate-400 hover:text-[#5a63df] dark:text-slate-500 dark:hover:text-[#a9afff] hover:bg-[#5a63df]/10 dark:hover:bg-[#5a63df]/10 rounded-full transition-colors"
-          title="Back 10s"
-          aria-label="Seek backward 10 seconds"
-          data-oid="kd-tqao"
-        >
-          <RotateCcw className="h-4 w-4 sm:h-4.5 sm:w-4.5" data-oid="o6dm5_3" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => onSkip(10)}
-          className="h-8 w-8 sm:h-9 sm:w-9 text-slate-400 hover:text-[#5a63df] dark:text-slate-500 dark:hover:text-[#a9afff] hover:bg-[#5a63df]/10 dark:hover:bg-[#5a63df]/10 rounded-full transition-colors"
-          title="Forward 10s"
-          aria-label="Seek forward 10 seconds"
-          data-oid=".xod8v7"
-        >
-          <RotateCw className="h-4 w-4 sm:h-4.5 sm:w-4.5" data-oid="ytihwm7" />
-        </Button>
+      <div className="flex items-center gap-1">
+        <SkipButton direction="back" onClick={() => onSkip(-10)} />
+        <SkipButton direction="forward" onClick={() => onSkip(10)} />
       </div>
     </div>
   );
 }
 
-function RateSelectControl({ value, onChange, compact = false }) {
+function RateSelectControl({ value, onChange }) {
   return (
-    <div className="relative flex items-center">
-      <select
+    <Select value={String(value)} onValueChange={(next) => onChange(parseFloat(next))}>
+      <SelectTrigger
         aria-label="Audio playback speed"
         className={cn(
-          'appearance-none bg-transparent border-none focus:ring-0 p-0 pr-4 text-slate-700 dark:text-slate-200 font-bold cursor-pointer outline-none',
-          compact ? 'text-[11px]' : 'text-xs'
+          WELL,
+          'h-8 w-auto min-w-[78px] gap-1.5 rounded-lg border-[#e4e2f0] px-2.5 py-0 shadow-none hover:border-[#5a63df]/40 hover:bg-[#efedf9] focus:ring-2 focus:ring-[#5a63df]/25 data-[state=open]:border-[#5a63df]/50 dark:border-white/[0.08] dark:hover:border-[#8f97ff]/40 dark:hover:bg-white/10 dark:data-[state=open]:border-[#8f97ff]/50 [&>svg]:h-3.5 [&>svg]:w-3.5'
         )}
-        value={value}
-        onChange={(e) => onChange(parseFloat(e.target.value))}
       >
-        <option value="0.75">0.75x</option>
-        <option value="1">1.0x</option>
-        <option value="1.25">1.25x</option>
-        <option value="1.5">1.5x</option>
-        <option value="2">2.0x</option>
-      </select>
-      <span className="pointer-events-none absolute right-0 text-[9px] text-slate-400 dark:text-slate-500">
-        ▾
-      </span>
-    </div>
-  );
-}
-
-/**
- * Mobile-only playback rate selector.
- */
-function AudioMobileRateSelect({ playbackRate, onChange }) {
-  return (
-    <div className="flex sm:hidden items-center" data-oid="mobile-rate">
-      <div className="bg-[#f4f3fb] dark:bg-white/4 border border-[#e4e2f0] dark:border-white/[0.07] rounded-lg flex items-center px-2.5 py-1.5 transition-colors">
-        <RateSelectControl value={playbackRate} onChange={onChange} compact />
-      </div>
-    </div>
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
+          <Gauge
+            className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <span
+            className={cn(NUM, 'text-xs leading-none font-bold text-slate-700 dark:text-slate-100')}
+          >
+            <SelectValue />
+          </span>
+        </div>
+      </SelectTrigger>
+      <SelectContent
+        align="end"
+        sideOffset={6}
+        className="min-w-[116px] rounded-xl border-[#e4e2f0] bg-white p-1 shadow-md dark:border-white/10 dark:bg-[#17161d]"
+      >
+        {PLAYBACK_RATES.map((rate) => (
+          <SelectItem
+            key={rate.value}
+            value={rate.value}
+            className={cn(
+              NUM,
+              'cursor-pointer rounded-lg py-1.5 ps-2.5 pe-8 text-xs font-semibold text-slate-700 focus:bg-[#5a63df]/10 focus:text-[#5a63df] dark:text-slate-200 dark:focus:bg-[#8f97ff]/15 dark:focus:text-[#a9afff]'
+            )}
+          >
+            {rate.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -582,45 +652,53 @@ function AudioMobileRateSelect({ playbackRate, onChange }) {
  */
 function AudioProgressTrack({ examMode, currentTime, duration, onSeek }) {
   return (
-    <div className="flex-1 space-y-1 sm:space-y-1.5" data-oid="pf-:w_v">
+    <div className="w-full min-w-0 space-y-1 @[440px]:pt-1">
       {examMode ? (
-        <div
-          className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"
-          role="progressbar"
-          aria-label="Audio progress"
-          aria-valuemin={0}
-          aria-valuemax={Math.max(1, duration)}
-          aria-valuenow={currentTime}
-        >
+        <div className="flex h-4 w-full items-center">
           <div
-            className="h-full bg-[#5a63df] transition-[width] duration-300"
-            style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
-          />
+            className="h-1.5 w-full overflow-hidden rounded-full bg-[#e6e4f4] dark:bg-white/10"
+            role="progressbar"
+            aria-label="Audio progress"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(1, duration)}
+            aria-valuenow={currentTime}
+          >
+            <div
+              className="h-full rounded-full bg-[#5a63df] transition-[width] duration-300 dark:bg-[#8f97ff]"
+              style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
+            />
+          </div>
         </div>
       ) : (
-        <Slider
+        <SliderPrimitive.Root
           value={[currentTime]}
           max={duration || 100}
           step={0.1}
           onValueChange={onSeek}
-          className="cursor-pointer"
-          data-oid="ddbj:4n"
-        />
+          aria-label="Audio progress"
+          className="group relative flex h-4 w-full touch-none select-none items-center cursor-pointer"
+        >
+          <SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-[#e6e4f4] transition-colors duration-150 group-hover:bg-[#dcd9f0] dark:bg-white/10 dark:group-hover:bg-white/15">
+            <SliderPrimitive.Range className="absolute h-full rounded-full bg-[#5a63df] dark:bg-[#8f97ff]" />
+          </SliderPrimitive.Track>
+          <SliderPrimitive.Thumb className="block h-3.5 w-3.5 rounded-full border-2 border-[#5a63df] bg-white shadow-xs transition-transform duration-150 hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:pointer-events-none disabled:opacity-50 dark:border-[#8f97ff] dark:bg-[#141319] dark:focus-visible:ring-[#8f97ff]/40 dark:focus-visible:ring-offset-[#141319]" />
+        </SliderPrimitive.Root>
       )}
 
-      <div
-        className="flex justify-between text-[9px] sm:text-[10px] font-mono text-slate-400 font-medium"
-        data-oid="ez.tpii"
-      >
-        <span data-oid="ugcf26r">{formatTime(currentTime)}</span>
-        <span data-oid="bsseb.n">{formatTime(duration)}</span>
+      <div className={cn(NUM, 'flex items-center justify-between gap-2 text-[10px] leading-none')}>
+        <span className="whitespace-nowrap font-semibold text-slate-600 dark:text-slate-300">
+          {formatTime(currentTime)}
+        </span>
+        <span className="whitespace-nowrap font-medium text-slate-400 dark:text-slate-500">
+          {formatTime(duration)}
+        </span>
       </div>
     </div>
   );
 }
 
 /**
- * Secondary controls: Volume control (exam mode) or desktop playback rate selector (practice mode).
+ * Secondary controls: Volume control (exam mode) or playback rate selector (practice mode).
  */
 function AudioSecondaryControls({
   examMode,
@@ -629,32 +707,32 @@ function AudioSecondaryControls({
   playbackRate,
   onPlaybackRateChange,
 }) {
-  return (
-    <div className={cn('items-center', examMode ? 'flex' : 'hidden sm:flex')} data-oid="1dl5ed9">
-      <div
-        className="bg-[#f4f3fb] dark:bg-white/4 border border-[#e4e2f0] dark:border-white/[0.07] rounded-lg flex items-center px-2.5 py-1.5 transition-colors hover:border-[#5a63df]/30 dark:hover:border-[#5a63df]/30"
-        data-oid="2ht8gpv"
-      >
-        <Volume2
-          className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500 mr-2"
-          data-oid=".1qfdes"
-        />
+  if (!examMode) {
+    return <RateSelectControl value={playbackRate} onChange={onPlaybackRateChange} />;
+  }
 
-        {examMode ? (
-          <input
-            aria-label="Volume"
-            type="range"
-            min="0"
-            max="1"
-            step="0.05"
-            value={volume}
-            onChange={(event) => onVolumeChange(Number(event.target.value))}
-            className="w-20 accent-[#5a63df]"
-          />
-        ) : (
-          <RateSelectControl value={playbackRate} onChange={onPlaybackRateChange} />
-        )}
-      </div>
+  return (
+    <div
+      className={cn(
+        WELL,
+        'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[#e4e2f0] px-2.5 transition-colors hover:border-[#5a63df]/40 dark:border-white/[0.08] dark:hover:border-[#8f97ff]/40'
+      )}
+    >
+      <Volume2
+        className="h-3.5 w-3.5 shrink-0 text-slate-400 dark:text-slate-500"
+        strokeWidth={1.75}
+        aria-hidden="true"
+      />
+      <input
+        aria-label="Volume"
+        type="range"
+        min="0"
+        max="1"
+        step="0.05"
+        value={volume}
+        onChange={(event) => onVolumeChange(Number(event.target.value))}
+        className="w-16 @[360px]:w-20 accent-[#5a63df] cursor-pointer"
+      />
     </div>
   );
 }
@@ -705,37 +783,24 @@ const AudioPlayer = React.forwardRef(
 
     return (
       <div
-        className="bg-linear-to-b/srgb from-white to-[#faf9ff] dark:from-[#131315] dark:to-[#131315] rounded-xl shadow-2xs border border-[#e4e2f0] dark:border-white/[0.07] p-3 sm:p-3.5 relative overflow-hidden transition-all duration-300"
-        data-oid="gf2zoyb"
+        className={cn(
+          PANEL,
+          '@container relative w-full min-w-0 p-3 @[440px]:px-3.5 @[440px]:py-3 transition-colors duration-200'
+        )}
       >
-        <div
-          className="absolute inset-0 bg-linear-to-r/srgb from-[#5a63df]/4 via-transparent to-[#5a63df]/4 dark:from-[#5a63df]/10 dark:via-transparent dark:to-[#5a63df]/10 opacity-100 pointer-events-none"
-          data-oid="_gx.skv"
-        />
+        <div className="pointer-events-none absolute inset-0 rounded-[inherit] bg-linear-to-r/srgb from-[#5a63df]/4 via-transparent to-[#5a63df]/4 dark:from-[#5a63df]/10 dark:via-transparent dark:to-[#5a63df]/10" />
 
-        <audio
-          ref={audioRef}
-          src={src}
-          preload="metadata"
-          onError={player.handleAudioError}
-          data-oid="mjr6mvu"
-        />
+        <audio ref={audioRef} src={src} preload="metadata" onError={player.handleAudioError} />
 
-        <AudioStatusBanners
-          audioError={player.audioError}
-          onRetry={player.retryAudio}
-          pairedAudio={player.pairedAudio}
-        />
+        <div className="relative z-10">
+          <AudioStatusBanners
+            audioError={player.audioError}
+            onRetry={player.retryAudio}
+            pairedAudio={player.pairedAudio}
+          />
 
-        <div className="flex flex-col gap-3 sm:gap-4" data-oid="i9d8:lc">
-          <div
-            className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4"
-            data-oid="1z300in"
-          >
-            <div
-              className="flex items-center justify-between sm:justify-start gap-4"
-              data-oid="f1vtdk_"
-            >
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 @[440px]:grid-cols-[auto_minmax(0,1fr)_auto] @[440px]:gap-x-4">
+            <div className="col-start-1 row-start-1 min-w-0 justify-self-start">
               <AudioPrimaryControls
                 examMode={examMode}
                 examReview={examReview}
@@ -746,29 +811,26 @@ const AudioPlayer = React.forwardRef(
                 onPlay={player.playAudio}
                 onSkip={player.skipTime}
               />
-
-              {!examMode && (
-                <AudioMobileRateSelect
-                  playbackRate={player.playbackRate}
-                  onChange={player.handlePlaybackRateChange}
-                />
-              )}
             </div>
 
-            <AudioProgressTrack
-              examMode={examMode}
-              currentTime={player.currentTime}
-              duration={player.duration}
-              onSeek={player.handleSeek}
-            />
+            <div className="col-span-2 row-start-2 min-w-0 @[440px]:col-span-1 @[440px]:col-start-2 @[440px]:row-start-1">
+              <AudioProgressTrack
+                examMode={examMode}
+                currentTime={player.currentTime}
+                duration={player.duration}
+                onSeek={player.handleSeek}
+              />
+            </div>
 
-            <AudioSecondaryControls
-              examMode={examMode}
-              volume={player.volume}
-              onVolumeChange={player.handleVolumeChange}
-              playbackRate={player.playbackRate}
-              onPlaybackRateChange={player.handlePlaybackRateChange}
-            />
+            <div className="col-start-2 row-start-1 shrink-0 justify-self-end @[440px]:col-start-3 @[440px]:row-start-1">
+              <AudioSecondaryControls
+                examMode={examMode}
+                volume={player.volume}
+                onVolumeChange={player.handleVolumeChange}
+                playbackRate={player.playbackRate}
+                onPlaybackRateChange={player.handlePlaybackRateChange}
+              />
+            </div>
           </div>
         </div>
       </div>
