@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input';
 import { ClipboardList, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { motion, AnimatePresence } from 'framer-motion';
+import { isBlankAnswer } from '@/components/results/test-results-modal/resultStats';
 
 const ListeningTestSheet = ({
   showAnswerSheet,
@@ -138,7 +139,8 @@ const ListeningTestSheet = ({
       isCorrect = correctAnswersMap[answerKey].isCorrect === true;
       cAnswer = correctAnswersMap[answerKey].correctAnswer;
       // Override value with the pre-calculated user answer for display (crucial for multi-select)
-      if (correctAnswersMap[answerKey].userAnswer) {
+      // "(not selected)" marks a pair row with no pick: it shows as Not Answered.
+      if (!isBlankAnswer(correctAnswersMap[answerKey].userAnswer)) {
         value = correctAnswersMap[answerKey].userAnswer;
       }
     } else if (isFinished) {

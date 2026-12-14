@@ -35,6 +35,51 @@ export const normalizeAnswer = (answer) => {
   return String(answer).trim().toLowerCase().replace(/\s+/g, ' ');
 };
 
+const OPTION_PREFIX = /^\s*([a-z])\s*[.)]\s+/i;
+
+function optionLetter(option, index) {
+  const letter = String(option ?? '').match(OPTION_PREFIX)?.[1] || String.fromCharCode(65 + index);
+  return letter.toUpperCase();
+}
+
+function optionBody(text) {
+  return normalizeAnswer(String(text ?? '').replace(OPTION_PREFIX, ''));
+}
+
+/**
+ * The letter of the option a value names, whether it is stored as the letter
+ * ("B"), the whole option line ("B. cleaning") or the option text alone
+ * ("cleaning"). Null when the value names no option.
+ * @param {string} value
+ * @param {string[]} options - the question's option lines
+ * @returns {string|null}
+ */
+const hasOptions = (options) => Array.isArray(options) && options.length > 0;
+
+export function resolveOptionLetter(value, options) {
+  const text = normalizeAnswer(value);
+  if (!text || !hasOptions(options)) return null;
+  const letters = options.map(optionLetter);
+  if (/^[a-z]$/.test(text)) {
+    const letter = text.toUpperCase();
+    return letters.includes(letter) ? letter : null;
+  }
+  const index = options.findIndex((option) => normalizeAnswer(option) === text);
+  if (index >= 0) return letters[index];
+  const body = optionBody(text);
+  const bodyIndex = options.findIndex((option) => optionBody(option) === body);
+  return bodyIndex >= 0 ? letters[bodyIndex] : null;
+}
+
+/**
+ * The option line for a letter, as the question shows it, or null.
+ */
+export function optionForLetter(letter, options) {
+  if (!letter || !Array.isArray(options)) return null;
+  const index = options.findIndex((option, i) => optionLetter(option, i) === letter);
+  return index >= 0 ? String(options[index]) : null;
+}
+
 /**
  * Parse IELTS Cambridge answer format and generate all valid variations
  * Handles:
@@ -304,6 +349,20 @@ export const isAnswerCorrect = (userAnswer, correctAnswer) => {
 
     return false;
   });
+};
+
+/**
+ * A single choice answer is right when it names the same option as the key,
+ * however either is written. Values that name no option fall back to the
+ * text match.
+ */
+export const isChoiceAnswerCorrect = (userAnswer, correctAnswer, options) => {
+  if (typeof userAnswer === 'string' && typeof correctAnswer === 'string') {
+    const userLetter = resolveOptionLetter(userAnswer, options);
+    const keyLetter = resolveOptionLetter(correctAnswer, options);
+    if (userLetter && keyLetter) return userLetter === keyLetter;
+  }
+  return isAnswerCorrect(userAnswer, correctAnswer);
 };
 
 /**

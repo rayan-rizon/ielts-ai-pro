@@ -5,7 +5,13 @@
  * Answer validation is delegated to the shared utility for performance and consistency.
  */
 
-import { normalizeAnswer, isAnswerCorrect } from './answerValidation.js';
+import {
+  normalizeAnswer,
+  isAnswerCorrect,
+  isChoiceAnswerCorrect,
+  optionForLetter,
+  resolveOptionLetter,
+} from './answerValidation.js';
 import { calculateListeningBandScore as calculateListeningBandScoreFromRaw } from './bandScore.js';
 import { percentOf, standardizeResponseDetails } from './resultEvidence.js';
 
@@ -299,25 +305,35 @@ function parseMultiChoiceAnswerList(rawAnswer) {
 
 function scoreMultiOptionRow(opts) {
   const { idx, q, correctAnswers, matchedCorrectAnswers, unmatchedSelections, answersMap } = opts;
-  const correctAns = correctAnswers[idx] || '';
-  const wasMatched = matchedCorrectAnswers.has(correctAns);
+  const correct = correctAnswers[idx] || { token: '', label: '' };
+  const wasMatched = Boolean(correct.token) && matchedCorrectAnswers.has(correct.token);
 
   // A row the learner did not earn shows one of their *other* picks, so a
   // correct pick is never displayed twice and a wrong pick is never hidden.
   let userDisplay = '(not selected)';
   if (wasMatched) {
-    userDisplay = correctAns.toUpperCase();
+    userDisplay = correct.label.toUpperCase();
   } else if (unmatchedSelections.length > 0) {
-    userDisplay = unmatchedSelections.shift().toUpperCase();
+    userDisplay = unmatchedSelections.shift().label.toUpperCase();
   }
 
   const displayNum = q._displayStartNumber + idx;
   answersMap[`${q.id}_option_${idx}`] = {
     questionNumber: displayNum,
     userAnswer: userDisplay,
-    correctAnswer: correctAns ? correctAns.toUpperCase() : '—',
+    correctAnswer: correct.label ? correct.label.toUpperCase() : '—',
     isCorrect: wasMatched,
   };
+}
+
+/**
+ * One pick or key entry, compared by the option it names (its letter) so a
+ * key stored as "B", "B. cleaning" or "cleaning" all match the learner's pick.
+ */
+function toChoice(value, options) {
+  const letter = resolveOptionLetter(value, options);
+  const label = normalizeAnswer(letter ? optionForLetter(letter, options) : value);
+  return { token: letter || label, label };
 }
 
 /**
@@ -327,19 +343,23 @@ function scoreMultipleChoiceMulti({ q, answers, answersMap, size }) {
   const userAns = answers[q.id] || [];
   const rawCorrect = parseMultiChoiceAnswerList(q.correct_answer);
 
-  const correctAnswers = rawCorrect.map((a) => normalizeAnswer(a));
-  const userAnswers = Array.isArray(userAns) ? userAns.map((a) => normalizeAnswer(a)) : [];
+  const correctAnswers = rawCorrect.map((a) => toChoice(a, q.options));
+  const userAnswers = Array.isArray(userAns)
+    ? userAns.map((a) => toChoice(a, q.options)).filter((choice) => choice.token)
+    : [];
+  const correctTokens = new Set(correctAnswers.map((choice) => choice.token).filter(Boolean));
 
   const matchedCorrectAnswers = new Set();
-  userAnswers.forEach((userSelection) => {
-    if (correctAnswers.includes(userSelection) && !matchedCorrectAnswers.has(userSelection)) {
-      matchedCorrectAnswers.add(userSelection);
-    }
+  userAnswers.forEach(({ token }) => {
+    if (correctTokens.has(token)) matchedCorrectAnswers.add(token);
   });
 
-  const unmatchedSelections = [...new Set(userAnswers.filter(Boolean))].filter(
-    (selection) => !matchedCorrectAnswers.has(selection)
-  );
+  const seen = new Set();
+  const unmatchedSelections = userAnswers.filter(({ token }) => {
+    if (matchedCorrectAnswers.has(token) || seen.has(token)) return false;
+    seen.add(token);
+    return true;
+  });
 
   for (let idx = 0; idx < size; idx++) {
     scoreMultiOptionRow({
@@ -367,7 +387,10 @@ function scoreSingleQuestion({ q, answers, answersMap }) {
   const userAnswer = answers[q.id] || '';
 
   if (q.correct_answer) {
-    const isCorrect = isAnswerCorrect(userAnswer, q.correct_answer);
+    const isCorrect =
+      q.type === 'multiple_choice'
+        ? isChoiceAnswerCorrect(userAnswer, q.correct_answer, q.options)
+        : isAnswerCorrect(userAnswer, q.correct_answer);
     answersMap[q.id] = {
       questionNumber: formatSingleQuestionNumber(q),
       userAnswer: Array.isArray(userAnswer) ? userAnswer.join(', ') : userAnswer,

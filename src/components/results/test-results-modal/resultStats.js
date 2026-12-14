@@ -18,7 +18,7 @@ export const STATUS = {
   unknown: 'unknown',
 };
 
-const isBlankAnswer = (answer) =>
+export const isBlankAnswer = (answer) =>
   answer == null ||
   answer === '' ||
   answer === '(not selected)' ||

@@ -3,7 +3,12 @@
  * Eliminates duplicated scoring logic across the codebase.
  */
 
-import { normalizeAnswer, isAnswerCorrect } from './answerValidation.js';
+import {
+  normalizeAnswer,
+  isAnswerCorrect,
+  isChoiceAnswerCorrect,
+  resolveOptionLetter,
+} from './answerValidation.js';
 import { calculateReadingBandScore } from './bandScore.js';
 import { percentOf, standardizeResponseDetails } from './resultEvidence.js';
 
@@ -513,6 +518,16 @@ function parseMultiAnswers(rawAnswer) {
   return String(rawAnswer).split(/[,;]/).map(normalizeMultiChoiceAnswer).filter(Boolean);
 }
 
+/**
+ * Picks or key entries compared by the option each names, so a key stored as
+ * option text still matches the learner's "A. ..." pick.
+ */
+function parseChoiceLetters(rawAnswer, options) {
+  return parseMultiAnswers(rawAnswer).map(
+    (answer) => resolveOptionLetter(answer, options) || answer
+  );
+}
+
 function getMcqQuestionCount(q) {
   if (q.question_count) return parseInt(String(q.question_count), 10);
   if (q.question_number) {
@@ -555,8 +570,8 @@ function scoreMultiSelectMCQQuestion(q, answers, result) {
   if (questionCount <= 1) return null;
 
   result.total += questionCount;
-  const userAnswers = parseMultiAnswers(answers[q.id]);
-  const correctAnswers = parseMultiAnswers(q.correct_answer);
+  const userAnswers = parseChoiceLetters(answers[q.id], q.options);
+  const correctAnswers = parseChoiceLetters(q.correct_answer, q.options);
   const matchedAnswers = matchUnorderedMultiSelectAnswers(userAnswers, correctAnswers);
   const baseNum = q.question_number
     ? parseInt(String(q.question_number).match(/\d+/)?.[0], 10) || 1
@@ -617,7 +632,13 @@ function scoreStandardSingleQuestion(question, answers, result) {
   result.total++;
   const userAnswer = (answers[question.id] || '').trim();
   const correctAnswer = question.correct_answer || '';
-  const isCorrect = userAnswer === '' ? null : isAnswerCorrect(userAnswer, correctAnswer);
+  let isCorrect = null;
+  if (userAnswer !== '') {
+    isCorrect =
+      question.type === 'multiple_choice'
+        ? isChoiceAnswerCorrect(userAnswer, correctAnswer, question.options)
+        : isAnswerCorrect(userAnswer, correctAnswer);
+  }
 
   if (isCorrect === true) result.correct++;
   result.details.push({
