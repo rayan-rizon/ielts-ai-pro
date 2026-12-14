@@ -135,3 +135,34 @@ it('does not render "Everything in Free, plus" on the Pro pricing card', () => {
   );
   expect(screen.queryByText(/Everything in Free/i)).not.toBeInTheDocument();
 });
+
+describe('mobile purchases on the website', () => {
+  const store = { tier: 'premium', store: 'play_store', expires_at: '2099-01-01T00:00:00Z' };
+
+  it.each([
+    ['play_store', 'Google Play', 'play.google.com'],
+    ['app_store', 'App Store', 'apps.apple.com'],
+  ])('shows the %s plan without web checkout or stale Stripe controls', (provider, name, host) => {
+    show({
+      ...baseUser,
+      stripe_subscription_id: 'sub_old',
+      personal_subscription: { subscription_tier: 'free', subscription_end_date: null },
+      store_subscription: { ...store, store: provider },
+    });
+    expect(screen.queryByText('Basic learner')).toBeNull();
+    expect(screen.queryByText('Manage Stripe billing')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Manage in ' + name }).href).toContain(host);
+    expect(screen.getByText(/Premium plan/i)).toBeInTheDocument();
+  });
+
+  it('keeps both management options when plans overlap', () => {
+    show({
+      ...baseUser,
+      stripe_subscription_id: 'sub_current',
+      personal_subscription: { subscription_tier: 'pro', subscription_end_date: null },
+      store_subscription: store,
+    });
+    expect(screen.getByText('Manage Stripe billing')).toBeInTheDocument();
+    expect(screen.getByText('Manage in Google Play')).toBeInTheDocument();
+  });
+});

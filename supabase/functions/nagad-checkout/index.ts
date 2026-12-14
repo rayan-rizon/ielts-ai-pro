@@ -25,7 +25,11 @@ import {
   validateCsrfProtection,
 } from '../_shared/security.ts';
 import { computePlanCharge, resolvePriceBook } from '../_shared/planPricing.ts';
-import { existingAccessError, validateAppliedPromo } from '../_shared/checkoutEligibility.ts';
+import {
+  existingAccessError,
+  storeCheckoutBlock,
+  validateAppliedPromo,
+} from '../_shared/checkoutEligibility.ts';
 import { loadNagadAudience, nagadAvailability } from '../_shared/nagadAvailability.ts';
 import {
   clientIpv4,
@@ -112,6 +116,12 @@ serve(async (req: Request) => {
 
     const accessError = existingAccessError(user);
     if (accessError) return errorResponse(accessError, 409, cors, { code: 'already_subscribed' });
+
+    const learner = createClient(supabaseUrl, serviceKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const block = storeCheckoutBlock(await learner.rpc('get_my_institution_access'));
+    if (block) return errorResponse(block.message, block.status, cors);
 
     // Nagad settles taka only, so the price is always the Bangladesh row.
     const { data: settings } = await serviceClient

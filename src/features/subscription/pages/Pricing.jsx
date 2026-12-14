@@ -1,3 +1,4 @@
+import { manualCheckoutStatus } from '../services/billingProfile';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import DocumentHead from '@/components/shared/DocumentHead';
@@ -650,6 +651,27 @@ export default function Pricing() {
     }
   };
 
+  const verifyManualPayment = async (planTier, meta) => {
+    // Recheck before showing transfer instructions. Already-sent receipts
+    // must still be accepted if access changes during payment.
+    setIsLoading(true);
+    try {
+      const status = manualCheckoutStatus(await refetchUser(), user.auth_id);
+      if (status === 'unverified') {
+        const { toast } = await import('sonner');
+        toast.error('Unable to verify your plan. Please try again.');
+        return;
+      }
+      if (status === 'manage') {
+        window.location.assign('/settings?tab=subscription');
+        return;
+      }
+      startManualBdCheckout(planTier, meta.plan, meta.chargeAmount);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleUpgrade = async (planTier, checkoutRequest = null) => {
     const meta = getPlanPriceAndMeta({
       plans,
@@ -729,7 +751,7 @@ export default function Pricing() {
       }
     }
     if (useManualBdPayment) {
-      startManualBdCheckout(planTier, meta.plan, meta.chargeAmount);
+      await verifyManualPayment(planTier, meta);
       return;
     }
 
@@ -800,27 +822,30 @@ export default function Pricing() {
           transition={{ duration: 0.4, ease: 'easeOut' }}
           className="relative z-10 mx-auto max-w-7xl space-y-4 px-4 pb-14 pt-2 md:space-y-5 md:px-8 md:pt-3"
         >
-          <PricingHeaderSection
-            billingInterval={billingInterval}
-            setBillingInterval={setBillingInterval}
-            promoDiscount={promoDiscount}
-            onPromoApplied={handlePromoApplied}
-            coverageNote={coverageNote}
-          />
+          {!user?.store_subscription && (
+            <>
+              <PricingHeaderSection
+                billingInterval={billingInterval}
+                setBillingInterval={setBillingInterval}
+                promoDiscount={promoDiscount}
+                onPromoApplied={handlePromoApplied}
+                coverageNote={coverageNote}
+              />
 
-          <PricingPlansGrid
-            plans={plans}
-            billingInterval={billingInterval}
-            promoDiscount={promoDiscount}
-            selectedPlan={selectedPlan}
-            user={user}
-            isLoading={isLoading}
-            isPricingLoading={isPricingLoading}
-            onUpgrade={handleUpgrade}
-            offer={offerBanner}
-            onOfferExpired={handleOfferExpired}
-          />
-
+              <PricingPlansGrid
+                plans={plans}
+                billingInterval={billingInterval}
+                promoDiscount={promoDiscount}
+                selectedPlan={selectedPlan}
+                user={user}
+                isLoading={isLoading}
+                isPricingLoading={isPricingLoading}
+                onUpgrade={handleUpgrade}
+                offer={offerBanner}
+                onOfferExpired={handleOfferExpired}
+              />
+            </>
+          )}
           <SubscriptionManagementBanner
             user={user}
             isLoading={isLoading}

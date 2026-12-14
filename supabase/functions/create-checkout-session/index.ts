@@ -16,6 +16,7 @@
  * - Sanitized error messages (no internal details leaked)
  */
 
+import { storeCheckoutBlock } from '../_shared/checkoutEligibility.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   getCorsHeaders,
@@ -135,7 +136,7 @@ async function stripeRequest(endpoint: string, method: string, body?: Record<str
  * to the single regional row using it, else the global price.
  */
 async function loadPriceBook(
-  supabase: ReturnType<typeof createClient>,
+  supabase: typeof serviceClient,
   tier: string,
   country: string | null,
   legacyCurrency: string | null
@@ -296,6 +297,9 @@ Deno.serve(async (req: Request) => {
     if (userError || !userData) {
       return errorResponse('User not found', 404, corsHeaders);
     }
+
+    const block = storeCheckoutBlock(await supabase.rpc('get_my_institution_access'));
+    if (block) return errorResponse(block.message, block.status, corsHeaders);
 
     // Campaign attribution is accepted only when the delivery belongs to the
     // authenticated profile. A copied URL must never credit another learner's

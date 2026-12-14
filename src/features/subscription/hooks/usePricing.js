@@ -1,3 +1,4 @@
+import { billingProfile } from '../services/billingProfile';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { User } from '@/entities';
@@ -73,7 +74,7 @@ export function usePricing(defaultPlans, options = {}) {
   const { data: user, refetch: refetchUser } = useQuery({
     queryKey: ['user', 'me'],
     queryFn: () => User.me(),
-    staleTime: 5 * 60 * 1000,
+    refetchOnMount: 'always',
   });
 
   // Fetch pricing configuration and location
@@ -97,7 +98,7 @@ export function usePricing(defaultPlans, options = {}) {
   }, [pricingConfig, defaultPlans]);
 
   return {
-    user: user?.personal_subscription ? { ...user, ...user.personal_subscription } : user,
+    user: billingProfile(user),
     refetchUser,
     plans,
     detectedCountry: pricingConfig?.userCountry,

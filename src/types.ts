@@ -6,6 +6,11 @@ export interface UserProfile {
   country?: string | null;
   role: 'user' | 'admin';
   subscription_tier?: 'free' | 'pro' | 'premium';
+  store_subscription?: {
+    tier: 'pro' | 'premium';
+    store: 'app_store' | 'play_store';
+    expires_at: string;
+  } | null;
   personal_subscription?: {
     subscription_tier: 'free' | 'pro' | 'premium';
     subscription_end_date: string | null;

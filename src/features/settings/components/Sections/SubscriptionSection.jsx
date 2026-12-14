@@ -28,8 +28,72 @@ import {
   TILE,
 } from '@/features/dashboard/components/primitives';
 
-export default function SubscriptionSection({
-  user: accessUser,
+import {
+  webBillingProfile,
+  storeManagement,
+} from '@/features/subscription/services/billingProfile';
+
+function StorePlan({ subscription }) {
+  const { name, url } = storeManagement(subscription.store);
+  return (
+    <section className={cn(PANEL, 'p-4 sm:p-5')}>
+      <PanelTitle label={subscription.tier === 'premium' ? 'Premium plan' : 'Pro plan'} accent />
+      <Pill tone="ok">{name}</Pill>
+      <p className={cn(MUTED, 'my-2 text-xs')}>
+        Access until {format(new Date(subscription.expires_at), 'MMMM dd, yyyy')} on web and mobile.
+      </p>
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-xs font-bold text-[#5a63df]"
+      >
+        Manage in {name}
+      </a>
+    </section>
+  );
+}
+
+function InstitutionPlan({ institution }) {
+  return (
+    <section className={cn(PANEL, 'p-4 sm:p-5')}>
+      <PanelTitle label={`Access provided by ${institution.name}`} accent />
+      <Pill tone={institution.status === 'active' ? 'ok' : 'warn'}>
+        {institution.tier} · {institution.status}
+      </Pill>
+      <p className={cn(MUTED, 'mt-2 text-xs')}>
+        {institution.status === 'waiting'
+          ? 'Your seat is reserved and will start when your current paid access ends. A recurring personal subscription can postpone activation. Manage personal billing below if you want it to end.'
+          : `Institution access until ${format(new Date(institution.access_until), 'MMMM dd, yyyy')}. Your institution manages this access.`}
+      </p>
+      {institution.waiting && (
+        <p className={cn(MUTED, 'mt-2 text-xs')}>
+          Your next institution seat is reserved and will start after current access ends.
+        </p>
+      )}
+    </section>
+  );
+}
+
+export default function BillingSections({ user: accessUser, ...controls }) {
+  const institution = accessUser?.institution_access;
+  const store = accessUser?.store_subscription;
+  const web = webBillingProfile(accessUser);
+  return (
+    <div className="space-y-3">
+      {institution && <InstitutionPlan institution={institution} />}
+
+      {(!store || web.subscription_tier !== 'free') && (
+        <SubscriptionSection {...controls} user={web} institution={institution} />
+      )}
+      {store && <StorePlan subscription={store} />}
+    </div>
+  );
+}
+
+function SubscriptionSection({
+  user,
+  institution,
   isOpeningPortal,
   isCancelling,
   showCancelDialog,
@@ -38,35 +102,12 @@ export default function SubscriptionSection({
   handleToggleCancellation,
   navigate,
 }) {
-  const institution = accessUser?.institution_access;
-  const user = accessUser?.personal_subscription
-    ? { ...accessUser, ...accessUser.personal_subscription }
-    : accessUser;
   const isFree = user?.subscription_tier === 'free' || !user?.subscription_tier;
   const hasStripeSubscription = Boolean(user?.stripe_customer_id && user?.stripe_subscription_id);
   const isCancellingScheduled = hasStripeSubscription && !!user?.cancel_at_period_end;
 
   return (
-    <div className="space-y-3">
-      {institution && (
-        <section className={cn(PANEL, 'p-4 sm:p-5')}>
-          <PanelTitle label={`Access provided by ${institution.name}`} accent />
-          <Pill tone={institution.status === 'active' ? 'ok' : 'warn'}>
-            {institution.tier} · {institution.status}
-          </Pill>
-          <p className={cn(MUTED, 'mt-2 text-xs')}>
-            {institution.status === 'waiting'
-              ? 'Your seat is reserved and will start when your current paid access ends. A recurring personal subscription can postpone activation. Manage personal billing below if you want it to end.'
-              : `Institution access until ${format(new Date(institution.access_until), 'MMMM dd, yyyy')}. Your institution manages this access.`}
-          </p>
-          {institution.waiting && (
-            <p className={cn(MUTED, 'mt-2 text-xs')}>
-              Your next institution seat is reserved and will start after current access ends.
-            </p>
-          )}
-        </section>
-      )}
-
+    <>
       <div className={cn(PANEL, 'p-4 sm:p-5')}>
         <PanelTitle label={institution ? 'Personal subscription' : 'Current subscription'} accent />
         <p className={cn('-mt-2 mb-4 text-xs font-medium', MUTED)}>
@@ -296,6 +337,6 @@ export default function SubscriptionSection({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

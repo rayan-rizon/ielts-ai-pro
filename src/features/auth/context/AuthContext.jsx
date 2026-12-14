@@ -200,6 +200,22 @@ const isProfileMatchingUser = (profile, userId) => {
   return profile.auth_id === userId || profile.id === userId;
 };
 
+async function loadReturningProfile(userId) {
+  const { supabase, User } = await loadAuthDependencies();
+  const {
+    data: { session },
+    error,
+  } = await supabase.auth.getSession();
+  if (error || session?.user.id !== userId) return null;
+  void User.updateLastActive();
+  const [profile, { queryClient, queryKeys }] = await Promise.all([
+    User.me(),
+    import('@/lib/queryClient'),
+  ]);
+  if (!profile?.personal_subscription || !isProfileMatchingUser(profile, userId)) return null;
+  return { session, profile, queryClient, queryKeys };
+}
+
 const hasLocalAuthSession = () => {
   if (typeof window === 'undefined') return false;
   try {
@@ -649,20 +665,17 @@ export const AuthProvider = ({ children }) => {
   // Revalidate session when tab becomes visible
   // This ensures the session is still valid after returning from another tab
   useEffect(() => {
+    let revision = 0;
     const handleVisibilityChange = async () => {
+      const request = ++revision;
       if (document.visibilityState === 'visible' && user) {
         try {
-          const { supabase, User } = await loadAuthDependencies();
-          const {
-            data: { session },
-            error,
-          } = await supabase.auth.getSession();
-          if (!error && session?.user) {
-            setUser(session.user);
-            console.info('[Visibility] Session revalidated on tab focus');
-            // Update last_active when tab becomes visible
-            void User.updateLastActive();
-          }
+          const result = await loadReturningProfile(user.id);
+          if (!result || request !== revision) return;
+          const { session, profile, queryClient, queryKeys } = result;
+          setUser(session.user);
+          setUserProfile(profile);
+          queryClient.setQueryData(queryKeys.user.me(), profile);
         } catch (error) {
           console.warn('[Visibility] Session revalidation failed:', error);
           // Don't clear user on error - let explicit SIGNED_OUT handle that
@@ -679,6 +692,7 @@ export const AuthProvider = ({ children }) => {
     window.addEventListener('userProfileUpdated', handleProfileUpdate);
 
     return () => {
+      revision++;
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('userProfileUpdated', handleProfileUpdate);
     };

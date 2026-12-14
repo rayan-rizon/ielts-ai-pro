@@ -75,3 +75,18 @@ export async function validateAppliedPromo(
     discount_value: Number(promo.discount_value),
   };
 }
+
+// Use the request's authenticated client. A service-role RPC has no learner identity.
+export function storeCheckoutBlock({ data, error }: { data: unknown; error: unknown }) {
+  const unavailable = { status: 503, message: 'Unable to verify your plan. Please try again.' };
+  if (error || !data) return unavailable;
+  if (typeof data !== 'object' || !('store_subscription' in data)) return unavailable;
+  if (data.store_subscription !== null) {
+    return {
+      status: 409,
+      message:
+        'You already have an app purchase. Manage it in Plan & Billing before buying another plan.',
+    };
+  }
+  return null;
+}

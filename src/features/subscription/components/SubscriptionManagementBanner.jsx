@@ -2,9 +2,20 @@ import React from 'react';
 import { m } from 'framer-motion';
 
 export default function SubscriptionManagementBanner({ user, isLoading, handleOpenPortal }) {
-  if (user?.subscription_tier === 'free') return null;
+  if (!user || user.subscription_tier === 'free') return null;
+  if (user.store_subscription) {
+    return (
+      <p className="text-center text-sm">
+        Your {user.store_subscription.tier === 'premium' ? 'Premium' : 'Pro'} app plan includes web
+        access.{' '}
+        <a className="font-bold text-[#5a63df]" href="/settings?tab=subscription">
+          Manage in Plan &amp; Billing
+        </a>
+      </p>
+    );
+  }
 
-  const showSupport = !user?.stripe_customer_id || !user?.stripe_subscription_id;
+  const showSupport = !user.stripe_customer_id || !user.stripe_subscription_id;
 
   return (
     <m.div

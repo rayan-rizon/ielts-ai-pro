@@ -53,6 +53,21 @@ describe('pricing page picks the plan length from the exam date', () => {
     pricingState.user = null;
   });
 
+  it('replaces checkout with subscription management for an app plan', () => {
+    pricingState.user = {
+      ...learner(null),
+      subscription_tier: 'pro',
+      store_subscription: { tier: 'pro', store: 'play_store', expires_at: '2099-12-01' },
+    };
+    render(<Pricing />);
+    expect(screen.getByRole('link', { name: 'Manage in Plan & Billing' })).toHaveAttribute(
+      'href',
+      '/settings?tab=subscription'
+    );
+    expect(screen.queryByText('Switch to this plan')).toBeNull();
+    expect(screen.queryByText('Move to Free')).toBeNull();
+  });
+
   it('defaults to the 3-Month Pass when the exam is more than 45 days away', async () => {
     pricingState.user = learner('2026-12-10');
     render(<Pricing />);
