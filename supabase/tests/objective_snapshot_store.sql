@@ -26,6 +26,14 @@ begin
  if exists(select 1 from objective_private.attempts where session_id in ('40000000-0000-4000-8000-0000000000b1','40000000-0000-4000-8000-0000000000b2') and snapshot is not null) then
   raise exception 'Attempt still keeps its own copy'; end if;
 
+ -- A save, and the same save sent again, both reply with the full paper.
+ a:=public.objective_test_state('20000000-0000-4000-8000-0000000000b1','save','40000000-0000-4000-8000-0000000000b2',
+  '{"answers":{"q":"B"},"expected_revision":0,"request_id":"50000000-0000-4000-8000-0000000000b1"}');
+ b:=public.objective_test_state('20000000-0000-4000-8000-0000000000b1','save','40000000-0000-4000-8000-0000000000b2',
+  '{"answers":{"q":"B"},"expected_revision":0,"request_id":"50000000-0000-4000-8000-0000000000b1"}');
+ if a->'snapshot' is distinct from paper or b->'snapshot' is distinct from paper then raise exception 'Save reply lost the paper'; end if;
+ if (a->>'revision')::int is distinct from 1 or a-'completed_now' is distinct from b-'completed_now' then raise exception 'Save replay changed the attempt'; end if;
+
  auth:=public.objective_test_state('20000000-0000-4000-8000-0000000000b1','authorize','40000000-0000-4000-8000-0000000000b1');
  if auth#>'{attempt,snapshot}' is distinct from paper then raise exception 'Authorize reply lost the paper'; end if;
  done:=public.objective_test_state('20000000-0000-4000-8000-0000000000b1','submit','40000000-0000-4000-8000-0000000000b1',
