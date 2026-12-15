@@ -76,7 +76,7 @@ describe('AnalyticsService.getOverview', () => {
     });
     // The successful action-queue read is retained; only the failed overview
     // read is retried.
-    expect(mocks.rpc).toHaveBeenCalledTimes(4);
+    expect(mocks.rpc).toHaveBeenCalledTimes(5);
   });
 
   it('keeps the overview usable before the activity-history migration is available', async () => {
@@ -118,6 +118,7 @@ describe('report help costs in AI spend', () => {
   const answer = (costReply) =>
     mocks.rpc.mockImplementation(async (name) => {
       if (name === 'get_report_assist_cost') return costReply;
+      if (name === 'get_speaking_turn_cost') return { data: null, error: { code: 'PGRST202' } };
       if (name === 'get_admin_overview_with_signup_sources') return { data: priced, error: null };
       if (name === 'get_admin_active_users') return { data: activeUsers, error: null };
       return { data: actions, error: null };
@@ -142,5 +143,74 @@ describe('report help costs in AI spend', () => {
     answer({ data: null, error: { code: 'PGRST202', message: 'not found' } });
     const { kpis } = await AnalyticsService.getOverview(30);
     expect(kpis.aiCost).toEqual(priced.kpis.aiCost);
+  });
+});
+
+describe('live Speaking turn costs in AI spend', () => {
+  const overview = {
+    kpis: {
+      aiCost: { usd: 0.4, prevUsd: 0.5, perActiveUser: 0.004 },
+      active: { value: 100 },
+      paying: { total: 5 },
+    },
+    economics: {
+      costPerCompletedTest: 0.02,
+      costPerPayingUser: 0.08,
+      completedTests: 20,
+      costCoverage: 81,
+    },
+  };
+  const turnCost = {
+    usd: 0.11,
+    prevUsd: 0.01,
+    customerUsd: 0.1,
+    turns: 143,
+    providerCalls: 400,
+    unpricedCalls: 12,
+    prevProviderCalls: 300,
+    prevUnpricedCalls: 60,
+  };
+  const answer = (reply) =>
+    mocks.rpc.mockImplementation(async (name) => {
+      if (name === 'get_speaking_turn_cost') return reply;
+      if (name === 'get_report_assist_cost') return { data: null, error: { code: 'PGRST202' } };
+      if (name === 'get_admin_overview_with_signup_sources') return { data: overview, error: null };
+      if (name === 'get_admin_active_users') return { data: activeUsers, error: null };
+      return { data: actions, error: null };
+    });
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it('adds turns to every AI cost on the page', async () => {
+    answer({ data: turnCost, error: null });
+    const { kpis, economics } = await AnalyticsService.getOverview(7);
+    expect(kpis.aiCost).toEqual({
+      usd: 0.51,
+      prevUsd: 0.51,
+      perActiveUser: 0.005,
+      speakingTurnUsd: 0.11,
+      speakingTurns: 143,
+      providerCalls: 400,
+      unpricedCalls: 12,
+      previousIncomplete: true,
+    });
+    expect(economics).toMatchObject({
+      costPerCompletedTest: 0.025,
+      costPerPayingUser: 0.1,
+      costCoverage: 97,
+    });
+  });
+
+  it('trusts the trend once the previous period is priced', async () => {
+    answer({ data: { ...turnCost, prevUnpricedCalls: 5 }, error: null });
+    const { kpis } = await AnalyticsService.getOverview(7);
+    expect(kpis.aiCost.previousIncomplete).toBe(false);
+  });
+
+  it('keeps the usual figures if the function is not there yet', async () => {
+    answer({ data: null, error: { code: 'PGRST202', message: 'not found' } });
+    const result = await AnalyticsService.getOverview(7);
+    expect(result.kpis.aiCost).toEqual(overview.kpis.aiCost);
+    expect(result.economics).toEqual(overview.economics);
   });
 });

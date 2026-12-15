@@ -33,6 +33,7 @@ import ServiceStatusStrip from '../ServiceStatusStrip';
 import { SignupSourceMark, channelMeta } from '../shared/signupChannel';
 import { countryName, countryShortLabel } from '../shared/country';
 import { NUM, MICRO, PANEL, WELL, Kpi, InfoTip, SectionLabel, Tip } from '../ui/primitives';
+import { AiSpendSummary, AiSpendTip } from './AiSpendDetails';
 
 const SEVERITY = {
   high: 'bg-[rgb(var(--signal-fault))]',
@@ -208,18 +209,19 @@ const RevenueKpi = ({ kpis, displayDays }) => (
   />
 );
 
-const reportHelpNote = (aiCost) =>
-  aiCost?.reportHelpCalls
-    ? ` · $${aiCost.reportHelpUsd.toFixed(3)} report help (${aiCost.reportHelpCalls})`
-    : '';
-
 const AiSpendKpi = ({ kpis, displayDays }) => (
   <Kpi
     label={`AI spend · ${displayDays}d`}
     value={`$${Number(kpis.aiCost?.usd ?? 0).toFixed(2)}`}
-    delta={<Delta value={kpis.aiCost?.usd} previous={kpis.aiCost?.prevUsd} invert />}
-    sub={`$${Number(kpis.aiCost?.perActiveUser ?? 0).toFixed(3)} per active · ${kpis.aiCost?.pricedCalls ?? 0}/${kpis.aiCost?.totalCalls ?? 0} calls priced${reportHelpNote(kpis.aiCost)}`}
-    tip="Reported AI provider cost, including Writing report translations and Band 7/8 versions. Unpriced calls are excluded."
+    delta={
+      kpis.aiCost?.previousIncomplete ? (
+        <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400')}>baseline building</span>
+      ) : (
+        <Delta value={kpis.aiCost?.usd} previous={kpis.aiCost?.prevUsd} invert />
+      )
+    }
+    sub={<AiSpendSummary aiCost={kpis.aiCost} />}
+    tip={<AiSpendTip aiCost={kpis.aiCost} />}
   />
 );
 

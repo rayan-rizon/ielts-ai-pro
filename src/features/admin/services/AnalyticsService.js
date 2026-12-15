@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { readAdminRpc } from './adminReadRpc';
 import { withReportHelpCost } from './reportHelpCost';
+import { addSpeakingTurnCost, readSpeakingTurnCost } from './speakingTurnCost';
 
 const getActiveUsers = async (days) => {
   try {
@@ -27,12 +28,19 @@ const getOverviewSnapshot = async (days) => {
     comparisonBasis: 'legacy_latest_only',
   };
 
-  const kpis = await withReportHelpCost(overviewResult?.kpis, days);
+  const [kpisWithReportHelp, speakingTurnCost] = await Promise.all([
+    withReportHelpCost(overviewResult?.kpis, days),
+    readSpeakingTurnCost(days),
+  ]);
+  const overview = addSpeakingTurnCost(
+    { ...overviewResult, kpis: kpisWithReportHelp },
+    speakingTurnCost
+  );
 
   return {
-    ...overviewResult,
+    ...overview,
     kpis: {
-      ...kpis,
+      ...overview.kpis,
       active: activeUsers,
     },
     actions: actionResult || [],
