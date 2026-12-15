@@ -166,7 +166,10 @@ export function ReadingTestProvider({ children }) {
   const getLatestState = useCallback(() => store.getState(), []);
 
   // Memoize dispatch value to prevent unnecessary re-renders
-  const dispatchValue = useMemo(() => ({ dispatch, getLatestState }), [dispatch, getLatestState]);
+  const dispatchValue = useMemo(
+    () => ({ dispatch, getLatestState, saveNow }),
+    [dispatch, getLatestState, saveNow]
+  );
 
   // For backward compatibility, provide context values
   return (

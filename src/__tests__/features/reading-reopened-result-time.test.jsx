@@ -83,4 +83,24 @@ describe('Reading result reopened later', () => {
     });
     expect(results.timeMetrics).toEqual({ totalTimeSpent: 48 });
   });
+
+  it('keeps the passage times and answer changes saved with a server-graded session', async () => {
+    const results = await reopen(
+      { ...passage, serverResult: { bandScore: 2, correctAnswers: 2, correctAnswersMap: {} } },
+      {
+        id: 'done-session',
+        is_completed: true,
+        score: 2,
+        actual_duration_seconds: 1044,
+        user_responses: {},
+        content_data: {
+          timeMetrics: { totalTimeSpent: 1044 },
+          passageTimes: { 0: 600, 1: 300, 2: 144 },
+          answerChangeCounts: { 'q-1': 2 },
+        },
+      }
+    );
+    expect(results.passageTimes).toEqual({ 0: 600, 1: 300, 2: 144 });
+    expect(results.answerChangeCounts).toEqual({ 'q-1': 2 });
+  });
 });

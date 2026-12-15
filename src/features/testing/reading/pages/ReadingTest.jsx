@@ -105,6 +105,7 @@ import { useTestNotes } from '../components/ReadingTest/hooks/useTestNotes';
 import { useSentenceAssistant } from '../components/ReadingTest/hooks/useSentenceAssistant';
 import { getPassageBody, rangeToOffsets } from '../components/ReadingTest/utils/passageHighlights';
 import { isReadingAssistantAvailable } from '../services/readingAiService';
+import { saveReadingExit } from '../services/readingExitSave';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useReadingTestStore } from '../store/useReadingTestStore';
 import ObjectiveLimitPaywall from '@/features/testing/shared/components/ObjectiveLimitPaywall';
@@ -125,7 +126,7 @@ function ReadingTestContent() {
   const { id } = useParams();
   const ctxState = useReadingTestState();
   const { isSaving, lastSaved } = ctxState;
-  const { dispatch, getLatestState } = useReadingTestDispatch();
+  const { dispatch, getLatestState, saveNow } = useReadingTestDispatch();
   // TimeRemaining removed from render scope for performance!
 
   // Gamification - using shared hook. Confetti itself now fires once, from
@@ -1030,25 +1031,17 @@ function ReadingTestContent() {
                 handleExit();
                 return;
               }
-              if (session && session.id) {
-                const exitTime = getLatestState().timeRemaining;
-                try {
-                  await supabase
-                    .from('test_sessions')
-                    .update({
-                      user_responses: answers,
-                      content_data: {
-                        ...session.content_data,
-                        time_remaining: exitTime,
-                        highlights: getLatestState().highlights,
-                        notes: getLatestState().notes,
-                        last_saved_at: new Date().toISOString(),
-                      },
-                    })
-                    .eq('id', session.id);
-                } catch (e) {
-                  console.error('Exit save failed', e);
-                }
+              try {
+                await saveReadingExit({
+                  client: supabase,
+                  session,
+                  answers,
+                  state: getLatestState(),
+                  isFinished,
+                  saveNow,
+                });
+              } catch (e) {
+                console.error('Exit save failed', e);
               }
               handleExit();
             }}

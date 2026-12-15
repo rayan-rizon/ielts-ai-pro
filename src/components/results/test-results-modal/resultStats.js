@@ -157,6 +157,19 @@ export function withStoredTimeSpent(results, session) {
   return seconds ? { ...results, timeMetrics: { ...stored, totalTimeSpent: seconds } } : results;
 }
 
+/**
+ * The server's result holds the grading only. Passage times and answer changes
+ * are saved on the session, so a reopened server-graded Reading result takes
+ * them from there.
+ */
+export function withSavedAttemptDetails(serverResult, contentData = {}) {
+  return {
+    passageTimes: contentData.passageTimes || {},
+    answerChangeCounts: contentData.answerChangeCounts || {},
+    ...serverResult,
+  };
+}
+
 export function formatDuration(seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0) return null;
   const m = Math.floor(seconds / 60);

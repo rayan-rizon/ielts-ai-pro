@@ -38,7 +38,10 @@ import {
 } from '@/features/testing/shared/testMode';
 import { useExamDeadline } from '@/features/testing/shared/hooks/useExamDeadline';
 import { trackAppEvent } from '@/lib/tracking';
-import { withStoredTimeSpent } from '@/components/results/test-results-modal/resultStats';
+import {
+  withSavedAttemptDetails,
+  withStoredTimeSpent,
+} from '@/components/results/test-results-modal/resultStats';
 
 export function useReadingTestLogic(
   initialId,
@@ -184,7 +187,6 @@ export function useReadingTestLogic(
             }
 
             if (existingSession.is_completed) {
-              console.log('Session is completed, loading results...');
               setIsFinished(true);
               dispatch({ type: 'FINISH_TEST' });
 
@@ -198,7 +200,7 @@ export function useReadingTestLogic(
               let results;
 
               if (passage.serverResult) {
-                results = passage.serverResult;
+                results = withSavedAttemptDetails(passage.serverResult, contentData);
               } else if (contentData.sectionStats && contentData.sectionStats.length > 0) {
                 // Use stored data if available
                 results = {
@@ -417,6 +419,7 @@ export function useReadingTestLogic(
                 highlights: getLatestState().highlights,
                 notes: getLatestState().notes,
                 answerChangeCounts: getLatestState().answerChangeCounts,
+                passageTimes: options.passageTimes,
               },
             })
           : null;

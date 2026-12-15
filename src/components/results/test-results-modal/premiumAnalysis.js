@@ -1,5 +1,6 @@
 import { LISTENING_RAW_SCORE_THRESHOLDS, READING_RAW_SCORE_THRESHOLDS } from '@/lib/ieltsBandScore';
 import { QUESTION_TYPE_LABELS } from './utils';
+import { isBlankAnswer } from './resultStats';
 
 const FREE_TEXT_TYPES = new Set([
   'gap_fill',
@@ -178,7 +179,7 @@ export function classifyTypeTrend(entry, recentSessions) {
 
 function buildTypeLosses(testResults, responseDetails, recentSessions) {
   const skippedByType = responseDetails.reduce((acc, response) => {
-    if (!response.type || String(response.userAnswer ?? '').trim()) return acc;
+    if (!response.type || !isBlankAnswer(response.userAnswer)) return acc;
     acc[response.type] = (acc[response.type] || 0) + 1;
     return acc;
   }, {});
@@ -215,8 +216,7 @@ function buildErrorBuckets(responseDetails, answerChangeCounts) {
 
   responseDetails.forEach((response) => {
     if (response.isCorrect === true) return;
-    const userAnswer = String(response.userAnswer ?? '').trim();
-    if (!userAnswer) {
+    if (isBlankAnswer(response.userAnswer)) {
       buckets.skipped.push(response);
       return;
     }
