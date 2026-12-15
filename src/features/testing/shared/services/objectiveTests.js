@@ -2,6 +2,10 @@ import { supabase } from '@/lib/supabase';
 import { getSupabaseFunctionHeaders } from '@/lib/csrf';
 
 export const serverScoringEnabled = () => import.meta.env.VITE_SERVER_SCORING_ENABLED === 'true';
+// The database is in us-east-2. objective-tests makes several database calls
+// per request, so it runs there (~500 ms instead of ~1,270 ms from Mumbai). The
+// region goes in the query string: an x-region header fails the CORS preflight.
+const OBJECTIVE_TESTS = 'objective-tests?forceFunctionRegion=us-east-2';
 const revisions = new Map();
 const pendingSaves = new Map();
 
@@ -9,7 +13,7 @@ export async function objectiveRequest(action, data) {
   const fingerprint = action === 'save' ? JSON.stringify(data) : null;
   if (fingerprint && !pendingSaves.has(fingerprint))
     pendingSaves.set(fingerprint, crypto.randomUUID());
-  const { data: result, error } = await supabase.functions.invoke('objective-tests', {
+  const { data: result, error } = await supabase.functions.invoke(OBJECTIVE_TESTS, {
     headers: getSupabaseFunctionHeaders(),
     body: {
       action,
