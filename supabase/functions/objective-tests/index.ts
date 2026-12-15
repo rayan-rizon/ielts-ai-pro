@@ -7,6 +7,7 @@ import {
   unfinishedSnapshot,
   validateAnswers,
 } from '../_shared/objective-scoring/paired.js';
+import { gradeSubmission } from '../_shared/objective-scoring/submissionAnalysis.js';
 
 // Staged endpoint: clients switch only after the all-library audit and UI rollout.
 Deno.serve(async (req: Request) => {
@@ -94,7 +95,10 @@ Deno.serve(async (req: Request) => {
       if (!attempt.completed_at)
         attempt = await state(body.action, {
           answers: body.answers,
-          result: body.action === 'submit' ? gradeSnapshot(snapshot, body.answers) : undefined,
+          result:
+            body.action === 'submit'
+              ? gradeSubmission(snapshot, body.answers, body.metadata)
+              : undefined,
           metadata: body.metadata || {},
           expected_revision: body.expectedRevision,
           request_id: body.requestId,
