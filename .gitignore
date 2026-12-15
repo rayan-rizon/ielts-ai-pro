@@ -127,3 +127,6 @@ Nagad/
 
 # Generated IELTS mock tests (repo is public; tests live in the DB)
 .mock-bank/
+
+# Impeccable design hook cache (local tool state)
+.impeccable/
