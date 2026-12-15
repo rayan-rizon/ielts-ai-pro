@@ -1,7 +1,10 @@
 import { supabase } from '@/lib/supabase';
 import { getSupabaseFunctionHeaders } from '@/lib/csrf';
 
-export const serverScoringEnabled = () => import.meta.env.VITE_SERVER_SCORING_ENABLED === 'true';
+// Reading and Listening are graded on the server, the same way the mobile app
+// grades them. VITE_SERVER_SCORING_ENABLED=false in the build settings is the off
+// switch: it brings back browser grading without a code change.
+export const serverScoringEnabled = () => import.meta.env.VITE_SERVER_SCORING_ENABLED !== 'false';
 // The database is in us-east-2. objective-tests makes several database calls
 // per request, so it runs there (~500 ms instead of ~1,270 ms from Mumbai). The
 // region goes in the query string: an x-region header fails the CORS preflight.
