@@ -97,6 +97,21 @@ export const isDatabaseId = (id: unknown): id is string =>
   typeof id === 'string' && DATABASE_ID_PATTERN.test(id);
 
 /**
+ * The attempt objective-tests keeps for a test, or null for a finished test it
+ * cannot load. A test finished before the server kept attempts has none there,
+ * so its result opens from the saved session, as the mobile app does. Any other
+ * failure still reaches the learner.
+ */
+async function loadFromServer(session: TestSession | null, passageId: string) {
+  try {
+    return await objectiveRequest('load', session ? { sessionId: session.id } : { passageId });
+  } catch (error) {
+    if (session?.is_completed) return null;
+    throw error;
+  }
+}
+
+/**
  * Initialize a test (Reading or Listening) with batched queries.
  */
 export async function initializeTest({
@@ -157,21 +172,20 @@ export async function initializeTest({
       if (error) throw error;
       resolvedSession = sessions?.[0] || null;
     }
-    const loaded = await objectiveRequest(
-      'load',
-      resolvedSession ? { sessionId: resolvedSession.id } : { passageId }
-    );
-    if (loaded.snapshot.testData.test_type !== type)
-      throw new Error('This link belongs to a different test');
-    return {
-      ...loaded.snapshot,
-      testData: { ...loaded.snapshot.testData, serverResult: loaded.result },
-      session:
-        resolvedSession && loaded.answers
-          ? { ...resolvedSession, user_responses: loaded.answers }
-          : resolvedSession,
-      user: userData,
-    };
+    const loaded = await loadFromServer(resolvedSession, passageId);
+    if (loaded) {
+      if (loaded.snapshot.testData.test_type !== type)
+        throw new Error('This link belongs to a different test');
+      return {
+        ...loaded.snapshot,
+        testData: { ...loaded.snapshot.testData, serverResult: loaded.result },
+        session:
+          resolvedSession && loaded.answers
+            ? { ...resolvedSession, user_responses: loaded.answers }
+            : resolvedSession,
+        user: userData,
+      };
+    }
   }
 
   // Step 2: Parallel fetch - get passage AND questions
