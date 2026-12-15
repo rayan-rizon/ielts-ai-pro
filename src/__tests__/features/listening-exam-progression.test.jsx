@@ -150,4 +150,26 @@ describe('Listening exam start and progression', () => {
       expect(mocks.start).not.toHaveBeenCalled();
     }
   );
+
+  it('shows the saved time spent when a server-graded result is reopened', async () => {
+    window.history.replaceState({}, '', '/listening-test/done-session?view-results=true');
+    mocks.initialize.mockResolvedValue({
+      testData: { ...testData, serverResult: { bandScore: 2, correctAnswers: 2, answersMap: {} } },
+      questions,
+      user: mocks.user,
+      session: {
+        id: 'done-session',
+        is_completed: true,
+        test_mode: 'practice',
+        created_at: new Date().toISOString(),
+        duration_minutes: 33,
+        actual_duration_seconds: 1962,
+        user_responses: { 'q-1': 'answer' },
+        content_data: { timeMetrics: { totalTimeSpent: 1962 } },
+      },
+    });
+    renderHook(() => useListeningTestLogic());
+    await waitFor(() => expect(store.getState().testResults?.bandScore).toBe(2));
+    expect(store.getState().testResults.timeMetrics).toEqual({ totalTimeSpent: 1962 });
+  });
 });

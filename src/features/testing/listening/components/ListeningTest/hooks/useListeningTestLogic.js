@@ -37,6 +37,7 @@ import { trackAppEvent } from '@/lib/tracking';
 import { invalidateLearnerPracticeQueries, queryClient } from '@/lib/queryClient';
 
 import { loadAudioDuration, recoverListeningExamTiming } from '../utils/examAudio';
+import { withStoredTimeSpent } from '@/components/results/test-results-modal/resultStats';
 
 export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpired } = {}) => {
   const paired = usePairedTest();
@@ -185,7 +186,7 @@ export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpire
                 );
               const storedMetrics = existingSession.content_data || {};
               const hydratedResults = {
-                ...results,
+                ...withStoredTimeSpent(results, existingSession),
                 responseDetails: storedMetrics.responseDetails || results.responseDetails,
                 answerChangeCounts: storedMetrics.answerChangeCounts || {},
                 durationMinutes: existingSession.duration_minutes || null,

@@ -143,6 +143,20 @@ export function resolveTimeSpent(testResults) {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
+/**
+ * A reopened result is rebuilt from the server's result or recalculated, and
+ * neither carries the time spent. The session row keeps it: in
+ * content_data.timeMetrics, or for older sessions only in actual_duration_seconds.
+ */
+export function withStoredTimeSpent(results, session) {
+  if (!results || resolveTimeSpent(results)) return results;
+  const stored = session?.content_data?.timeMetrics;
+  const seconds =
+    resolveTimeSpent({ timeMetrics: stored }) ??
+    resolveTimeSpent({ timeMetrics: { totalTimeSpent: session?.actual_duration_seconds } });
+  return seconds ? { ...results, timeMetrics: { ...stored, totalTimeSpent: seconds } } : results;
+}
+
 export function formatDuration(seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0) return null;
   const m = Math.floor(seconds / 60);

@@ -38,6 +38,7 @@ import {
 } from '@/features/testing/shared/testMode';
 import { useExamDeadline } from '@/features/testing/shared/hooks/useExamDeadline';
 import { trackAppEvent } from '@/lib/tracking';
+import { withStoredTimeSpent } from '@/components/results/test-results-modal/resultStats';
 
 export function useReadingTestLogic(
   initialId,
@@ -234,7 +235,7 @@ export function useReadingTestLogic(
                 results.bandScore = existingSession.score ?? results.bandScore;
               }
 
-              setTestResults(results);
+              setTestResults(withStoredTimeSpent(results, existingSession));
 
               if (viewResults) {
                 setShowResults(true);
