@@ -304,3 +304,26 @@ describe('recovering missed work when new results rebuild the plan', () => {
     expect(recovery.missed_count).toBe(2);
   });
 });
+
+describe('recoveryMessage', () => {
+  it('welcomes a returning learner and names the work that came back', async () => {
+    const { recoveryMessage } =
+      await import('../../../supabase/functions/_shared/learningPathRecovery');
+    expect(recoveryMessage({ returning_after_break: true, carried_count: 2 })).toBe(
+      'Welcome back. The next two study days are lighter, and 2 missed sessions from last week are back in the plan.'
+    );
+    expect(recoveryMessage({ returning_after_break: true, carried_count: 0 })).toBe(
+      'Welcome back. The next two study days are lighter so you can restart without a backlog.'
+    );
+  });
+
+  it('says where missed sessions went, and nothing when nothing moved', async () => {
+    const { recoveryMessage } =
+      await import('../../../supabase/functions/_shared/learningPathRecovery');
+    expect(recoveryMessage({ carried_count: 1 })).toBe(
+      '1 missed session moved into the coming days so it still gets done.'
+    );
+    expect(recoveryMessage({ carried_count: 0 })).toBeNull();
+    expect(recoveryMessage(null)).toBeNull();
+  });
+});

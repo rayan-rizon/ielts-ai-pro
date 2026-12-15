@@ -37,7 +37,7 @@ import {
   summarizeEvidence,
   summarizeVocabularyEvidence,
 } from '../_shared/learningPathV2.ts';
-import { recoverMissedWork } from '../_shared/learningPathRecovery.ts';
+import { recoverMissedWork, recoveryMessage } from '../_shared/learningPathRecovery.ts';
 import {
   errorResponse,
   finalizeApiUsage,
@@ -155,21 +155,6 @@ async function recoverRolledWeek(
   const finished = await loadFinishedWork(supabase, userId, input.availability.timezone);
   if (!finished) return null;
   return recoverMissedWork({ ...input, ...finished }).recovery;
-}
-
-/** Plain words for what recovery changed; null when nothing did. */
-function recoveryMessage(recovery: any) {
-  if (!recovery) return null;
-  const carried = Number(recovery.carried_count) || 0;
-  const sessions = `${carried} missed session${carried === 1 ? '' : 's'}`;
-  if (recovery.returning_after_break) {
-    return carried
-      ? `Welcome back. The next two study days are lighter, and ${sessions} from last week ${carried === 1 ? 'is' : 'are'} back in the plan.`
-      : 'Welcome back. The next two study days are lighter so you can restart without a backlog.';
-  }
-  return carried
-    ? `${sessions} moved into the coming days so ${carried === 1 ? 'it still gets' : 'they still get'} done.`
-    : null;
 }
 
 /** Why the plan changed. A rebuild says its reason first, then what recovery brought back. */

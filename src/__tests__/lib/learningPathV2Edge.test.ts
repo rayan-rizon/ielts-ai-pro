@@ -87,8 +87,13 @@ describe('missed-work recovery in the edge function', () => {
     expect(source).toContain('if (!finished) return null;');
   });
 
-  it('tells the learner plainly what came back', () => {
-    expect(source).toContain('recoveryMessage(recovery) ||');
-    expect(source).toContain('Welcome back. The next two study days are lighter');
+  // The wording itself is tested in learning-path-recovery.test.ts.
+  it('tells the learner plainly what came back, before older plan notes', () => {
+    expect(source).toContain(
+      "import { recoverMissedWork, recoveryMessage } from '../_shared/learningPathRecovery.ts';"
+    );
+    expect(source).toContain(
+      'if (rolling) return recovered || keptMessage || triggerMessage(trigger, module);'
+    );
   });
 });

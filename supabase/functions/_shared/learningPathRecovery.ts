@@ -265,3 +265,18 @@ export function recoverMissedWork({
     },
   };
 }
+
+/** Plain words for what recovery changed; null when nothing did. */
+export function recoveryMessage(recovery: any) {
+  if (!recovery) return null;
+  const carried = Number(recovery.carried_count) || 0;
+  const sessions = `${carried} missed session${carried === 1 ? '' : 's'}`;
+  if (recovery.returning_after_break) {
+    return carried
+      ? `Welcome back. The next two study days are lighter, and ${sessions} from last week ${carried === 1 ? 'is' : 'are'} back in the plan.`
+      : 'Welcome back. The next two study days are lighter so you can restart without a backlog.';
+  }
+  return carried
+    ? `${sessions} moved into the coming days so ${carried === 1 ? 'it still gets' : 'they still get'} done.`
+    : null;
+}
