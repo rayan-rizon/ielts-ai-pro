@@ -12,7 +12,27 @@ const OBJECTIVE_TESTS = 'objective-tests?forceFunctionRegion=us-east-2';
 const revisions = new Map();
 const pendingSaves = new Map();
 
-export async function objectiveRequest(action, data) {
+const queues = new Map();
+
+/**
+ * Requests for one session go one at a time. Each carries the revision the last
+ * answer returned, so a submit sent while a save was still in flight carried an
+ * old revision and the server refused it (409 "changed in another tab").
+ */
+export function objectiveRequest(action, data) {
+  const key = data?.sessionId;
+  if (!key) return sendObjectiveRequest(action, data);
+  const previous = queues.get(key) || Promise.resolve();
+  const request = previous.catch(() => {}).then(() => sendObjectiveRequest(action, data));
+  queues.set(key, request);
+  const release = () => {
+    if (queues.get(key) === request) queues.delete(key);
+  };
+  request.then(release, release);
+  return request;
+}
+
+async function sendObjectiveRequest(action, data) {
   const fingerprint = action === 'save' ? JSON.stringify(data) : null;
   if (fingerprint && !pendingSaves.has(fingerprint))
     pendingSaves.set(fingerprint, crypto.randomUUID());
