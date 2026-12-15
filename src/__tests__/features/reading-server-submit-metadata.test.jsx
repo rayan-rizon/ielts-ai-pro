@@ -51,7 +51,7 @@ vi.mock('@/lib/supabase', () => {
 import { useReadingTestLogic } from '@/features/testing/reading/components/ReadingTest/hooks/useReadingTestLogic';
 
 describe('server-graded Reading submit', () => {
-  it('sends the time spent on each passage with the answers', async () => {
+  it('sends passage times and flagged questions with the answers', async () => {
     mocks.initialize.mockResolvedValue({
       testData: { id: 'passage-1', test_type: 'reading', sections: [] },
       questions: [{ id: 'q-1', question_number: 1, type: 'true_false_not_given' }],
@@ -71,7 +71,11 @@ describe('server-graded Reading submit', () => {
       },
     });
     const { result } = renderHook(() =>
-      useReadingTestLogic('live-session', { user: mocks.user, awardXP: vi.fn() })
+      useReadingTestLogic('live-session', {
+        user: mocks.user,
+        awardXP: vi.fn(),
+        flaggedQuestions: new Set(['q-1']),
+      })
     );
     await act(async () => {
       await result.current.loadTest('live-session');
@@ -83,7 +87,10 @@ describe('server-graded Reading submit', () => {
     expect(mocks.objectiveRequest).toHaveBeenCalledWith(
       'submit',
       expect.objectContaining({
-        metadata: expect.objectContaining({ passageTimes: { 0: 600, 1: 300 } }),
+        metadata: expect.objectContaining({
+          passageTimes: { 0: 600, 1: 300 },
+          flaggedQuestions: ['q-1'],
+        }),
       })
     );
   });

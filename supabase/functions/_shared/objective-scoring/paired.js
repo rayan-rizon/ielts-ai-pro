@@ -74,10 +74,20 @@ export function prepareSnapshot(passage, rows) {
   return snapshot;
 }
 
-export function gradeSnapshot(snapshot, answers) {
+export function gradeSnapshot(snapshot, answers, flaggedQuestions = null) {
   return snapshot.testData.test_type === 'reading'
-    ? calculateTestResults(snapshot.questions, answers, snapshot.testData.sections)
-    : calculateListeningTestResults(snapshot.questions, answers, snapshot.testData.content);
+    ? calculateTestResults(
+        snapshot.questions,
+        answers,
+        snapshot.testData.sections,
+        flaggedQuestions
+      )
+    : calculateListeningTestResults(
+        snapshot.questions,
+        answers,
+        snapshot.testData.content,
+        flaggedQuestions
+      );
 }
 
 // Neither shared summaries nor active test payloads carry answer keys or explanations.

@@ -33,9 +33,19 @@ export function submissionAnalysis(testType, result, answers, metadata) {
   };
 }
 
+/**
+ * The question ids the learner flagged, or null when the client sent no list
+ * (older apps), so "not recorded" stays distinct from "nothing flagged".
+ */
+function flaggedList(metadata) {
+  const list = metadata?.flaggedQuestions;
+  if (!Array.isArray(list) || list.length > 400) return null;
+  return list.every((id) => typeof id === 'string' || typeof id === 'number') ? list : null;
+}
+
 /** The result a submitted attempt stores: its grade with the analytics beside it. */
 export function gradeSubmission(snapshot, answers, metadata) {
-  const result = gradeSnapshot(snapshot, answers);
+  const result = gradeSnapshot(snapshot, answers, flaggedList(metadata));
   const testType = snapshot.testData.test_type;
   return { ...result, ...submissionAnalysis(testType, result, answers, metadata) };
 }

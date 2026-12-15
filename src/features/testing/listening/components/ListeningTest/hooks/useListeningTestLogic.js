@@ -38,6 +38,7 @@ import { invalidateLearnerPracticeQueries, queryClient } from '@/lib/queryClient
 
 import { loadAudioDuration, recoverListeningExamTiming } from '../utils/examAudio';
 import { withStoredTimeSpent } from '@/components/results/test-results-modal/resultStats';
+import { listeningSubmitMetadata } from '@/features/testing/shared/services/objectiveSubmitMetadata';
 
 export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpired } = {}) => {
   const paired = usePairedTest();
@@ -389,7 +390,7 @@ export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpire
         ? await objectiveRequest('submit', {
             sessionId: session.id,
             answers: submissionState.answers,
-            metadata: { time_remaining: submissionState.timeRemaining },
+            metadata: listeningSubmitMetadata(submissionState),
           })
         : null;
       const results =

@@ -38,6 +38,7 @@ import {
 } from '@/features/testing/shared/testMode';
 import { useExamDeadline } from '@/features/testing/shared/hooks/useExamDeadline';
 import { trackAppEvent } from '@/lib/tracking';
+import { readingSubmitMetadata } from '@/features/testing/shared/services/objectiveSubmitMetadata';
 import {
   withSavedAttemptDetails,
   withStoredTimeSpent,
@@ -414,13 +415,11 @@ export function useReadingTestLogic(
           ? await objectiveRequest('submit', {
               sessionId: session.id,
               answers: getLatestState().answers,
-              metadata: {
-                time_remaining: getLatestState().timeRemaining,
-                highlights: getLatestState().highlights,
-                notes: getLatestState().notes,
-                answerChangeCounts: getLatestState().answerChangeCounts,
-                passageTimes: options.passageTimes,
-              },
+              metadata: readingSubmitMetadata(
+                getLatestState(),
+                options.passageTimes,
+                flaggedQuestions
+              ),
             })
           : null;
         const results =
