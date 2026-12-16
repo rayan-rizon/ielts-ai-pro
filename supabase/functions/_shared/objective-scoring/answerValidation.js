@@ -12,6 +12,8 @@
  * Includes memoization for performance optimization.
  */
 
+import { writtenAnswer } from './writtenAnswer.js';
+
 // Cache for expanded answer variations to avoid re-computation
 const answerCache = new Map();
 const MAX_CACHE_ENTRIES = 500;
@@ -288,67 +290,34 @@ const sameClockTime = (a, b) => {
   return timeA !== null && timeA === clockTime(b);
 };
 
+// "67.5" and "67.50" are one amount. A long number that starts with 0 is a
+// phone number or a reference, where the 0 counts.
+const AMOUNT = /^\d+(?:\.\d+)?$/;
+const REFERENCE = /^0\d{4,}$/;
+const sameAmount = (a, b) =>
+  [a, b].every((text) => AMOUNT.test(text) && !REFERENCE.test(text)) && Number(a) === Number(b);
+
+// "forty-eight" / "forty eight" and "wi-fi" / "wifi". Two words for one
+// ("motor bike") are not a hyphen and stay wrong.
+const spaced = (text) => text.replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+const joined = (text) => text.replace(/-/g, '');
+const sameButHyphen = (a, b) => spaced(a) === spaced(b) || joined(a) === joined(b);
+
+const sameWrittenAnswer = (a, b) => a === b || sameAmount(a, b) || sameButHyphen(a, b);
+
 export const isAnswerCorrect = (userAnswer, correctAnswer) => {
   if (!userAnswer || !correctAnswer) return false;
 
-  const normalizedUser = normalizeAnswer(userAnswer);
-  if (!normalizedUser) return false;
+  const typed = normalizeAnswer(userAnswer);
+  const written = writtenAnswer(typed);
+  if (!written) return false;
 
-  // Parse all valid variations from the IELTS answer pattern (cached)
-  const validAnswers = parseIeltsAnswerVariations(correctAnswer);
-
-  // Check if user's answer matches any valid variation
-  return validAnswers.some((valid) => {
-    // Exact match
-    if (normalizedUser === valid) return true;
-    if (sameClockTime(normalizedUser, valid)) return true;
-
-    // Match without leading/trailing currency symbols for number answers
-    // e.g., user types "115" and valid is "£ 115"
-    const userWithoutCurrency = normalizedUser.replace(/^[£$€¥]\s*/, '').replace(/\s*[£$€¥]$/, '');
-    const validWithoutCurrency = valid.replace(/^[£$€¥]\s*/, '').replace(/\s*[£$€¥]$/, '');
-
-    if (userWithoutCurrency === validWithoutCurrency) return true;
-    if (userWithoutCurrency === valid) return true;
-    if (normalizedUser === validWithoutCurrency) return true;
-
-    // Hyphen / space flexibility: e.g. "forty-eight" vs "forty eight" or "wi-fi" vs "wifi"
-    const userNoHyphen = normalizedUser.replace(/-/g, ' ').replace(/\s+/g, ' ');
-    const validNoHyphen = valid.replace(/-/g, ' ').replace(/\s+/g, ' ');
-    if (userNoHyphen === validNoHyphen) return true;
-
-    const userCleanHyphen = normalizedUser.replace(/-/g, '');
-    const validCleanHyphen = valid.replace(/-/g, '');
-    if (userCleanHyphen === validCleanHyphen) return true;
-
-    // Numeric decimal equivalence: e.g. "67.5" vs "67.50"
-    const numUser = Number(userWithoutCurrency);
-    const numValid = Number(validWithoutCurrency);
-    if (
-      !isNaN(numUser) &&
-      !isNaN(numValid) &&
-      userWithoutCurrency.length > 0 &&
-      validWithoutCurrency.length > 0
-    ) {
-      if (numUser === numValid) return true;
-    }
-
-    // Date Month Order Inversion: e.g., "13th January" vs "January 13th"
-    const datePattern = /^(\d{1,2}(?:st|nd|rd|th)?)\s+(?:of\s+)?([a-z]+)$/;
-    const userDateMatch = normalizedUser.match(datePattern);
-    const validDateMatch = valid.match(datePattern);
-
-    if (userDateMatch) {
-      const invertedUser = `${userDateMatch[2]} ${userDateMatch[1]}`;
-      if (invertedUser === valid) return true;
-    }
-    if (validDateMatch) {
-      const invertedValid = `${validDateMatch[2]} ${validDateMatch[1]}`;
-      if (normalizedUser === invertedValid) return true;
-    }
-
-    return false;
-  });
+  return parseIeltsAnswerVariations(correctAnswer).some(
+    (valid) =>
+      typed === valid ||
+      sameClockTime(typed, valid) ||
+      sameWrittenAnswer(written, writtenAnswer(valid))
+  );
 };
 
 /**
