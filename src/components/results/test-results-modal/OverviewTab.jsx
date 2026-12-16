@@ -1,70 +1,144 @@
 import React from 'react';
-import { motion } from 'framer-motion';
-import { HeroScoreCard } from './HeroScoreCard';
-import { TargetMilestoneCard } from './TargetMilestoneCard';
-import { MarkLossCard } from './MarkLossCard';
-import { AnswerKeySection } from './AnswerKeySection';
+import { Info } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { AnswerMapCard, MarkLossCard } from './AnswerMapCards';
+import { AnswersCard, BandCard, BandNeedsCard } from './BandCards';
+import { STRONG } from './cardStyles';
+import { deriveMarkLoss } from './resultInsights';
+import {
+  deriveAnswerMap,
+  deriveBandHistory,
+  deriveBandLadder,
+  hasTooFewAnswers,
+} from './resultOverview';
+import { STATUS, deriveResultStats } from './resultStats';
+import { useResultHistory } from './useResultHistory';
+
+const isLost = (question) => question.status === STATUS.wrong || question.status === STATUS.skipped;
+
+export function TooFewAnswersNote({ stats }) {
+  return (
+    <div
+      className={cn(
+        STRONG,
+        'rc-up flex items-start gap-2.5 rounded-xl bg-[rgb(var(--rc-skip)/0.16)] px-3.5 py-2.5 text-[13px] leading-[18px]'
+      )}
+    >
+      <Info
+        className="mt-px h-4 w-4 shrink-0 text-[rgb(var(--rc-skip-ink))]"
+        strokeWidth={2}
+        aria-hidden="true"
+      />
+      <p>
+        <b>
+          You answered {stats.correct + stats.wrong} of {stats.total}.
+        </b>{' '}
+        Your score and map are complete. Habits are held back until there is more to read.
+      </p>
+    </div>
+  );
+}
+
+/** Two picks drive the map: a pinned question type, and the one under the mouse. */
+function useMapState(questions) {
+  const [pinned, setPinned] = React.useState(null);
+  const [hovered, setHovered] = React.useState(null);
+  const [filter, setFilter] = React.useState('all');
+  const [picked, setPicked] = React.useState(null);
+  const selected =
+    questions.find((q) => q.qNum === picked) || questions.find(isLost) || questions[0] || null;
+  return {
+    pinned,
+    setPinned,
+    setHovered,
+    activeType: hovered ?? pinned,
+    filter,
+    setFilter,
+    selected,
+    setPicked,
+  };
+}
 
 /**
- * Overview owns "what happened": the score, the gap to the next band, where the
- * marks went, and which questions they were.
- *
- * It used to carry two separate attribution cards — "Accuracy by question type"
- * and "Passage performance" — which the Analysis tab then restated as a type
- * loss grid and a card titled, identically, "Passage performance". Attribution
- * now lives here once, in `MarkLossCard`, which cross-tabulates the two so a
- * learner can see whether a weak type is weak everywhere or only in one
- * passage. The Analysis tab moved on to why the marks were lost.
+ * Overview owns "what happened": the band and how far the next ones are, how
+ * the answers split, and where the marks went. The Analysis tab owns why.
  */
-export const OverviewTab = ({
+export function OverviewTab({
   testResults,
-  _getAssessmentMessage,
+  testType = 'reading',
+  isPremium = false,
+  userId,
+  sessionId,
+  targetBand,
+  onOpenQuestion,
   onReviewAnswers,
-  testType,
-  onNavigateToQuestion,
-}) => {
-  return (
-    <motion.div
-      key="overview"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
-      className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-3 p-3 sm:p-4"
-    >
-      {/* Standing: the score, and what it would take to move it. */}
-      <div className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-12">
-        <div className="flex flex-col lg:col-span-7">
-          <HeroScoreCard testResults={testResults} />
-        </div>
-        <div className="flex flex-col lg:col-span-5">
-          <TargetMilestoneCard
-            testResults={testResults}
-            onReviewAnswers={onReviewAnswers}
-            testType={testType}
-          />
-        </div>
-      </div>
-
-      {/* Attribution & Detail: marks lost and answer map side by side. */}
-      <div className="grid flex-1 grid-cols-1 items-stretch gap-3 lg:grid-cols-12">
-        <div className="flex flex-col lg:col-span-6">
-          <MarkLossCard
-            testResults={testResults}
-            testType={testType}
-            onReviewAnswers={onReviewAnswers}
-          />
-        </div>
-        <div className="flex flex-col lg:col-span-6">
-          <AnswerKeySection
-            testResults={testResults}
-            onNavigateToQuestion={onNavigateToQuestion}
-            onReviewAnswers={onReviewAnswers}
-          />
-        </div>
-      </div>
-    </motion.div>
+}) {
+  const stats = React.useMemo(() => deriveResultStats(testResults), [testResults]);
+  const loss = React.useMemo(() => deriveMarkLoss(testResults, testType), [testResults, testType]);
+  const { questions, groups } = React.useMemo(
+    () => deriveAnswerMap(testResults, testType),
+    [testResults, testType]
   );
-};
+  const ladder = React.useMemo(
+    () => deriveBandLadder(testResults, testType, targetBand),
+    [testResults, testType, targetBand]
+  );
+  const historyQuery = useResultHistory({ isPremium, userId, testType, sessionId });
+  const map = useMapState(questions);
+
+  const reviewWeakest = () => {
+    const first = questions.find((q) => q.type === loss.biggest?.type && isLost(q));
+    if (first) onOpenQuestion?.(first.qNum);
+    else onReviewAnswers?.();
+  };
+
+  return (
+    <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-3 p-3">
+      {hasTooFewAnswers(stats) && <TooFewAnswersNote stats={stats} />}
+      <div className="grid flex-1 gap-3 md:grid-cols-2 lg:auto-rows-fr lg:grid-cols-3">
+        <BandCard
+          testResults={testResults}
+          ladder={ladder}
+          history={deriveBandHistory(testResults.bandScore, historyQuery.data)}
+          historyLoading={historyQuery.isLoading}
+          order={0}
+        />
+        <AnswersCard testResults={testResults} testType={testType} stats={stats} order={1} />
+        <BandNeedsCard
+          testResults={testResults}
+          testType={testType}
+          sessionId={sessionId}
+          ladder={ladder}
+          weakest={loss.biggest}
+          onReview={reviewWeakest}
+          order={2}
+        />
+        <MarkLossCard
+          loss={loss}
+          questions={questions}
+          testType={testType}
+          pinned={map.pinned}
+          active={map.activeType}
+          onPin={map.setPinned}
+          onHover={map.setHovered}
+          order={3}
+        />
+        <AnswerMapCard
+          className="md:col-span-2"
+          groups={groups}
+          stats={stats}
+          testType={testType}
+          selected={map.selected}
+          onSelect={map.setPicked}
+          filter={map.filter}
+          onFilter={map.setFilter}
+          activeType={map.activeType}
+          onOpen={onOpenQuestion}
+          order={4}
+        />
+      </div>
+    </div>
+  );
+}
 
 export default OverviewTab;

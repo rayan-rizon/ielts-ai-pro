@@ -218,6 +218,8 @@ export function deriveSectionFlow(testResults, testType = 'reading') {
   };
 }
 
+const roundOrNull = (value) => (Number.isFinite(value) ? Math.round(value) : null);
+
 const BEHAVIOUR_UNAVAILABLE = { available: false };
 
 /**
@@ -272,8 +274,10 @@ export function deriveBehaviour(testResults, errorBuckets = null) {
 
   return {
     available: true,
-    confidence: Number.isFinite(confidence) ? Math.round(confidence) : null,
-    indecision: Number.isFinite(indecision) ? Math.round(indecision) : null,
+    // The index is answer changes and blanks together. Without the changes it
+    // is only a count of blanks, which says nothing about confidence.
+    confidence: hasChangeData ? roundOrNull(confidence) : null,
+    indecision: roundOrNull(indecision),
     hasChangeData,
     questionsChanged,
     totalChanges,

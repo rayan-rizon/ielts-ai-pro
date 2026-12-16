@@ -3,7 +3,6 @@ import {
   buildPremiumAnalysis,
   classifyTypeTrend,
   getTargetPlanner,
-  isPossibleNearMiss,
 } from '@/components/results/test-results-modal/premiumAnalysis';
 
 const baseResult = {
@@ -82,11 +81,6 @@ describe('premium result analysis', () => {
       total: 4,
     });
     expect(analysis.mistakeQueue.map((item) => item.questionNumber)).toEqual([1, 2, 3, 4]);
-  });
-
-  it('labels near misses as candidates without changing official scoring', () => {
-    expect(isPossibleNearMiss('enviroment', 'environment')).toBe(true);
-    expect(isPossibleNearMiss('forest', 'trees')).toBe(false);
   });
 
   it('uses module-specific thresholds and scales partial tests', () => {

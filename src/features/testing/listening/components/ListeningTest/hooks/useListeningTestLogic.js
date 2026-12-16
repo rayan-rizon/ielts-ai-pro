@@ -37,8 +37,26 @@ import { trackAppEvent } from '@/lib/tracking';
 import { invalidateLearnerPracticeQueries, queryClient } from '@/lib/queryClient';
 
 import { loadAudioDuration, recoverListeningExamTiming } from '../utils/examAudio';
-import { withStoredTimeSpent } from '@/components/results/test-results-modal/resultStats';
+import {
+  withStoredMarks,
+  withStoredTimeSpent,
+} from '@/components/results/test-results-modal/resultStats';
 import { listeningSubmitMetadata } from '@/features/testing/shared/services/objectiveSubmitMetadata';
+
+function sectionsOf(testData) {
+  if (Array.isArray(testData.content)) return testData.content;
+  return testData.audio_url ? [testData] : [];
+}
+
+/** A finished test from before server marking: the answers marked again, under the marks it was given. */
+function remarkedResult(questions, testData, session) {
+  const result = calculateListeningTestResults(
+    computeQuestionNumbers(questions),
+    session.user_responses || {},
+    sectionsOf(testData)
+  );
+  return withStoredMarks(result, session);
+}
 
 export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpired } = {}) => {
   const paired = usePairedTest();
@@ -173,18 +191,8 @@ export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpire
             if (existingSession.is_completed || viewResults) {
               dispatch({ type: ACTIONS.FINISH_TEST });
 
-              const processedQuestions = computeQuestionNumbers(questions);
               const results =
-                testData.serverResult ||
-                calculateListeningTestResults(
-                  processedQuestions,
-                  existingSession.user_responses || {},
-                  Array.isArray(testData.content)
-                    ? testData.content
-                    : testData.audio_url
-                      ? [testData]
-                      : []
-                );
+                testData.serverResult || remarkedResult(questions, testData, existingSession);
               const storedMetrics = existingSession.content_data || {};
               const hydratedResults = {
                 ...withStoredTimeSpent(results, existingSession),

@@ -1,4 +1,5 @@
 import { LISTENING_RAW_SCORE_THRESHOLDS, READING_RAW_SCORE_THRESHOLDS } from '@/lib/ieltsBandScore';
+import { spellingSlip } from '@/lib/spellingSlip';
 import { QUESTION_TYPE_LABELS } from './utils';
 import { isBlankAnswer } from './resultStats';
 
@@ -40,41 +41,6 @@ export const labelQuestionType = (type) =>
   String(type || 'unknown')
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
-
-function normalizeAnswer(value) {
-  return String(value ?? '')
-    .toLowerCase()
-    .trim()
-    .replace(/[.,;:!?]+$/g, '')
-    .replace(/\s+/g, ' ');
-}
-
-function levenshteinDistance(a, b) {
-  const previous = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let i = 1; i <= a.length; i += 1) {
-    const current = [i];
-    for (let j = 1; j <= b.length; j += 1) {
-      current[j] =
-        a[i - 1] === b[j - 1]
-          ? previous[j - 1]
-          : Math.min(previous[j - 1], previous[j], current[j - 1]) + 1;
-    }
-    previous.splice(0, previous.length, ...current);
-  }
-  return previous[b.length];
-}
-
-export function isPossibleNearMiss(userAnswer, correctAnswer) {
-  const user = normalizeAnswer(userAnswer);
-  const correct = normalizeAnswer(correctAnswer);
-  if (!user || !correct || user === correct || Math.abs(user.length - correct.length) > 2) {
-    return false;
-  }
-  const distance = levenshteinDistance(user, correct);
-  return (
-    distance > 0 && distance <= Math.max(1, Math.floor(Math.max(user.length, correct.length) * 0.2))
-  );
-}
 
 function buildMetadataMap(testData) {
   const map = new Map();
@@ -220,11 +186,11 @@ function buildErrorBuckets(responseDetails, answerChangeCounts) {
       buckets.skipped.push(response);
       return;
     }
-    if (
+    const slip =
       FREE_TEXT_TYPES.has(response.type) &&
-      isPossibleNearMiss(response.userAnswer, response.correctAnswer)
-    ) {
-      buckets.nearMiss.push(response);
+      spellingSlip(response.userAnswer, response.correctAnswer);
+    if (slip) {
+      buckets.nearMiss.push({ ...response, slip });
       return;
     }
     if (safeCount(answerChangeCounts?.[response.questionId]) > 0) {
@@ -236,6 +202,9 @@ function buildErrorBuckets(responseDetails, answerChangeCounts) {
 
   return buckets;
 }
+
+/** How many mistakes the plan and the coach ask the learner to review first. */
+const PRIORITY_MISTAKES = 5;
 
 function buildMistakeQueue(buckets, trendByType) {
   const bucketConfig = {
@@ -267,8 +236,7 @@ function buildMistakeQueue(buckets, trendByType) {
         b.priority - a.priority ||
         safeNumber(a.questionNumber, Number.MAX_SAFE_INTEGER) -
           safeNumber(b.questionNumber, Number.MAX_SAFE_INTEGER)
-    )
-    .slice(0, 5);
+    );
 }
 
 function buildSectionStrategy(testResults, testType) {
@@ -382,7 +350,8 @@ export function buildPremiumAnalysis({
   const typeLosses = buildTypeLosses(testResults, responseDetails, history);
   const trendByType = Object.fromEntries(typeLosses.map((entry) => [entry.type, entry.trend]));
   const buckets = buildErrorBuckets(responseDetails, testResults?.answerChangeCounts || {});
-  const mistakeQueue = buildMistakeQueue(buckets, trendByType);
+  const mistakes = buildMistakeQueue(buckets, trendByType);
+  const mistakeQueue = mistakes.slice(0, PRIORITY_MISTAKES);
   const correct = safeCount(testResults?.correctAnswers);
   const total = safeCount(testResults?.totalQuestions);
   const currentBand = safeNumber(testResults?.bandScore);
@@ -407,6 +376,8 @@ export function buildPremiumAnalysis({
       otherWrong: buckets.otherWrong.length,
       total: totalBucketed,
     },
+    /** Every lost question, most recoverable first; `mistakeQueue` is the top few. */
+    mistakes,
     mistakeQueue,
     target,
     sectionStrategy,

@@ -157,6 +157,79 @@ export function withStoredTimeSpent(results, session) {
   return seconds ? { ...results, timeMetrics: { ...stored, totalTimeSpent: seconds } } : results;
 }
 
+const savedBlank = (answer) => isBlankAnswer(answer) || answer === '(not selected)';
+
+/** One question as it was marked: its saved mark, and its saved answer if today's lookup lost it. */
+function asMarked(entry, saved) {
+  if (!saved) return entry;
+  const lost = savedBlank(entry.userAnswer) && !savedBlank(saved.userAnswer);
+  return {
+    ...entry,
+    isCorrect: saved.isCorrect === true,
+    userAnswer: lost ? saved.userAnswer : entry.userAnswer,
+  };
+}
+
+/** The same groups with their correct count taken from `details`. */
+function recount(stats, details) {
+  const correct = details.filter((detail) => detail.isCorrect).length;
+  return 'percentage' in stats
+    ? { ...stats, correct, percentage: percentOf(correct, stats.total) }
+    : { ...stats, correct };
+}
+
+/**
+ * A finished test keeps the marks it was given. Reopening an older Listening
+ * test marks the answers again with today's key and today's question ids, so a
+ * corrected key would move a past score and a question made again would lose its
+ * answer. Every question takes its saved mark instead, matched by number, and
+ * the totals follow those marks: the totals saved with older rows do not always
+ * add up.
+ */
+export function withStoredMarks(results, session) {
+  const marks = session?.content_data?.correctAnswersMap;
+  if (!marks) return results;
+
+  const savedByNumber = new Map(
+    Object.values(marks).map((entry) => [String(entry.questionNumber), entry])
+  );
+  const keep = (entry) => asMarked(entry, savedByNumber.get(String(entry.questionNumber)));
+  const answersMap = Object.fromEntries(
+    Object.entries(results.answersMap).map(([key, entry]) => [key, keep(entry)])
+  );
+  const details = results.responseDetails.map(keep);
+  const entries = Object.values(answersMap);
+  const correct = entries.filter((entry) => entry.isCorrect).length;
+
+  return {
+    ...results,
+    bandScore: session.score ?? results.bandScore,
+    correctAnswers: correct,
+    percentage: percentOf(correct, results.totalQuestions),
+    answersMap,
+    responseDetails: details,
+    sectionStats: results.sectionStats.map((stats, index) =>
+      recount(
+        stats,
+        details.filter((detail) => detail.sectionIndex === index)
+      )
+    ),
+    typeStats: Object.fromEntries(
+      Object.entries(results.typeStats).map(([type, stats]) => [
+        type,
+        recount(
+          stats,
+          details.filter((detail) => detail.type === type)
+        ),
+      ])
+    ),
+    errorPatterns: {
+      ...results.errorPatterns,
+      unansweredCount: entries.filter((entry) => savedBlank(entry.userAnswer)).length,
+    },
+  };
+}
+
 /**
  * The server's result holds the grading only. Passage times and answer changes
  * are saved on the session, so a reopened server-graded Reading result takes
@@ -188,19 +261,19 @@ export function accuracyTone(accuracy) {
   return 'fault';
 }
 
+/** Everyday words for each band, in place of IELTS's "Competent user" and the like. */
 export const BAND_DESCRIPTORS = [
-  [9, 'Expert user'],
-  [8, 'Very good user'],
-  [7, 'Good user'],
-  [6, 'Competent user'],
-  [5, 'Modest user'],
-  [4, 'Limited user'],
-  [3, 'Extremely limited'],
-  [2, 'Intermittent user'],
+  [9, 'Excellent'],
+  [8, 'Very good'],
+  [7, 'Good'],
+  [6, 'Fairly good'],
+  [5, 'Average'],
+  [4, 'Basic'],
+  [3, 'Very basic'],
 ];
 
 export function bandDescriptor(score) {
   const n = Number(score) || 0;
   const hit = BAND_DESCRIPTORS.find(([floor]) => n >= floor);
-  return hit ? hit[1] : 'Initial level';
+  return hit ? hit[1] : 'Beginner';
 }

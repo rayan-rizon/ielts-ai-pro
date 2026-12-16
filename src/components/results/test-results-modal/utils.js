@@ -17,3 +17,20 @@ export const QUESTION_TYPE_LABELS = {
   map_labeling: 'Map Labeling',
   flowchart: 'Flowchart',
 };
+
+/** One technique reminder per question type, where we have one. */
+export const IMPROVEMENT_TIPS = {
+  note_completion: 'Scan for key information, watch spelling, keep notes concise.',
+  notes_completion: 'Scan for key information, watch spelling, keep notes concise.',
+  matching: 'Find keywords in each option and eliminate ones already used.',
+  matching_headings: 'Read the first and last sentence of each paragraph for the main idea.',
+  true_false_not_given: 'Separate explicit contradictions (False) from missing detail (Not Given).',
+  yes_no_not_given: "Track the author's stated view, not general facts.",
+  multiple_choice: 'Spot distractors by cross-checking synonyms against the passage.',
+  summary_completion: 'Respect the word limit and check the grammar fits the gap.',
+  table_completion: 'Read the column headers before hunting for the detail.',
+  short_answer: 'Stay inside the word limit, quoting directly from the text.',
+  map_labeling: 'Preview the labels and follow directional language in order.',
+  flowchart: 'Follow the sequence and predict the grammar of each missing answer.',
+  gap_fill: 'Use the surrounding words to predict the answer form before you listen.',
+};

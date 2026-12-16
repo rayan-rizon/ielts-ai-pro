@@ -1,0 +1,109 @@
+/*
+ * Colour and motion for the result card.
+ *
+ * Ink tokens carry text, fill tokens carry shapes. The signal colours alone
+ * reach only 3.7:1 as small text on white, so light mode writes with a darker
+ * step of the same hue; on near-black the signal colours already pass.
+ */
+.result-card {
+  --rc-ok: var(--signal-ok);
+  --rc-bad: var(--signal-fault);
+  --rc-skip: 209 154 58;
+  --rc-accent: 90 99 223;
+  --rc-ok-ink: 14 112 80;
+  --rc-bad-ink: 178 44 38;
+  --rc-skip-ink: 138 86 10;
+  --rc-accent-ink: 70 78 196;
+  --rc-track: 232 230 245;
+  --rc-ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.dark .result-card {
+  --rc-skip: 214 162 66;
+  --rc-accent: 122 131 242;
+  --rc-ok-ink: 61 209 155;
+  --rc-bad-ink: 255 130 115;
+  --rc-skip-ink: 236 188 92;
+  --rc-accent-ink: 175 181 255;
+  --rc-track: 42 41 52;
+}
+
+/*
+ * Entrances play once, the first time a tab opens: the tab holds `rc-enter`
+ * then, and drops it on later visits so switching back is instant.
+ */
+.rc-enter .rc-up {
+  animation: rc-up 400ms var(--rc-ease) backwards;
+  animation-delay: var(--rc-delay, 0ms);
+}
+.rc-enter .rc-grow-x {
+  transform-origin: left;
+  animation: rc-grow-x 600ms var(--rc-ease) backwards;
+  animation-delay: var(--rc-delay, 0ms);
+}
+.rc-enter .rc-grow-y {
+  transform-origin: bottom;
+  animation: rc-grow-y 450ms var(--rc-ease) backwards;
+  animation-delay: var(--rc-delay, 0ms);
+}
+.rc-enter .rc-pop {
+  animation: rc-pop 260ms var(--rc-ease) backwards;
+  animation-delay: var(--rc-delay, 0ms);
+}
+.rc-enter .rc-draw {
+  stroke-dasharray: var(--rc-len, 1) 1;
+  animation: rc-draw 800ms var(--rc-ease) backwards;
+  animation-delay: var(--rc-delay, 0ms);
+}
+.rc-enter .rc-wipe {
+  animation: rc-wipe 800ms var(--rc-ease) backwards;
+  animation-delay: var(--rc-delay, 0ms);
+}
+
+@keyframes rc-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+}
+@keyframes rc-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes rc-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes rc-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes rc-draw {
+  from {
+    stroke-dashoffset: var(--rc-len, 1);
+  }
+}
+@keyframes rc-wipe {
+  from {
+    clip-path: inset(-12px 100% -12px 0);
+  }
+  to {
+    clip-path: inset(-12px -12px -12px 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result-card .rc-up,
+  .result-card .rc-grow-x,
+  .result-card .rc-grow-y,
+  .result-card .rc-pop,
+  .result-card .rc-draw,
+  .result-card .rc-wipe {
+    animation: none;
+  }
+}

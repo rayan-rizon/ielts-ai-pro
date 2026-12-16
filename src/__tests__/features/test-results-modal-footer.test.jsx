@@ -1,7 +1,8 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import TestResultsModal from '@/components/results/TestResultsModal';
 
 const baseResult = {
@@ -14,17 +15,19 @@ const baseResult = {
 
 function renderModal(props) {
   return render(
-    <MemoryRouter>
-      <TestResultsModal
-        showResults
-        testResults={baseResult}
-        testData={{}}
-        onClose={() => {}}
-        onReviewAnswers={() => {}}
-        celebrate={false}
-        {...props}
-      />
-    </MemoryRouter>
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter>
+        <TestResultsModal
+          showResults
+          testResults={baseResult}
+          testData={{}}
+          onClose={() => {}}
+          onReviewAnswers={() => {}}
+          celebrate={false}
+          {...props}
+        />
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 }
 
@@ -69,5 +72,55 @@ describe('TestResultsModal footer — XP and plan status', () => {
   it('never crashes when earnedXP is not provided at all', () => {
     renderModal({ user: { subscription_tier: 'free' }, earnedXP: undefined });
     expect(screen.getByText('Pro analysis')).toBeInTheDocument();
+  });
+});
+
+describe('TestResultsModal shell', () => {
+  it('is a named dialog that takes focus and closes on Escape', () => {
+    const onClose = vi.fn();
+    renderModal({ onClose });
+    const dialog = screen.getByRole('dialog', { name: 'IELTS Reading result' });
+    expect(dialog).toHaveFocus();
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('closes before opening a question, so the learner lands on it', () => {
+    const calls = [];
+    renderModal({
+      onClose: () => calls.push('close'),
+      onNavigateToQuestion: (n) => calls.push(n),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Question 3, not recorded' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open question 3' }));
+    expect(calls).toEqual(['close', 3]);
+  });
+
+  it('plays each tab’s entrance on its first visit only', () => {
+    renderModal();
+    const panel = () => within(screen.getByRole('tabpanel'));
+    const entering = () => screen.getByRole('tabpanel').querySelector('.rc-enter');
+    const open = (name) => fireEvent.mouseDown(screen.getByRole('tab', { name }));
+    expect(entering()).not.toBeNull();
+    open('Deep Analysis');
+    expect(panel().getByText('Fix these first')).toBeInTheDocument();
+    expect(entering()).not.toBeNull();
+    open('Overview');
+    expect(entering()).toBeNull();
+    open('Deep Analysis');
+    expect(entering()).toBeNull();
+  });
+});
+
+describe('TestResultsModal tab switching', () => {
+  it('does not slide the panel, which would overflow it and resize the cards', () => {
+    renderModal({ user: { subscription_tier: 'pro' } });
+
+    for (const name of ['Deep Analysis', 'Overview']) {
+      fireEvent.mouseDown(screen.getByRole('tab', { name }));
+      const panel = screen.getByRole('tabpanel');
+      expect(panel).toHaveClass('data-[state=active]:animate-none!');
+      expect(panel.parentElement).toHaveClass('[scrollbar-gutter:stable]');
+    }
   });
 });

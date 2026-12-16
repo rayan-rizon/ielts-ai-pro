@@ -7,6 +7,8 @@
  * Premium metrics are calculated but should be gated at the UI layer.
  */
 
+import { spellingSlip } from './spellingSlip.js';
+
 // ============================================
 // Type Definitions
 // ============================================
@@ -261,11 +263,7 @@ export function isGradedNearMiss(record: unknown): boolean {
     correctAnswer?: unknown;
   };
   if (isCorrect !== false || isBlankRecordedAnswer(userAnswer)) return false;
-  const userStr = String(userAnswer).toLowerCase().trim();
-  const correctStr = String(correctAnswer ?? '')
-    .toLowerCase()
-    .trim();
-  return userStr !== correctStr && isNearMiss(userStr, correctStr);
+  return spellingSlip(userAnswer, correctAnswer) !== null;
 }
 
 /**
@@ -308,18 +306,7 @@ export function calculateErrorPatterns(
         ? (entry as { correctAnswer?: string }).correctAnswer || ''
         : String(entry);
 
-    const userStr = String(userAnswer || '')
-      .toLowerCase()
-      .trim();
-    const correctStr = String(correctAnswer).toLowerCase().trim();
-
-    // Check for near miss: partial match, spelling difference
-    if (userStr !== correctStr && userStr.length > 0) {
-      // Levenshtein-like check for close answers
-      if (isNearMiss(userStr, correctStr)) {
-        nearMissCount++;
-      }
-    }
+    if (spellingSlip(userAnswer, correctAnswer)) nearMissCount++;
   });
 
   // Count unanswered by checking unique QUESTION NUMBERS, not answer keys.
@@ -405,78 +392,6 @@ export function calculateErrorPatterns(
     confidenceIndex,
     indecisionScore,
   };
-}
-
-/**
- * Check if two strings are near misses (very similar but not exact).
- * Enhanced with IELTS-specific rules for answer variations.
- */
-function isNearMiss(userAnswer: string, correctAnswer: string): boolean {
-  // Normalize both answers
-  const normalizeForIELTS = (str: string): string => {
-    return (
-      str
-        .toLowerCase()
-        .trim()
-        // Remove common articles that IELTS marking ignores
-        .replace(/^(a|an|the)\s+/i, '')
-        // Remove trailing punctuation
-        .replace(/[.,;:!?]+$/, '')
-        // Normalize whitespace
-        .replace(/\s+/g, ' ')
-    );
-  };
-
-  const userNorm = normalizeForIELTS(userAnswer);
-  const correctNorm = normalizeForIELTS(correctAnswer);
-
-  // If normalized versions match, it's not a "miss" at all
-  if (userNorm === correctNorm) return false;
-
-  // Check plural/singular variations (e.g., "car" vs "cars")
-  if (userNorm + 's' === correctNorm || correctNorm + 's' === userNorm) return true;
-  if (userNorm + 'es' === correctNorm || correctNorm + 'es' === userNorm) return true;
-
-  // Check length difference - must be within 3 chars
-  if (Math.abs(userNorm.length - correctNorm.length) > 3) return false;
-
-  // Calculate Levenshtein distance for close matches
-  const distance = levenshteinDistance(userNorm, correctNorm);
-  const maxLen = Math.max(userNorm.length, correctNorm.length);
-  const similarity = 1 - distance / maxLen;
-
-  // Near miss if similarity is 70-99%
-  return similarity >= 0.7 && similarity < 1;
-}
-
-/**
- * Calculate Levenshtein distance between two strings.
- */
-function levenshteinDistance(a: string, b: string): number {
-  const matrix: number[][] = [];
-
-  for (let i = 0; i <= b.length; i++) {
-    matrix[i] = [i];
-  }
-  for (let j = 0; j <= a.length; j++) {
-    matrix[0][j] = j;
-  }
-
-  for (let i = 1; i <= b.length; i++) {
-    for (let j = 1; j <= a.length; j++) {
-      if (b.charAt(i - 1) === a.charAt(j - 1)) {
-        matrix[i][j] = matrix[i - 1][j - 1];
-      } else {
-        matrix[i][j] = Math.min(
-          matrix[i - 1][j - 1] + 1,
-          matrix[i][j - 1] + 1,
-          matrix[i - 1][j] + 1
-        );
-      }
-    }
-  }
-
-  return matrix[b.length][a.length];
 }
 
 /**

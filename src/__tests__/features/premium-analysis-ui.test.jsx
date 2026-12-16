@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -93,191 +93,240 @@ function renderAnalysis(props) {
   );
 }
 
-describe('premium analysis UI', () => {
-  it('answers why marks were lost, and leaves attribution to the Overview tab', () => {
-    renderAnalysis({ isPremium: true });
+const region = (name) => within(screen.getByRole('region', { name }));
 
-    // Diagnosis, behaviour and pacing all live here.
-    expect(screen.getByText('Your gap to target')).toBeInTheDocument();
-    expect(screen.getByText('Review these answers first')).toBeInTheDocument();
-    expect(screen.getByText('How you worked')).toBeInTheDocument();
-    expect(screen.getByText('How the paper unfolded')).toBeInTheDocument();
+describe('Deep Analysis', () => {
+  it('explains why marks were lost, and leaves what was lost to the Overview', () => {
+    renderAnalysis({ isPremium: true, userId: 'u1', sessionId: 's1' });
 
-    // The two headings that used to restate the Overview tab are gone: the type
-    // loss grid ("Where you lost marks") and a "Passage performance" card that
-    // duplicated the Overview card of the same name over the same sectionStats.
-    expect(screen.queryByText('Where you lost marks')).not.toBeInTheDocument();
-    expect(screen.queryByText('Passage performance')).not.toBeInTheDocument();
-    expect(screen.queryByText('Answer mix')).not.toBeInTheDocument();
-    expect(screen.queryByText('Best recovery opportunity')).not.toBeInTheDocument();
+    for (const name of [
+      'How the paper unfolded',
+      'Fix these first',
+      'How you worked',
+      'Skills, then and now',
+      'Score trend',
+      'Your 7-day plan',
+    ]) {
+      expect(screen.getByRole('region', { name })).toBeInTheDocument();
+    }
+    for (const gone of ['Where you lost marks', 'Passage performance', 'Answer mix']) {
+      expect(screen.queryByText(gone)).not.toBeInTheDocument();
+    }
   });
 
-  it('renders the working-habit signals the stored result already carried', () => {
-    renderAnalysis({ isPremium: true });
-
-    expect(screen.getByText('Answer confidence')).toBeInTheDocument();
-    expect(screen.getByText('Second-guessing')).toBeInTheDocument();
-    expect(screen.getByText('Answers changed')).toBeInTheDocument();
-    expect(screen.getByText('Flagged for review')).toBeInTheDocument();
-    expect(screen.getByText('Near misses')).toBeInTheDocument();
-    expect(screen.getByText('Left blank')).toBeInTheDocument();
+  it('reads the habits from what was recorded', () => {
+    renderAnalysis({ isPremium: true, userId: 'u1' });
+    const habits = region('How you worked');
+    expect(habits.getByText('72')).toBeInTheDocument();
+    expect(habits.getByText('You changed 2 answers')).toBeInTheDocument();
+    expect(habits.getByText('2 ended wrong')).toBeInTheDocument();
+    expect(habits.getByText('1 was changed more than once.')).toBeInTheDocument();
+    expect(habits.getByText(/flagged, 1 lost/)).toBeInTheDocument();
   });
 
-  it('never lets the first card of a stacked pair claim the whole stretched row', () => {
-    renderAnalysis({ isPremium: true });
-
-    // `h-full` on the first item of a `flex-col` stack forces it to 100% of
-    // whatever height the grid row stretched the *column* to — not its own
-    // content height — leaving nothing for the card stacked below it. That
-    // inflated "How you worked" and "Your score trend" into the oversized
-    // boxes seen in review. Only the *second* card of each pair (the one
-    // meant to absorb the leftover space) may carry `h-full`.
-    const behaviourCard = screen.getByText('How you worked').closest('section');
-    expect(behaviourCard.className).not.toMatch(/(?:^|\s)h-full(?:\s|$)/);
-
-    const flowCard = screen.getByText('How the paper unfolded').closest('section');
-    expect(flowCard.className).toMatch(/(?:^|\s)h-full(?:\s|$)/);
-
-    const trendCard = screen.getByText('Your score trend').closest('section');
-    expect(trendCard.className).not.toMatch(/(?:^|\s)h-full(?:\s|$)/);
-
-    const planCard = screen.getByText('Your 7-day practice plan').closest('section');
-    expect(planCard.className).toMatch(/(?:^|\s)h-full(?:\s|$)/);
+  it('does not call changes zero when they were never recorded', () => {
+    renderAnalysis({
+      isPremium: true,
+      testResults: { ...result, answerChangeCounts: undefined },
+    });
+    expect(
+      region('How you worked').getByText('Answer changes were not recorded for this attempt.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/You changed/)).not.toBeInTheDocument();
   });
 
-  it('keeps diagnosis free and puts coaching signals behind the paid gate', () => {
+  it('shows what Listening does record, and claims nothing about confidence', () => {
+    renderAnalysis({
+      isPremium: true,
+      testType: 'listening',
+      testResults: { ...result, userResponses: result.responseDetails },
+    });
+    const habits = region('How you worked');
+    expect(habits.queryByText('Answer confidence')).not.toBeInTheDocument();
+    expect(habits.getByText('Questions answered')).toBeInTheDocument();
+    expect(habits.getByText('You left 1 blank')).toBeInTheDocument();
+    expect(habits.queryByText(/changes/i)).not.toBeInTheDocument();
+  });
+
+  it('never says nothing was blank when the result did not store it', () => {
+    renderAnalysis({ isPremium: true, testType: 'listening' });
+    const habits = region('How you worked');
+    expect(habits.queryByText('You left nothing blank')).not.toBeInTheDocument();
+    expect(habits.queryByText('Questions answered')).not.toBeInTheDocument();
+    expect(habits.getByText('This result did not store which questions were blank.')).toBeVisible();
+  });
+
+  it('shows a spelling slip as what was written and what was right', () => {
+    const responseDetails = result.responseDetails.map((detail, index) =>
+      index === 0
+        ? {
+            ...detail,
+            type: 'gap_fill',
+            userAnswer: 'enviroment',
+            correctAnswer: 'environment',
+            isCorrect: false,
+          }
+        : detail
+    );
+    renderAnalysis({ isPremium: true, testResults: { ...result, responseDetails } });
+    const row = region('Fix these first').getByRole('button', {
+      name: /You wrote enviroment, correct answer environment, check the spelling/i,
+    });
+    expect(within(row).getByText('enviroment')).toBeVisible();
+    expect(within(row).getByText('environment')).toBeVisible();
+  });
+
+  it('holds habits back when too little was answered', () => {
+    const blanks = result.responseDetails.map((d, i) =>
+      i < 9 ? { ...d, isCorrect: false, userAnswer: '' } : { ...d, isCorrect: true }
+    );
+    renderAnalysis({
+      isPremium: true,
+      testResults: { ...result, correctAnswers: 1, responseDetails: blanks, userResponses: blanks },
+    });
+    expect(region('How you worked').getByText('Too few answers to read your habits')).toBeVisible();
+    expect(screen.queryByText('Answer confidence')).not.toBeInTheDocument();
+  });
+
+  it('gates the paid readings for free learners without mounting their values', () => {
     const onUpgrade = vi.fn();
     renderAnalysis({ isPremium: false, onUpgrade });
 
-    // Free learners keep enough to act on this result on their own.
-    expect(screen.getByText('Your gap to target')).toBeInTheDocument();
-    expect(screen.getByText('Review these answers first')).toBeInTheDocument();
+    expect(screen.getByText('Fix these first')).toBeInTheDocument();
     expect(screen.getByText('How the paper unfolded')).toBeInTheDocument();
-
-    // Paid: working habits, skill trends, score trend, seven-day plan, and the
-    // per-passage pacing detail inside the section-flow card.
-    expect(screen.getByText('See how you worked, not just what you scored')).toBeInTheDocument();
-    expect(screen.queryByText('How you worked')).not.toBeInTheDocument();
-    expect(screen.getByText('See whether a weakness is new or permanent')).toBeInTheDocument();
-    expect(screen.queryByText('Skills across your attempts')).not.toBeInTheDocument();
-    expect(screen.getByText('Track this module across every attempt')).toBeInTheDocument();
-    expect(screen.queryByText('Your score trend')).not.toBeInTheDocument();
-    expect(screen.getByText('Turn this result into a longer-term plan')).toBeInTheDocument();
-    expect(screen.queryByText('Your 7-day practice plan')).not.toBeInTheDocument();
-    expect(screen.getByText('See where the clock went')).toBeInTheDocument();
-
+    for (const teaser of [
+      'See how you worked, not just what you scored',
+      'See whether a weakness is new or permanent',
+      'Track this module across every attempt',
+      'Turn this result into a longer-term plan',
+      'See where the clock went',
+    ]) {
+      expect(screen.getByText(teaser)).toBeInTheDocument();
+    }
+    for (const name of ['How you worked', 'Skills, then and now', 'Score trend']) {
+      expect(screen.queryByRole('region', { name })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText('20m 20s')).not.toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: /See upgrade/i })[0]);
     expect(onUpgrade).toHaveBeenCalled();
   });
 
-  it('shows the trend card to paid learners, honestly empty without history', () => {
+  it('shows the time on each passage and which one ran over', () => {
     renderAnalysis({ isPremium: true });
-
-    expect(screen.getByText('Skills across your attempts')).toBeInTheDocument();
-    // No prior sessions are loaded, so it must say so rather than invent a trend.
-    expect(screen.getByText(/Not enough history yet/)).toBeInTheDocument();
+    const paper = region('How the paper unfolded');
+    expect(paper.getByText('19m 40s')).toBeInTheDocument();
+    expect(paper.getByText('20m 20s')).toBeInTheDocument();
+    expect(paper.getByText('Passage 2 ran 0m 20s over its 20-minute share.')).toBeInTheDocument();
   });
 
-  it('renders the paid coaching flow and routes mistake review', () => {
+  it('never invents time for Listening, and names where the losses cluster', () => {
+    renderAnalysis({ isPremium: true, testType: 'listening' });
+    const paper = region('How the paper unfolded');
+    expect(paper.getByText('Part 1 cost the most, at 2 of 3 lost marks.')).toBeInTheDocument();
+    expect(paper.queryByText(/\dm \d\ds/)).not.toBeInTheDocument();
+  });
+
+  it('filters the mistakes and opens the one picked', () => {
     const onReviewQuestion = vi.fn();
     renderAnalysis({ isPremium: true, onReviewQuestion });
-
-    expect(screen.getByText('Your 7-day practice plan')).toBeInTheDocument();
-    expect(screen.getByText('Review 3 priority mistakes')).toBeInTheDocument();
-    expect(screen.queryByText('Mini retest and result comparison')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Show all 7 days' }));
-    expect(screen.getByText('Mini retest and result comparison')).toBeInTheDocument();
-
-    // This card lives in a narrower stacked column, not the full page width —
-    // `lg:`/`xl:` breakpoints key off viewport size, so `xl:grid-cols-7` used
-    // to cram all seven days into one row of that narrower column regardless
-    // of how little space it actually had, truncating every title to a stray
-    // character. The cap now tops out at 3 columns so a wide viewport can't
-    // reintroduce that.
-    const planGrid = screen.getByText('Mini retest and result comparison').closest('.grid');
-    expect(planGrid.className).not.toMatch(/grid-cols-(4|7)/);
-
-    fireEvent.click(screen.getAllByRole('button', { name: /^Review/i })[0]);
-    expect(onReviewQuestion).toHaveBeenCalledWith(1);
+    const fix = region('Fix these first');
+    expect(fix.getAllByRole('button', { name: /^Review question/ })).toHaveLength(3);
+    fireEvent.click(fix.getByRole('button', { name: 'Left blank 1' }));
+    const rows = fix.getAllByRole('button', { name: /^Review question/ });
+    expect(rows).toHaveLength(1);
+    fireEvent.click(rows[0]);
+    expect(onReviewQuestion).toHaveBeenCalledWith(2);
   });
 
-  it('backs every truncated title with a tooltip that carries the full text', () => {
-    renderAnalysis({ isPremium: true });
-
-    // Radix sets `data-state` on a tooltip trigger synchronously, before any
-    // hover — a reliable, hover-timing-free way to confirm a tooltip actually
-    // wraps a given truncated label, rather than just checking the text is
-    // present (which the truncated version already satisfies on its own).
-    const isTooltipTrigger = (el) => el?.getAttribute('data-state') === 'closed';
-
-    // The 7-day plan cards: "Note Completion technique practice" truncates in
-    // a 3-column grid, and used to have no way to read the full title.
-    const planCardTitle = screen.getByText('Note Completion technique practice');
-    expect(isTooltipTrigger(planCardTitle.closest('[data-state]'))).toBe(true);
-
-    // The mistake queue's reason line, distinct from the "Near miss 1" style
-    // summary counts in the bucket legend above it, which share the same words.
-    const mistakeReason = screen.getByText('Possible spelling or format near miss');
-    expect(isTooltipTrigger(mistakeReason.closest('[data-state]'))).toBe(true);
+  it('shows every mistake on request', () => {
+    const many = Array.from({ length: 10 }, (_, i) => ({
+      questionId: `m${i}`,
+      questionNumber: i + 1,
+      type: 'multiple_choice',
+      userAnswer: 'A',
+      correctAnswer: 'B',
+      isCorrect: false,
+    }));
+    renderAnalysis({
+      isPremium: true,
+      testResults: { ...result, correctAnswers: 0, responseDetails: many },
+    });
+    const fix = region('Fix these first');
+    expect(fix.getAllByRole('button', { name: /^Review question/ })).toHaveLength(5);
+    fireEvent.click(fix.getByRole('button', { name: 'Show all 10' }));
+    expect(fix.getAllByRole('button', { name: /^Review question/ })).toHaveLength(10);
   });
 
-  it('keeps legacy plans on-screen but disables saving', () => {
-    renderAnalysis({ isPremium: true, sessionId: null });
-    expect(screen.getByRole('button', { name: 'Save plan' })).toBeDisabled();
-    expect(screen.getByText(/This older result can show the plan/)).toBeInTheDocument();
-  });
-
-  it('swaps passage pacing for part-level loss concentration on listening', () => {
-    renderAnalysis({ isPremium: true, testType: 'listening' });
-
-    expect(screen.getByText('How the paper unfolded')).toBeInTheDocument();
-    // Listening is paced by the audio, so no clock is claimed for it.
-    expect(screen.queryByText(/Time per part/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Per-passage timing/i)).not.toBeInTheDocument();
-    expect(screen.getByText('Where the losses cluster')).toBeInTheDocument();
-    expect(screen.getByText(/cost the most, at/)).toBeInTheDocument();
-  });
-
-  it('draws the trend chart with a readable band scale', async () => {
-    const { fetchRecentResultSessions } = await import('@/services/premiumAnalysisService');
-    fetchRecentResultSessions.mockResolvedValueOnce([
-      { score: 6.5, completed_at: '2026-02-01T00:00:00Z' },
-      { score: 5.0, completed_at: '2026-01-20T00:00:00Z' },
-    ]);
-
-    renderAnalysis({ isPremium: true, userId: 'u1', sessionId: 's1' });
-
-    expect(await screen.findByText('Your score trend')).toBeInTheDocument();
-    // The read-outs the line itself cannot state precisely.
-    expect(await screen.findByText('Best')).toBeInTheDocument();
-    expect(screen.getByText('First')).toBeInTheDocument();
-    expect(screen.getByText('Latest')).toBeInTheDocument();
-    // Scores run 5.0–6.5, so the axis pads out to whole half-bands around them.
-    expect(await screen.findByText('7.0')).toBeInTheDocument();
-    expect(screen.getByText('4.5')).toBeInTheDocument();
-    // Each attempt is its own labelled, focusable point.
-    expect(screen.getAllByRole('button', { name: /band \d\.\d$/i }).length).toBeGreaterThanOrEqual(
-      3
-    );
-  });
-
-  it('does not narrate a shape when the paper scored nothing', () => {
+  it('says so when there is nothing to fix', () => {
     renderAnalysis({
       isPremium: true,
       testResults: {
         ...result,
-        correctAnswers: 0,
-        sectionStats: [
-          { correct: 0, total: 5 },
-          { correct: 0, total: 5 },
-        ],
+        correctAnswers: 10,
+        typeStats: { multiple_choice: { correct: 10, total: 10 } },
+        responseDetails: result.responseDetails.map((d) => ({ ...d, isCorrect: true })),
       },
     });
+    expect(screen.getByText('Nothing to fix. Every answer was right.')).toBeInTheDocument();
+  });
 
-    // "Passage 1 was your strongest at 0%" is true of the maximum and useless
-    // to read, so an all-zero paper says so plainly instead.
-    expect(screen.queryByText(/was your strongest at/)).not.toBeInTheDocument();
-    expect(screen.getByText('Nothing scored')).toBeInTheDocument();
+  it('does not claim a clean paper when an old result never stored its questions', () => {
+    renderAnalysis({
+      isPremium: true,
+      testResults: { ...result, responseDetails: undefined },
+    });
+    expect(
+      screen.getByText('This result did not store which questions were missed.')
+    ).toBeInTheDocument();
+  });
+
+  it('plots earlier attempts with this one, oldest first', async () => {
+    const { fetchRecentResultSessions } = await import('@/services/premiumAnalysisService');
+    fetchRecentResultSessions.mockResolvedValueOnce([
+      { score: 6.5, completed_at: '2026-02-01T10:00:00Z', content_data: {} },
+      { score: 5, completed_at: '2026-01-20T10:00:00Z', content_data: {} },
+    ]);
+    renderAnalysis({ isPremium: true, userId: 'u1', sessionId: 's1' });
+    const trend = region('Score trend');
+    const points = await trend.findAllByRole('listitem');
+    expect(points.map((p) => p.textContent)).toEqual([
+      expect.stringContaining('5.0'),
+      expect.stringContaining('6.5'),
+      expect.stringMatching(/5\.5.*This test/),
+    ]);
+    expect(trend.getByText('6.5', { selector: 'b' })).toBeInTheDocument();
+  });
+
+  it('is honest on a first attempt', () => {
+    renderAnalysis({ isPremium: true });
+    expect(screen.getByText(/Not enough history yet/)).toBeInTheDocument();
+    expect(region('Score trend').getByText(/first scored attempt/)).toBeInTheDocument();
+  });
+
+  it('keeps the result usable when history fails to load', async () => {
+    const { fetchRecentResultSessions } = await import('@/services/premiumAnalysisService');
+    fetchRecentResultSessions.mockRejectedValueOnce(new Error('offline'));
+    renderAnalysis({ isPremium: true, userId: 'u1', sessionId: 's1' });
+    expect(await screen.findByText(/History could not be loaded/)).toBeInTheDocument();
+    expect(screen.getByText('Fix these first')).toBeInTheDocument();
+  });
+
+  it('walks through the plan day by day', () => {
+    const onReviewQuestion = vi.fn();
+    renderAnalysis({ isPremium: true, sessionId: 's1', onReviewQuestion });
+    const plan = region('Your 7-day plan');
+    expect(plan.getAllByRole('button', { name: /^Day \d/ })).toHaveLength(7);
+    expect(plan.getByText('Review 3 priority mistakes')).toBeInTheDocument();
+    fireEvent.click(plan.getByRole('button', { name: 'Start review' }));
+    expect(onReviewQuestion).toHaveBeenCalledWith(1);
+    fireEvent.click(plan.getByRole('button', { name: /^Day 7/ }));
+    expect(plan.getByText('Mini retest and result comparison')).toBeInTheDocument();
+    expect(plan.queryByText('Review 3 priority mistakes')).not.toBeInTheDocument();
+  });
+
+  it('cannot save a plan for an older result without a session', () => {
+    renderAnalysis({ isPremium: true, sessionId: null });
+    expect(screen.getByRole('button', { name: 'Save plan' })).toBeDisabled();
+    expect(screen.getByText(/older result.*cannot be saved/i)).toBeInTheDocument();
   });
 });

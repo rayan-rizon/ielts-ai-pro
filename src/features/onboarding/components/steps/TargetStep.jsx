@@ -7,15 +7,16 @@ const SCORES = Array.from({ length: 11 }, (_, i) => 4 + i * 0.5);
 const MIN = 4;
 const MAX = 9;
 
-// The public IELTS band descriptors, keyed by whole band. A half band reads
+// The public IELTS band descriptors, keyed by whole band, under everyday names
+// that match the result card. A half band reads
 // with the band below it, as the official scale does.
 const DESCRIPTORS = {
-  9: { label: 'Expert user', detail: 'Full operational command of the language.' },
-  8: { label: 'Very good user', detail: 'Fully operational, with only occasional inaccuracies.' },
-  7: { label: 'Good user', detail: 'Operational command, with occasional inaccuracies.' },
-  6: { label: 'Competent user', detail: 'Generally effective command despite some errors.' },
-  5: { label: 'Modest user', detail: 'Copes with overall meaning in most situations.' },
-  4: { label: 'Limited user', detail: 'Basic competence in familiar situations.' },
+  9: { label: 'Excellent', detail: 'Full operational command of the language.' },
+  8: { label: 'Very good', detail: 'Fully operational, with only occasional inaccuracies.' },
+  7: { label: 'Good', detail: 'Operational command, with occasional inaccuracies.' },
+  6: { label: 'Fairly good', detail: 'Generally effective command despite some errors.' },
+  5: { label: 'Average', detail: 'Copes with overall meaning in most situations.' },
+  4: { label: 'Basic', detail: 'Basic competence in familiar situations.' },
 };
 
 // Arc geometry: radius 96 around (120, 108.8), opening at the bottom. The
