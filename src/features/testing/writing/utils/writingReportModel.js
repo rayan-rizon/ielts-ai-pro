@@ -120,6 +120,8 @@ export function buildPriorities(feedback, t = ENGLISH) {
     .slice(0, 3)
     .map((priority) => ({
       criterion: plainCriterion(priority.criterion, t),
+      // The marker's English name, which band goals are matched against.
+      official: cleanFeedbackText(priority.criterion),
       issue: cleanFeedbackText(priority.issue, { dropHeading: true }),
       action: cleanFeedbackText(priority.action, { dropHeading: true }),
       evidenceText: cleanFeedbackText(priority.evidenceText) || null,
@@ -143,6 +145,7 @@ export function buildNextStep(feedback, priorities, t = ENGLISH) {
     return {
       kind: 'length',
       criterion: taskLabel,
+      official: pick(CRITERIA[0].official, taskType),
       title: t('lengthTitle', { min: minimum }),
       body: t(taskType === 'Task 2' ? 'lengthBodyTask2' : 'lengthBodyTask1', {
         count: wordCount,
@@ -158,6 +161,7 @@ export function buildNextStep(feedback, priorities, t = ENGLISH) {
   return {
     kind: 'priority',
     criterion: first.criterion,
+    official: first.official,
     title: first.issue || first.action,
     body: first.issue ? first.action : '',
     evidenceText: first.evidenceText,

@@ -4,6 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { FocusCard } from '@/features/testing/writing/report/components/FocusCard';
 import { bandGoal, goalTextKey } from '@/features/testing/writing/report/bandGoals';
 import { reportT } from '@/features/testing/writing/report/reportStrings';
+import {
+  buildNextStep,
+  buildPriorities,
+} from '@/features/testing/writing/utils/writingReportModel';
 
 describe('bandGoal', () => {
   it('aims at 7 below 7, at 8 from 7, and nowhere from 8', () => {
@@ -103,6 +107,32 @@ describe('the card that joins the next step to the comparison', () => {
     expect(region).toHaveTextContent('Your essay has 154 words.');
     expect(region).toHaveTextContent('What band 7 looks like');
   });
+
+  it.each(['de', 'ru', 'bn'])(
+    'keeps the goal side when criterion names are translated (%s)',
+    (language) => {
+      const t = reportT(language);
+      const short = { taskType: 'Task 1', wordCount: 140, isBelowMinimumWordCount: true };
+      const lengthStep = buildNextStep(short, [], t);
+      const lengthView = render(
+        <FocusCard t={t} taskType="Task 1" step={lengthStep} score={5} target={7} />
+      );
+      expect(lengthView.container).toHaveTextContent(t('goalLabel', { band: 7 }));
+      expect(lengthView.container).toHaveTextContent(t('goalReport7'));
+      lengthView.unmount();
+
+      const marked = {
+        taskType: 'Task 2',
+        priorities: [{ criterion: 'Lexical Resource', issue: 'x', action: 'y' }],
+      };
+      const priorityStep = buildNextStep(marked, buildPriorities(marked, t), t);
+      expect(priorityStep.criterion).toBe(t('criterionVocabulary'));
+      const priorityView = render(
+        <FocusCard t={t} taskType="Task 2" step={priorityStep} score={6} target={7} />
+      );
+      expect(priorityView.container).toHaveTextContent(t('goalVocabulary7'));
+    }
+  );
 
   it('drops the goal side for a score already at band 8', () => {
     show({ score: 8 });

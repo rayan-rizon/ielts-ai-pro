@@ -122,7 +122,8 @@ function Focus({ t, taskType, step, score, target, onShowInEssay }) {
     );
   }
   const goal = bandGoal(score, target);
-  const key = goalTextKey(step.criterion, taskType, goal);
+  // The shown name is translated; the goal is found by the official English one.
+  const key = goalTextKey(step.official || step.criterion, taskType, goal);
   const { heading, now } = wording(step);
   return (
     <>
