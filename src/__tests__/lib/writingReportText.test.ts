@@ -181,7 +181,19 @@ describe('checking a translation before a learner sees it', () => {
     });
   });
 
-  it.each(['bn', 'hi', 'id', 'uz', 'ru', 'ur', 'fa'])(
+  it('accepts German, with umlauts and the quoted English kept', () => {
+    const german = {
+      a: 'Ein Subjekt im Plural braucht hier "are".',
+      b: 'Prüfen Sie jedes Verb anhand seines Subjekts.',
+      c: 'Verwenden Sie ‘however’ nur, um zwei Ideen gegenüberzustellen.',
+      d: 'Gut gemacht.',
+    };
+    expect(keepSafeTranslations(source, german, 'de')).toEqual(german);
+    expect(keepSafeTranslations(source, { c: 'Verwenden Sie ‘jedoch’ nur so.' }, 'de')).toEqual({});
+    expect(keepSafeTranslations(source, { b: source.b }, 'de')).toEqual({});
+  });
+
+  it.each(['bn', 'hi', 'id', 'uz', 'ru', 'ur', 'fa', 'de'])(
     'rejects English echoes in %s while keeping quote-only items and scores',
     (language) => {
       const original = { a: 'Well done.', b: 'Good point!', c: '“give more people”…', d: '7.0' };

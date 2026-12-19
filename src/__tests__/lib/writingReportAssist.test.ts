@@ -157,7 +157,7 @@ describe('writing-report-assist: who may ask and for what', () => {
     ['a session id that is not a UUID', { ...translate, sessionId: 'abc' }],
     ['an unknown task', { ...translate, taskType: 'Task 3' }],
     ['an unknown operation', { ...translate, operation: 'summarise' }],
-    ['a language that is not offered', { ...translate, language: 'de' }],
+    ['a language that is not offered', { ...translate, language: 'ja' }],
     ['translating into English', { ...translate, language: 'en' }],
     ['a band other than 7 or 8', { ...model, band: 9 }],
     ['no body', null],

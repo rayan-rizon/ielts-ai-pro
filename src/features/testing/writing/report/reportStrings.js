@@ -16,8 +16,9 @@ import { uz } from './strings/uz';
 import { ru } from './strings/ru';
 import { ur } from './strings/ur';
 import { fa } from './strings/fa';
+import { de } from './strings/de';
 
-export const REPORT_STRINGS = { en, bn, id, hi, uz, ru, ur, fa };
+export const REPORT_STRINGS = { en, bn, id, hi, uz, ru, ur, fa, de };
 
 const translators = new Map();
 

@@ -15,6 +15,7 @@ const CREDIT_NOTE = {
   ru: 'Новый перевод может стоить {cost} кредита Speaking.',
   ur: 'نئے ترجمے پر {cost} اسپیکنگ کریڈٹس خرچ ہو سکتے ہیں۔',
   fa: 'ترجمهٔ جدید ممکن است {cost} اعتبار اسپیکینگ مصرف کند.',
+  de: 'Eine neue Übersetzung kann {cost} Speaking-Credits kosten.',
 };
 
 const NO_CREDIT = {
@@ -26,6 +27,7 @@ const NO_CREDIT = {
   ru: 'Для этого перевода нужно {cost} кредита Speaking.',
   ur: 'اس ترجمے کے لیے {cost} اسپیکنگ کریڈٹس درکار ہیں۔',
   fa: 'برای این ترجمه به {cost} اعتبار اسپیکینگ نیاز دارید.',
+  de: 'Sie benötigen {cost} Speaking-Credits, um diese Übersetzung zu erstellen.',
 };
 
 export function SpeakingLanguageControl({ translation }) {

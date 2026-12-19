@@ -9,7 +9,7 @@ import {
 } from '../../../supabase/functions/_shared/reportLanguages';
 
 describe('writing report languages', () => {
-  it('offers English first, then the seven languages of the largest signup markets', () => {
+  it('offers English first, the seven languages of the largest signup markets, then German', () => {
     expect(REPORT_LANGUAGES.map((language) => language.code)).toEqual([
       'en',
       'bn',
@@ -19,6 +19,7 @@ describe('writing report languages', () => {
       'ru',
       'ur',
       'fa',
+      'de',
     ]);
     expect(DEFAULT_REPORT_LANGUAGE).toBe('en');
   });
@@ -49,6 +50,9 @@ describe('writing report languages', () => {
   it('names each language in its own script and in English for the translator', () => {
     expect(reportLanguage('bn')).toMatchObject({ name: 'বাংলা', englishName: 'Bengali (Bangla)' });
     expect(reportLanguage('uz')).toMatchObject({ englishName: 'Uzbek in the Latin script' });
+    expect(reportLanguage('de')).toMatchObject({ name: 'Deutsch' });
+    expect(isRtlReportLanguage('de')).toBe(false);
+    expect(reportLanguage('de').englishName).toMatch(/^German\b.*"Sie"/);
     expect(reportLanguage('nope')).toMatchObject({ code: 'en', name: 'English' });
   });
 });

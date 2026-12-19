@@ -3,13 +3,13 @@
  * the PDF and the `writing-report-assist` Edge Function; the mobile app keeps a
  * copy in `src/core/ported`.
  *
- * English is the default. The other seven follow signup countries sampled on
- * 2026-11-27 (BD, ID, IN, UZ, KZ/RU/KG, PK, IR), in that order. Only the
- * explanations are translated: essays, model paragraphs and corrections stay
- * in English, as in the exam.
+ * English is the default. The next seven follow signup countries sampled on
+ * 2026-11-27 (BD, ID, IN, UZ, KZ/RU/KG, PK, IR), in that order; German was
+ * added on 2026-12-19. Only the explanations are translated: essays, model
+ * paragraphs and corrections stay in English, as in the exam.
  */
 
-export type ReportLanguageCode = 'en' | 'bn' | 'id' | 'hi' | 'uz' | 'ru' | 'ur' | 'fa';
+export type ReportLanguageCode = 'en' | 'bn' | 'id' | 'hi' | 'uz' | 'ru' | 'ur' | 'fa' | 'de';
 
 export type ReportLanguage = {
   code: ReportLanguageCode;
@@ -31,6 +31,7 @@ export const REPORT_LANGUAGES: ReportLanguage[] = [
   { code: 'ru', name: 'Русский', englishName: 'Russian' },
   { code: 'ur', name: 'اردو', englishName: 'Urdu', rtl: true },
   { code: 'fa', name: 'فارسی', englishName: 'Persian (Farsi)', rtl: true },
+  { code: 'de', name: 'Deutsch', englishName: 'German, addressing the learner formally as "Sie"' },
 ];
 
 const byCode = new Map<string, ReportLanguage>(

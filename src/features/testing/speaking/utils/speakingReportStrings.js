@@ -22,6 +22,7 @@ const detail = {
   ru: ['Более сильный ответ', 'Почему это работает', 'Замечание экзаменатора'],
   ur: ['ایک بہتر جواب', 'یہ مؤثر کیوں ہے', 'ممتحن کا تبصرہ'],
   fa: ['پاسخ قوی‌تر', 'چرا مؤثر است', 'یادداشت ممتحن'],
+  de: ['Eine stärkere Antwort', 'Warum sie funktioniert', 'Anmerkung des Prüfers'],
 };
 const detailKeys = ['strongerAnswer', 'whyItWorks', 'examinerNote'];
 
@@ -129,6 +130,19 @@ const copy = {
     'بازخورد کامل این پاسخ را ببینید',
     'تمرین‌های بعدی',
     'واژه‌های بهتر',
+  ],
+  de: [
+    'Speaking-Bericht',
+    'Ihr Speaking-Ergebnis',
+    'Was dem Prüfer aufgefallen ist',
+    'Sprachfluss und Kohärenz',
+    'Aussprache',
+    'Ihre Antworten',
+    'Sie haben gesagt',
+    'Noch einmal beantworten',
+    'Vollständiges Feedback zu dieser Antwort ansehen',
+    'Als Nächstes üben',
+    'Bessere Wörter',
   ],
 };
 

@@ -46,7 +46,8 @@ describe('writing report interface text', () => {
 
   it('fills placeholders, and falls back to English for an unknown language', () => {
     expect(reportT('en')('whyYouGot', { band: '6.0' })).toBe('Why you got 6.0');
-    expect(reportT('de')('whyYouGot', { band: '6.0' })).toBe('Why you got 6.0');
+    expect(reportT('ja')('whyYouGot', { band: '6.0' })).toBe('Why you got 6.0');
+    expect(reportT('de')('whyYouGot', { band: '6.0' })).toBe('Warum Sie 6.0 erhalten haben');
     expect(reportT('bn')('whyYouGot', { band: '6.0' })).toContain('6.0');
     expect(reportT('en').language).toBe('en');
     expect(reportT('ur').rtl).toBe(true);
