@@ -123,6 +123,38 @@ describe('getQuestionCount', () => {
     expect(getQuestionCount(question)).toBe(3);
   });
 
+  // The server removes `answers` before a test starts; the count must survive it.
+  it('counts paragraph-mode matching_features by its gaps when answers are hidden', () => {
+    const question = {
+      type: 'matching_features' as const,
+      question_count: 6,
+      matching_features: {
+        mode: 'paragraph',
+        text: 'Promote [30]. Set up [31] and [32]. Few have the [33]. Little faith in its [34], magnified the [35].',
+        options: ['reliability', 'funding', 'skills'],
+        questions: [
+          { id: 'q1', text: '' },
+          { id: 'q2', text: '' },
+        ],
+      },
+    };
+    expect(getQuestionCount(question as any)).toBe(6);
+  });
+
+  it('falls back to answers, then question_count, for paragraph mode without gaps', () => {
+    const withAnswers = {
+      type: 'matching_features' as const,
+      matching_features: { mode: 'paragraph', text: '', answers: { 10: 'A', 11: 'B', 12: 'C' } },
+    };
+    const withCountOnly = {
+      type: 'matching_features' as const,
+      question_count: 4,
+      matching_features: { mode: 'paragraph', text: '' },
+    };
+    expect(getQuestionCount(withAnswers as any)).toBe(3);
+    expect(getQuestionCount(withCountOnly as any)).toBe(4);
+  });
+
   it('should handle matching type with options', () => {
     const question = {
       type: 'matching' as const,

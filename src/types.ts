@@ -122,6 +122,7 @@ export interface Question {
   };
   matching_features?: {
     mode?: string;
+    text?: string;
     questions?: any[];
     answers?: Record<string, any>;
   };

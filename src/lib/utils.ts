@@ -20,6 +20,25 @@ export const getProxiedImageUrl = (url: string | null | undefined): string => {
   return finalUrl;
 };
 
+/**
+ * Questions in a paragraph-mode matching group ("complete the summary using the
+ * list of words"). Each gap is a `[N]` marker in the summary text. The markers
+ * come first because the server removes `answers` from a test before it starts,
+ * so a count that relied on them dropped these questions and blocked Exam Mode.
+ */
+const countUniqueGaps = (text: string): number =>
+  new Set(Array.from(text.matchAll(/\[(\d+)\]/g), (match) => match[1])).size;
+
+const getParagraphMatchingCount = (q: Question): number => {
+  const feature = q.matching_features || {};
+  return (
+    countUniqueGaps(feature.text || '') ||
+    Object.keys(feature.answers || {}).length ||
+    Number(q.question_count) ||
+    0
+  );
+};
+
 export const getQuestionCount = (q: Question | null | undefined): number => {
   if (!q) return 0;
 
@@ -153,9 +172,9 @@ export const getQuestionCount = (q: Question | null | undefined): number => {
   }
 
   if (q.type === 'matching_features') {
-    if (q.matching_features?.mode === 'paragraph' && q.matching_features.answers) {
-      return Object.keys(q.matching_features.answers).length;
-    }
+    const paragraphCount =
+      q.matching_features?.mode === 'paragraph' ? getParagraphMatchingCount(q) : 0;
+    if (paragraphCount > 0) return paragraphCount;
     if (q.matching_features?.questions) return q.matching_features.questions.length;
     if (q.questions) return q.questions.length; // Nested
     if (q.options) return q.options.length; // fallback
