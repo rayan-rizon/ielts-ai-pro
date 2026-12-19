@@ -81,6 +81,46 @@ const copy = {
     lengthWords:
       '{count} dari {total} jawaban Anda tidak mencapai target jumlah kata untuk bagian tersebut.',
   },
+  // Counts come after a colon, so a count of 1 never needs a different noun or verb form.
+  de: {
+    off_topic: [
+      'Beantworten Sie zuerst genau die Frage',
+      'Beginnen Sie Ihre Antwort mit den Schlüsselwörtern der Frage. Sagen Sie dann mehr zu genau diesem Punkt. Wenn Sie über etwas anderes sprechen, sinkt Ihre Bewertung, auch wenn Ihr Englisch gut ist.',
+      'Antworten, die nicht genau auf die Frage eingingen: {count}.',
+    ],
+    too_short: [
+      'Machen Sie Ihre Antworten länger',
+      'Geben Sie Ihre Antwort. Sagen Sie dann, warum. Geben Sie dann ein Beispiel aus Ihrem Leben. Sprechen Sie in Teil 1 etwa 20 Sekunden, in Teil 2 etwa 2 Minuten und in Teil 3 mindestens 40 Sekunden.',
+      'Kürzer als das Ziel: {count} von {total} Antworten.',
+    ],
+    grammar: [
+      'Korrigieren Sie Fehler, die sich wiederholen',
+      'Ihre Fehler und die Korrekturen stehen unter jeder Antwort. Sprechen Sie jeden korrigierten Satz einige Male laut. Fehler, die Sie immer wieder machen, senken Ihre Bewertung am stärksten.',
+      'Korrekturen insgesamt: {corrections} (betroffene Antworten: {count}).',
+    ],
+    no_reason: [
+      'Nennen Sie immer einen Grund',
+      'Sagen Sie nach Ihrer Antwort, warum. Verwenden Sie Wörter wie „because…“ oder „the reason is…“. Eine kurze Antwort ohne Grund gibt dem Prüfer sehr wenig zu bewerten.',
+      'Antworten ohne Grund: {count}.',
+    ],
+    no_example: [
+      'Fügen Sie ein echtes Beispiel hinzu',
+      'Fügen Sie nach Ihrem Grund ein echtes Beispiel aus Ihrem Leben hinzu: einen Ort, eine Zeit oder eine Person. Konkrete Details helfen Ihnen zu einem höheren Band.',
+      'Antworten ohne Beispiel: {count}.',
+    ],
+    vocabulary: [
+      'Verwenden Sie genauere Wörter',
+      'Wörter wie „good“, „nice“ und „thing“ sind zu allgemein. Verwenden Sie das Wort, das genau ausdrückt, was Sie meinen. Die stärkeren Antworten unten zeigen, wie es geht.',
+      'Antworten mit sehr allgemeinen Wörtern: {count}.',
+    ],
+    pronunciation: [
+      'Sprechen Sie einige Laute deutlicher aus',
+      'Einige Laute haben manche Wörter schwer verständlich gemacht. Üben Sie sie zuerst mit Paaren ähnlicher Wörter und dann in ganzen Sätzen.',
+      'Laute zum Üben: {sounds}.',
+    ],
+    general: ['', '', 'Ihr Kriterium mit der niedrigsten Bewertung: {criterion}.'],
+    lengthWords: 'Unter der Wortzahl-Vorgabe für ihren Teil: {count} von {total} Antworten.',
+  },
 };
 
 function formatValue(value, language) {
