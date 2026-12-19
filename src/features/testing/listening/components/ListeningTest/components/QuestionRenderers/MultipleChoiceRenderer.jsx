@@ -3,6 +3,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import QuestionNumberCircle from '@/components/test/QuestionNumberCircle';
+import ListeningTrapMarker from '../traps/ListeningTrapMarker';
 import { TILE_SURFACE } from '@/features/testing/shared/questionUiTokens';
 
 const MultipleChoiceRenderer = ({
@@ -139,6 +140,7 @@ const MultipleChoiceRenderer = ({
               data-oid="qh4yas3"
             >
               {question.question_text}
+              <ListeningTrapMarker number={badgeDisplay} lastNumber={badgeEnd} className="ml-2" />
             </p>
 
             {isMulti ? (

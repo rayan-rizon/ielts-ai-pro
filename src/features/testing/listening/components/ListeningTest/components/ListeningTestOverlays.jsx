@@ -3,6 +3,7 @@ import { TimeUpDialog } from '@/shared/ui';
 
 import XPNotification from '@/components/XPNotification';
 import TestResultsModal from '@/components/results/TestResultsModal';
+import { useListeningTraps } from '../context/ListeningTrapContext';
 
 export default function ListeningTestOverlays({
   // Confetti now fires once, band-tiered, from TestResultsModal itself — this
@@ -25,7 +26,18 @@ export default function ListeningTestOverlays({
   ACTIONS,
   setShowAnswerSheet,
   handleNavigateToQuestion,
+  isMobile,
 }) {
+  const trapReview = useListeningTraps();
+  const listeningTraps = trapReview && {
+    traps: trapReview.traps,
+    onReview: () => {
+      dispatch({ type: ACTIONS.SHOW_RESULTS_MODAL, payload: false });
+      if (!isMobile) setShowAnswerSheet(true);
+      trapReview.startReview();
+    },
+  };
+
   return (
     <>
       <XPNotification
@@ -66,6 +78,7 @@ export default function ListeningTestOverlays({
         }}
         onNavigateToQuestion={handleNavigateToQuestion}
         testType="listening"
+        listeningTraps={listeningTraps || undefined}
         testMode={session?.test_mode === 'mock' ? 'exam' : 'practice'}
         data-oid="m431y0n"
       />

@@ -1,102 +1,12 @@
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import QuestionGroupCard from '@/features/testing/listening/components/ListeningTest/components/QuestionGroupCard';
+import { render, screen } from '@testing-library/react';
+import { expect, it } from 'vitest';
 
 import SyncedTranscript from '@/features/testing/listening/components/ListeningTest/components/SyncedTranscript';
 
 import { buildSectionReviewEvidence } from '@/features/testing/listening/components/ListeningTest/utils/catalogListeningEvidence';
 
-import { cambridge21Test1Evidence } from '@/features/testing/listening/components/ListeningTest/utils/cambridge21Test1Evidence';
-
 const audioUrl = 'https://media.ieltsai.pro/listening/c21-t1/part-2.mp3';
-const question = {
-  id: 'q11',
-  type: 'multiple_choice',
-  _displayStartNumber: 11,
-  _displayEndNumber: 11,
-  question_text: 'What should trainees always expect to get?',
-  options: ['A. travel expenses', 'B. a minimum wage', 'C. meals'],
-  correct_answer: 'A. travel expenses',
-};
-const review = {
-  questionNumber: '11',
-  userAnswer: 'C. meals',
-  correctAnswer: 'A. travel expenses',
-  isCorrect: false,
-};
-const props = {
-  group: { questions: [question] },
-  answers: { q11: review.userAnswer },
-  correctAnswersMap: { q11: review },
-  flaggedQuestions: new Set(),
-  reviewEvidence: cambridge21Test1Evidence,
-  audioUrl,
-};
-
-describe('Listening Trap pilot review', () => {
-  it('explains the selected distractor after submission and replays its bounded evidence', () => {
-    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
-    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
-    try {
-      const onEvidenceReplay = vi.fn();
-      render(<QuestionGroupCard {...props} onEvidenceReplay={onEvidenceReplay} isFinished />);
-      fireEvent.click(screen.getByRole('button', { name: 'Listening trap for Question 11' }));
-      const panel = screen.getByRole('region', { name: 'Listening trap for Question 11' });
-      expect(within(panel).getByRole('heading', { name: question.question_text })).toBeVisible();
-      expect(within(panel).getByText('very unlikely to be any catering').tagName).toBe('MARK');
-      expect(within(panel).getByText(/travel expenses covered/i)).toBeVisible();
-      fireEvent.click(within(panel).getByRole('button', { name: /play audio evidence/i }));
-      const audio = panel.querySelector('audio');
-      expect(audio.getAttribute('src')).toBe(audioUrl + '#t=105,127');
-      expect(play).toHaveBeenCalledOnce();
-      expect(onEvidenceReplay).toHaveBeenCalledWith(
-        expect.objectContaining({
-          number: 11,
-          clip: [105, 127],
-          trapPhrase: 'very unlikely to be any catering',
-        }),
-        audio
-      );
-      audio.currentTime = 127;
-      fireEvent.timeUpdate(audio);
-      expect(pause).toHaveBeenCalledOnce();
-    } finally {
-      play.mockRestore();
-      pause.mockRestore();
-    }
-  });
-
-  it('keeps the explanation hidden until submission', () => {
-    render(<QuestionGroupCard {...props} isFinished={false} />);
-    expect(screen.queryByRole('button', { name: /listening trap/i })).toBeNull();
-  });
-
-  it('keeps the ordinary review for other tests', () => {
-    render(<QuestionGroupCard {...props} reviewEvidence={{}} isFinished />);
-    expect(screen.queryByRole('button', { name: /listening trap/i })).toBeNull();
-  });
-
-  it.each([
-    ['', false],
-    ['A. travel expenses', true],
-    ['lunch allowance', false],
-  ])('shows the transcript trap independently of the response %j', (userAnswer, isCorrect) => {
-    render(
-      <QuestionGroupCard
-        {...props}
-        correctAnswersMap={{ q11: { ...review, userAnswer, isCorrect } }}
-        isFinished
-      />
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Listening trap for Question 11' }));
-    const panel = screen.getByRole('region', { name: 'Listening trap for Question 11' });
-    expect(within(panel).getByText('very unlikely to be any catering')).toBeVisible();
-    expect(within(panel).getByText('A. travel expenses')).toBeVisible();
-    expect(within(panel).queryByText('Your answer')).toBeNull();
-  });
-});
-
 it('underlines the trap and highlights the answer inside the playing audioscript line', () => {
   render(
     <SyncedTranscript
@@ -122,20 +32,13 @@ it('underlines the trap and highlights the answer inside the playing audioscript
   );
 });
 
-it('does not turn an ordinary transcript highlight into a trap card', () => {
+it('does not turn an ordinary transcript highlight into a trap', () => {
   const section = {
     audio_url: audioUrl,
     srt_content: '1\n00:01:57,000 --> 00:02:04,000\nYour transport costs are covered.',
     transcript_highlights: [{ question_number: 11, phrase: 'transport costs are covered' }],
   };
-  render(
-    <QuestionGroupCard
-      {...props}
-      reviewEvidence={buildSectionReviewEvidence('other-test', section, props.correctAnswersMap)}
-      isFinished
-    />
-  );
-  expect(screen.queryByRole('button', { name: /answer evidence|listening trap/i })).toBeNull();
+  expect(buildSectionReviewEvidence('other-test', section)).toEqual({});
 });
 
 it('keeps a Test 1 trap supported by the audioscript even without a submitted distractor mapping', () => {

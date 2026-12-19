@@ -1,6 +1,7 @@
 import React from 'react';
 import { Input } from '@/components/ui/input';
 import QuestionNumberCircle from '@/components/test/QuestionNumberCircle';
+import ListeningTrapMarker from '../traps/ListeningTrapMarker';
 import { sanitizeHtml } from '@/lib/security';
 import { cn } from '@/lib/cn';
 import { INPUT_DEFAULT } from '@/features/testing/shared/questionUiTokens';
@@ -108,6 +109,38 @@ const TableCompletionRenderer = ({
     );
   };
 
+  const renderGap = (gapInfo, key, circleOid, inputOid) => {
+    const answerKey = `${question.id}_${gapInfo.absoluteIdx}`;
+    const value = answers[answerKey];
+    let circleStatus = 'default';
+    if (isFinished) {
+      const isCorrect = correctAnswersMap[answerKey]?.isCorrect;
+      circleStatus = isCorrect ? 'correct' : value ? 'incorrect' : 'unanswered';
+    }
+    return (
+      <span key={key} className="inline-flex items-center gap-1.5 mx-0.5 whitespace-nowrap">
+        <QuestionNumberCircle
+          number={gapInfo.number}
+          isFlagged={flaggedQuestions.has(answerKey)}
+          onClick={() => toggleFlag(answerKey)}
+          status={circleStatus}
+          className="shrink-0"
+          data-oid={circleOid}
+        />
+        <Input
+          type="text"
+          className={getInputStyle(answerKey)}
+          placeholder={isFinished ? '' : 'answer'}
+          onChange={(e) => handleAnswerChange(answerKey, e.target.value)}
+          value={value || ''}
+          disabled={isFinished}
+          data-oid={inputOid}
+        />
+        <ListeningTrapMarker number={gapInfo.number} />
+      </span>
+    );
+  };
+
   const renderCellWithGaps = (cell, rIdx, cIdx) => {
     if (!cell || cell.trim() === '' || cell.trim().toLowerCase() === 'content...') {
       return <span className="text-slate-400 italic text-xs" data-oid="pl_suw0" />;
@@ -185,43 +218,8 @@ const TableCompletionRenderer = ({
                       if (pIdx < lineParts.length - 1) {
                         const gapInfo = cellGaps[currentGapPointer];
                         if (gapInfo) {
-                          const answerKey = `${question.id}_${gapInfo.absoluteIdx}`;
-
-                          // Determine circle status
-                          let circleStatus = 'default';
-                          const validation = correctAnswersMap[answerKey];
-                          const value = answers[answerKey];
-                          if (isFinished) {
-                            circleStatus = validation?.isCorrect
-                              ? 'correct'
-                              : value
-                                ? 'incorrect'
-                                : 'unanswered';
-                          }
-
                           elements.push(
-                            <span
-                              key={`gap-${currentGapPointer}`}
-                              className="inline-flex items-center gap-1.5 mx-0.5 whitespace-nowrap"
-                            >
-                              <QuestionNumberCircle
-                                number={gapInfo.number}
-                                isFlagged={flaggedQuestions.has(answerKey)}
-                                onClick={() => toggleFlag(answerKey)}
-                                status={circleStatus}
-                                className="shrink-0"
-                                data-oid="jcnpne0"
-                              />
-                              <Input
-                                type="text"
-                                className={getInputStyle(answerKey)}
-                                placeholder={isFinished ? '' : 'answer'}
-                                onChange={(e) => handleAnswerChange(answerKey, e.target.value)}
-                                value={answers[answerKey] || ''}
-                                disabled={isFinished}
-                                data-oid="k5u_s6i"
-                              />
-                            </span>
+                            renderGap(gapInfo, `gap-${currentGapPointer}`, 'jcnpne0', 'k5u_s6i')
                           );
                           currentGapPointer++;
                         }
@@ -291,44 +289,7 @@ const TableCompletionRenderer = ({
           if (pIdx < parts.length - 1) {
             const gapInfo = cellGaps[pIdx];
             if (gapInfo) {
-              const answerKey = `${question.id}_${gapInfo.absoluteIdx}`;
-
-              // Determine circle status
-              let circleStatus = 'default';
-              const validation = correctAnswersMap[answerKey];
-              const value = answers[answerKey];
-              if (isFinished) {
-                circleStatus = validation?.isCorrect
-                  ? 'correct'
-                  : value
-                    ? 'incorrect'
-                    : 'unanswered';
-              }
-
-              elements.push(
-                <span
-                  key={`gap-${pIdx}`}
-                  className="inline-flex items-center gap-1.5 mx-0.5 whitespace-nowrap"
-                >
-                  <QuestionNumberCircle
-                    number={gapInfo.number}
-                    isFlagged={flaggedQuestions.has(answerKey)}
-                    onClick={() => toggleFlag(answerKey)}
-                    status={circleStatus}
-                    className="shrink-0"
-                    data-oid="sbuo91r"
-                  />
-                  <Input
-                    type="text"
-                    className={getInputStyle(answerKey)}
-                    placeholder={isFinished ? '' : 'answer'}
-                    onChange={(e) => handleAnswerChange(answerKey, e.target.value)}
-                    value={answers[answerKey] || ''}
-                    disabled={isFinished}
-                    data-oid="okz7g5y"
-                  />
-                </span>
-              );
+              elements.push(renderGap(gapInfo, `gap-${pIdx}`, 'sbuo91r', 'okz7g5y'));
             }
           }
           return elements;

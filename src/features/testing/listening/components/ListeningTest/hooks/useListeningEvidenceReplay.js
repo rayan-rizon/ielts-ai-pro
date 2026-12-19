@@ -1,16 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useListeningTestStore } from '../../../store/useListeningTestStore';
-import { buildSectionReviewEvidence } from '../utils/catalogListeningEvidence';
-
-const selectTestId = (state) => state.testData?.id;
-
-export function useListeningReviewEvidence(isFinished, section) {
-  const testId = useListeningTestStore(selectTestId);
-  return useMemo(
-    () => (isFinished ? buildSectionReviewEvidence(testId, section) : null),
-    [testId, section, isFinished]
-  );
-}
 
 function followReplayClock(audio) {
   if (!audio) return undefined;

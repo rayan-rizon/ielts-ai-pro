@@ -9,6 +9,7 @@ import {
 } from '@/utils/parseSrt';
 import { MICRO, NUM, TILE } from '@/features/dashboard/components/primitives.jsx';
 import { buildHighlightedTranscript } from '../utils/transcriptPresentation';
+import { markEvidence } from './traps/evidenceMarks';
 
 function removeLeadingText(parts, leadingText) {
   let remaining = leadingText.length;
@@ -21,31 +22,6 @@ function removeLeadingText(parts, leadingText) {
       return { ...part, text: part.text.slice(removedLength) };
     })
     .filter((part) => part.text);
-}
-
-function markEvidence(text, replay) {
-  if (!replay) return text;
-  const { trapPhrase, answerPhrase } = replay;
-  const pattern = [trapPhrase, answerPhrase]
-    .filter(Boolean)
-    .map((phrase) => phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  return text.split(new RegExp('(' + pattern.join('|') + ')', 'gi')).map((wording, index) => {
-    if (index % 2 === 0) return wording;
-    const isTrap = wording.toLowerCase() === trapPhrase?.toLowerCase();
-    return (
-      <mark
-        key={index}
-        data-listening-evidence={isTrap ? 'trap' : 'answer'}
-        className={
-          isTrap
-            ? 'rounded-sm bg-amber-100 font-semibold text-amber-950 underline decoration-2 underline-offset-2 dark:bg-amber-500/25 dark:text-amber-200'
-            : 'rounded-sm bg-emerald-100 font-semibold text-emerald-950 dark:bg-emerald-500/25 dark:text-emerald-200'
-        }
-      >
-        {wording}
-      </mark>
-    );
-  });
 }
 
 function TranscriptPhrase({ part, evidence }) {

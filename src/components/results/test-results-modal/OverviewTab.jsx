@@ -13,6 +13,7 @@ import {
 } from './resultOverview';
 import { STATUS, deriveResultStats } from './resultStats';
 import { useResultHistory } from './useResultHistory';
+import TrapStrip from './TrapStrip';
 
 const isLost = (question) => question.status === STATUS.wrong || question.status === STATUS.skipped;
 
@@ -72,6 +73,7 @@ export function OverviewTab({
   targetBand,
   onOpenQuestion,
   onReviewAnswers,
+  listeningTraps,
 }) {
   const stats = React.useMemo(() => deriveResultStats(testResults), [testResults]);
   const loss = React.useMemo(() => deriveMarkLoss(testResults, testType), [testResults, testType]);
@@ -95,6 +97,7 @@ export function OverviewTab({
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-3 p-3">
       {hasTooFewAnswers(stats) && <TooFewAnswersNote stats={stats} />}
+      <TrapStrip traps={listeningTraps?.traps} onReview={listeningTraps?.onReview} />
       <div className="grid flex-1 gap-3 md:grid-cols-2 lg:auto-rows-fr lg:grid-cols-3">
         <BandCard
           testResults={testResults}

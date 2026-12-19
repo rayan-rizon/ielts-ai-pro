@@ -9,10 +9,8 @@ import { TILE } from '@/features/dashboard/components/primitives';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import ResizeHandle from '@/components/ui/resize-handle';
-import {
-  useListeningEvidenceReplay,
-  useListeningReviewEvidence,
-} from '../hooks/useListeningEvidenceReplay';
+import { useListeningEvidenceReplay } from '../hooks/useListeningEvidenceReplay';
+import ListeningTrapBar from './traps/ListeningTrapBar';
 import TranscriptPanel from './TranscriptPanel';
 import AudioPlayer from './AudioPlayer';
 import ListeningPartTabs from './ListeningPartTabs';
@@ -68,7 +66,6 @@ export default function ListeningTestMainContent({
   } = layout;
 
   const { displaySections, currentSection, sectionQuestions, questionGroups, stats } = nav;
-  const reviewEvidence = useListeningReviewEvidence(isFinished, currentSection);
   const { replay, onEvidenceReplay, onPlayCapture } = useListeningEvidenceReplay({
     audioUrl: currentSection.audio_url,
     isMobile,
@@ -111,6 +108,7 @@ export default function ListeningTestMainContent({
             correctAnswersMap={correctAnswersMap}
             onAudioEnded={onExamAudioEnded}
             evidenceReplay={replay}
+            onEvidenceReplay={onEvidenceReplay}
             onAudioDurationChange={onPracticeAudioDuration}
             data-oid="dyitrvd"
           />
@@ -201,6 +199,7 @@ export default function ListeningTestMainContent({
               }
             >
               <div className="max-w-4xl mx-auto pb-8" data-oid="mazna.x">
+                <ListeningTrapBar className="mb-3" />
                 <AnimatePresence mode="wait" data-oid="6t5jc9d">
                   <motion.div
                     key={activePart}
@@ -222,10 +221,6 @@ export default function ListeningTestMainContent({
                           flaggedQuestions={flaggedQuestions}
                           isFinished={isFinished}
                           correctAnswersMap={correctAnswersMap}
-                          reviewEvidence={reviewEvidence}
-                          audioUrl={currentSection.audio_url}
-                          audioPlayerRef={audioPlayerRef}
-                          onEvidenceReplay={onEvidenceReplay}
                         />
                       ))
                     ) : (

@@ -334,6 +334,7 @@ const ModalContent = React.memo(
     onClose,
     onDownloadPdf,
     isDownloadingPdf,
+    listeningTraps,
   }) => {
     const firstVisit = useFirstVisits(activeTab);
     const dialogRef = useDialogKeys(onClose);
@@ -387,6 +388,7 @@ const ModalContent = React.memo(
                         targetBand={targetBand}
                         onOpenQuestion={onReviewQuestion}
                         onReviewAnswers={onReviewAnswers}
+                        listeningTraps={listeningTraps}
                       />
                     </div>
                   </TabsContent>
@@ -443,6 +445,7 @@ export default function TestResultsModal({
   testMode = 'practice',
   celebrate = true,
   _dashboardUrl = '/dashboard',
+  listeningTraps,
 }) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = React.useState('overview');
@@ -531,6 +534,7 @@ export default function TestResultsModal({
           onClose={onClose}
           onDownloadPdf={handleDownloadPdf}
           isDownloadingPdf={isDownloadingPdf}
+          listeningTraps={listeningTraps}
         />
       </motion.div>
     </AnimatePresence>

@@ -5,6 +5,7 @@ import { ClipboardList, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { motion, AnimatePresence } from 'framer-motion';
 import { isBlankAnswer } from '@/components/results/test-results-modal/resultStats';
+import ListeningTrapMarker from './ListeningTest/components/traps/ListeningTrapMarker';
 
 const ListeningTestSheet = ({
   showAnswerSheet,
@@ -180,44 +181,47 @@ const ListeningTestSheet = ({
         </div>
 
         {isFinished ? (
-          <div className="flex-1 min-w-0 flex flex-col justify-center" data-oid="4w5e-jj">
-            <div
-              className={`font-semibold text-sm ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : value ? 'text-rose-700 dark:text-rose-300' : 'text-amber-700 dark:text-amber-400'}`}
-              data-oid="rva2mpp"
-            >
-              {value || (
-                <span
-                  className="text-amber-600/80 dark:text-amber-500/80 italic font-medium text-xs"
-                  data-oid="-uc7pe0"
+          <>
+            <div className="flex-1 min-w-0 flex flex-col justify-center" data-oid="4w5e-jj">
+              <div
+                className={`font-semibold text-sm ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : value ? 'text-rose-700 dark:text-rose-300' : 'text-amber-700 dark:text-amber-400'}`}
+                data-oid="rva2mpp"
+              >
+                {value || (
+                  <span
+                    className="text-amber-600/80 dark:text-amber-500/80 italic font-medium text-xs"
+                    data-oid="-uc7pe0"
+                  >
+                    Not Answered
+                  </span>
+                )}
+              </div>
+              {!isCorrect && (
+                <div
+                  className={`text-[10px] text-muted-foreground truncate mt-1 pt-1 border-t flex items-center gap-1 ${
+                    value
+                      ? 'border-rose-500/25 dark:border-rose-500/25'
+                      : 'border-amber-500/25 dark:border-amber-500/25'
+                  }`}
+                  data-oid="9zidzcb"
                 >
-                  Not Answered
-                </span>
+                  <span
+                    className="text-muted-foreground/70 text-[9px] uppercase tracking-wider font-medium"
+                    data-oid="d0pqn6c"
+                  >
+                    Correct:
+                  </span>
+                  <span
+                    className="font-semibold text-emerald-700 dark:text-emerald-300"
+                    data-oid="dbxqi-m"
+                  >
+                    {extractMcqLetter(cAnswer) || '-'}
+                  </span>
+                </div>
               )}
             </div>
-            {!isCorrect && (
-              <div
-                className={`text-[10px] text-muted-foreground truncate mt-1 pt-1 border-t flex items-center gap-1 ${
-                  value
-                    ? 'border-rose-500/25 dark:border-rose-500/25'
-                    : 'border-amber-500/25 dark:border-amber-500/25'
-                }`}
-                data-oid="9zidzcb"
-              >
-                <span
-                  className="text-muted-foreground/70 text-[9px] uppercase tracking-wider font-medium"
-                  data-oid="d0pqn6c"
-                >
-                  Correct:
-                </span>
-                <span
-                  className="font-semibold text-emerald-700 dark:text-emerald-300"
-                  data-oid="dbxqi-m"
-                >
-                  {extractMcqLetter(cAnswer) || '-'}
-                </span>
-              </div>
-            )}
-          </div>
+            <ListeningTrapMarker number={questionNum} />
+          </>
         ) : (
           <Input
             aria-label={`Answer for question ${questionNum}`}

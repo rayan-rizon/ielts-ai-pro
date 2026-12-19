@@ -7,7 +7,6 @@ import {
   INSTRUCTION_RAIL,
   INSTRUCTION_ICON_CHIP,
 } from '@/features/testing/shared/questionUiTokens';
-import ListeningTrapReview from './ListeningTrapReview';
 import QuestionRendererDispatcher from './QuestionRendererDispatcher';
 
 export default function QuestionGroupCard({
@@ -19,10 +18,6 @@ export default function QuestionGroupCard({
   flaggedQuestions,
   isFinished,
   correctAnswersMap,
-  audioUrl,
-  audioPlayerRef,
-  onEvidenceReplay,
-  reviewEvidence,
 }) {
   const hasInstructions = group.instructions && group.instructions !== '<p><br></p>';
 
@@ -103,29 +98,18 @@ export default function QuestionGroupCard({
           )}
           <div className="space-y-3" data-oid="kt4a2v0">
             {group.questions.map((question) => (
-              <React.Fragment key={question.id}>
-                <QuestionRendererDispatcher
-                  question={question}
-                  answers={answers}
-                  handleAnswerChange={handleAnswerChange}
-                  handleMultiSelectChange={handleMultiSelectChange}
-                  toggleFlag={toggleFlag}
-                  flaggedQuestions={flaggedQuestions}
-                  isFinished={isFinished}
-                  correctAnswersMap={correctAnswersMap}
-                  isInsideMergedCard={true}
-                />
-                {isFinished && (
-                  <ListeningTrapReview
-                    evidence={reviewEvidence}
-                    audioUrl={audioUrl}
-                    audioPlayerRef={audioPlayerRef}
-                    onEvidenceReplay={onEvidenceReplay}
-                    question={question}
-                    correctAnswersMap={correctAnswersMap}
-                  />
-                )}
-              </React.Fragment>
+              <QuestionRendererDispatcher
+                key={question.id}
+                question={question}
+                answers={answers}
+                handleAnswerChange={handleAnswerChange}
+                handleMultiSelectChange={handleMultiSelectChange}
+                toggleFlag={toggleFlag}
+                flaggedQuestions={flaggedQuestions}
+                isFinished={isFinished}
+                correctAnswersMap={correctAnswersMap}
+                isInsideMergedCard={true}
+              />
             ))}
           </div>
         </div>

@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { FileText, AlertCircle, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import AudioPlayer from './AudioPlayer';
 import SyncedTranscript from './SyncedTranscript';
+import ListeningTrapPanel from './traps/ListeningTrapPanel';
 import { MICRO, PANEL, TITLE } from '@/features/dashboard/components/primitives.jsx';
 import {
   useListeningTestDispatch,
@@ -24,6 +25,10 @@ function getSectionAnswers(sectionQuestions, correctAnswersMap) {
   );
 }
 
+function getSourceHighlights(section) {
+  return Array.isArray(section.transcript_highlights) ? section.transcript_highlights : [];
+}
+
 function getReplayCaption({ number, trapPhrase }) {
   const clue = trapPhrase ? 'underlined trap, green answer cue' : 'green answer cue';
   return `Question ${number} · ${clue}`;
@@ -42,6 +47,7 @@ const TranscriptPanel = ({
   correctAnswersMap = {},
   onAudioEnded,
   evidenceReplay,
+  onEvidenceReplay,
 }) => {
   const transcriptScrollRef = useRef(null);
   const { showTranscript } = useListeningTestState();
@@ -54,9 +60,7 @@ const TranscriptPanel = ({
 
   const { dispatch, setAudioTimeRef, ACTIONS } = useListeningTestDispatch();
   const canShowAudioscript = !examMode || isFinished;
-  const sourceHighlights = Array.isArray(currentSection.transcript_highlights)
-    ? currentSection.transcript_highlights
-    : [];
+  const sourceHighlights = getSourceHighlights(currentSection);
   const sectionCorrectAnswersMap = React.useMemo(
     () => getSectionAnswers(sectionQuestions, correctAnswersMap),
     [correctAnswersMap, sectionQuestions]
@@ -96,6 +100,8 @@ const TranscriptPanel = ({
           )}
         </div>
       )}
+
+      <ListeningTrapPanel audioPlayerRef={audioPlayerRef} onEvidenceReplay={onEvidenceReplay} />
 
       {/* Synchronized Transcript Section - Integrated Panel */}
       {canShowAudioscript ? (

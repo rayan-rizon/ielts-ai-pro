@@ -20,10 +20,17 @@ import { useListeningTestNavigation } from '../components/ListeningTest/hooks/us
 import ListeningTestMainContent from '../components/ListeningTest/components/ListeningTestMainContent';
 import ListeningTestOverlays from '../components/ListeningTest/components/ListeningTestOverlays';
 import ListeningTestSheet from '../components/ListeningTestSheet';
+import ListeningTrapScope from '../components/ListeningTest/components/traps/ListeningTrapScope';
 import ObjectiveLimitPaywall from '@/features/testing/shared/components/ObjectiveLimitPaywall';
 import { ObjectiveStartNote } from '@/features/testing/shared/components/ObjectiveQuotaControls';
 import { summariseObjectiveQuota } from '@/features/testing/shared/quota/objectiveQuota';
 import { useObjectiveTestQuota } from '@/features/testing/shared/quota/useObjectiveTestQuota';
+
+function formatClock(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
 
 export function hasListeningTestEntry(location, routeId = '') {
   const params = new URLSearchParams(location?.search || '');
@@ -149,11 +156,7 @@ function ListeningTestInner() {
         setShowExitDialog={setShowExitDialog}
         onExit={handleExit}
         onContinue={() => setShowExitDialog(false)}
-        formatTime={(seconds) => {
-          const m = Math.floor(seconds / 60);
-          const s = seconds % 60;
-          return `${m}:${s.toString().padStart(2, '0')}`;
-        }}
+        formatTime={formatClock}
         totalQuestions={0}
         stats={nav.stats}
         isFinished={state.isFinished}
@@ -178,75 +181,78 @@ function ListeningTestInner() {
         data-oid="3bx8kdc"
       />
 
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        <div
-          className={cn(
-            'flex min-h-0 flex-1 overflow-hidden transition-all duration-300',
-            isAwaitingStart && 'pointer-events-none select-none blur-[3px] opacity-75'
-          )}
-          aria-disabled={isAwaitingStart || undefined}
-          inert={isAwaitingStart ? '' : undefined}
-        >
-          <ListeningTestMainContent
-            highlightSessionId={state.session?.id || state.testData?.id}
-            layout={layout}
-            nav={nav}
-            audioPlayerRef={audioPlayerRef}
-            activePart={state.activePart}
-            answers={state.answers}
-            handleAnswerChange={handleAnswerChange}
-            handleMultiSelectChange={handleMultiSelectChange}
-            toggleFlag={toggleFlag}
-            flaggedQuestions={state.flaggedQuestions}
-            isFinished={state.isFinished}
-            correctAnswersMap={state.correctAnswersMap}
-            dispatch={dispatch}
-            ACTIONS={ACTIONS}
-            testMode={testMode}
-            isAwaitingStart={isAwaitingStart}
-            examReview={examReview}
-            onExamAudioEnded={handleExamAudioEnded}
-          />
+      <ListeningTrapScope state={state} nav={nav} isMobile={layout.isMobile}>
+        <div className="relative flex min-h-0 flex-1 overflow-hidden">
+          <div
+            className={cn(
+              'flex min-h-0 flex-1 overflow-hidden transition-all duration-300',
+              isAwaitingStart && 'pointer-events-none select-none blur-[3px] opacity-75'
+            )}
+            aria-disabled={isAwaitingStart || undefined}
+            inert={isAwaitingStart ? '' : undefined}
+          >
+            <ListeningTestMainContent
+              highlightSessionId={state.session?.id || state.testData?.id}
+              layout={layout}
+              nav={nav}
+              audioPlayerRef={audioPlayerRef}
+              activePart={state.activePart}
+              answers={state.answers}
+              handleAnswerChange={handleAnswerChange}
+              handleMultiSelectChange={handleMultiSelectChange}
+              toggleFlag={toggleFlag}
+              flaggedQuestions={state.flaggedQuestions}
+              isFinished={state.isFinished}
+              correctAnswersMap={state.correctAnswersMap}
+              dispatch={dispatch}
+              ACTIONS={ACTIONS}
+              testMode={testMode}
+              isAwaitingStart={isAwaitingStart}
+              examReview={examReview}
+              onExamAudioEnded={handleExamAudioEnded}
+            />
 
-          <ListeningTestSheet
-            showAnswerSheet={showAnswerSheet}
-            setShowAnswerSheet={setShowAnswerSheet}
-            activePart={state.activePart}
-            displaySections={nav.displaySections}
-            questionsWithComputedNumbers={state.questionsWithNumbers}
-            answers={state.answers}
-            handleAnswerChange={handleAnswerChange}
-            isFinished={state.isFinished}
-            correctAnswersMap={state.correctAnswersMap}
-            solvedCount={nav.stats.totalAns}
-            isMobile={layout.isMobile}
-            onQuestionClick={(key) => {
-              const el = document.getElementById(`question-${key}`);
-              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }}
-          />
+            <ListeningTestSheet
+              showAnswerSheet={showAnswerSheet}
+              setShowAnswerSheet={setShowAnswerSheet}
+              activePart={state.activePart}
+              displaySections={nav.displaySections}
+              questionsWithComputedNumbers={state.questionsWithNumbers}
+              answers={state.answers}
+              handleAnswerChange={handleAnswerChange}
+              isFinished={state.isFinished}
+              correctAnswersMap={state.correctAnswersMap}
+              solvedCount={nav.stats.totalAns}
+              isMobile={layout.isMobile}
+              onQuestionClick={(key) => {
+                const el = document.getElementById(`question-${key}`);
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }}
+            />
+          </div>
         </div>
-      </div>
 
-      <ListeningTestOverlays
-        showConfetti={showConfetti}
-        setShowConfetti={setShowConfetti}
-        showXPNotification={showXPNotification}
-        setShowXPNotification={setShowXPNotification}
-        earnedXP={earnedXP}
-        showTimeUpDialog={showTimeUpDialog}
-        setShowTimeUpDialog={setShowTimeUpDialog}
-        handleSubmit={handleSubmit}
-        showResults={state.showResults}
-        testResults={state.testResults}
-        testData={state.testData}
-        currentUser={currentUser}
-        session={state.session}
-        dispatch={dispatch}
-        ACTIONS={ACTIONS}
-        setShowAnswerSheet={setShowAnswerSheet}
-        handleNavigateToQuestion={nav.handleNavigateToQuestion}
-      />
+        <ListeningTestOverlays
+          showConfetti={showConfetti}
+          setShowConfetti={setShowConfetti}
+          showXPNotification={showXPNotification}
+          setShowXPNotification={setShowXPNotification}
+          earnedXP={earnedXP}
+          showTimeUpDialog={showTimeUpDialog}
+          setShowTimeUpDialog={setShowTimeUpDialog}
+          handleSubmit={handleSubmit}
+          showResults={state.showResults}
+          testResults={state.testResults}
+          testData={state.testData}
+          currentUser={currentUser}
+          session={state.session}
+          dispatch={dispatch}
+          ACTIONS={ACTIONS}
+          setShowAnswerSheet={setShowAnswerSheet}
+          handleNavigateToQuestion={nav.handleNavigateToQuestion}
+          isMobile={layout.isMobile}
+        />
+      </ListeningTrapScope>
     </div>
   );
 }

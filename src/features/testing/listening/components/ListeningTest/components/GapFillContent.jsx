@@ -4,6 +4,7 @@ import DebouncedInput from '@/components/ui/debounced-input';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { sanitizeHtml } from '@/lib/security';
 import QuestionNumberCircle from '@/components/test/QuestionNumberCircle';
+import ListeningTrapMarker from './traps/ListeningTrapMarker';
 import { cn } from '@/lib/cn';
 import { INPUT_DEFAULT, ACCENT_TEXT } from '@/features/testing/shared/questionUiTokens';
 
@@ -168,6 +169,30 @@ function convertMarkdownToHtml(content, variant, boxTitle) {
 /**
  * GapFillContent - Component for rendering gap-fill questions with inline input fields.
  */
+const GAP_FILL_CSS = `
+        .gap-fill-container ul { list-style-type: disc !important; margin-left: 1rem !important; }
+        .gap-fill-container ol { list-style-type: decimal !important; margin-left: 1rem !important; }
+        .gap-fill-container li {
+          display: list-item !important;
+          padding-left: 0.25rem !important;
+        }
+        .gap-fill-container li::marker {
+          color: #5a63df;
+          font-weight: bold;
+        }
+        .gap-fill-container .flowchart-step-text {
+          display: block;
+          width: 100%;
+          text-align: left;
+        }
+        .gap-fill-container .flowchart-step-text ul {
+          margin-bottom: 0px !important;
+        }
+        .gap-fill-container .flowchart-step-text li {
+          margin-bottom: 0.25rem !important;
+        }
+`;
+
 const GapFillContent = memo(function GapFillContent({
   question,
   answers,
@@ -247,29 +272,7 @@ const GapFillContent = memo(function GapFillContent({
       )}
       data-oid="pi3r:an"
     >
-      <style>{`
-        .gap-fill-container ul { list-style-type: disc !important; margin-left: 1rem !important; }
-        .gap-fill-container ol { list-style-type: decimal !important; margin-left: 1rem !important; }
-        .gap-fill-container li {
-          display: list-item !important;
-          padding-left: 0.25rem !important;
-        }
-        .gap-fill-container li::marker {
-          color: #5a63df;
-          font-weight: bold;
-        }
-        .gap-fill-container .flowchart-step-text {
-          display: block;
-          width: 100%;
-          text-align: left;
-        }
-        .gap-fill-container .flowchart-step-text ul {
-          margin-bottom: 0px !important;
-        }
-        .gap-fill-container .flowchart-step-text li {
-          margin-bottom: 0.25rem !important;
-        }
-      `}</style>
+      <style>{GAP_FILL_CSS}</style>
       <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(htmlContent) }} />
 
       {mountNodes.map((node, i) => {
@@ -338,6 +341,7 @@ const GapFillContent = memo(function GapFillContent({
                 autoComplete="off"
               />
             )}
+            <ListeningTrapMarker number={number} />
           </span>,
           node
         );

@@ -80,6 +80,28 @@ describe('result overview', () => {
     fetchRecentResultSessions.mockResolvedValue([]);
   });
 
+  it('offers the Listening trap review only when the test passes its traps', () => {
+    const onReview = vi.fn();
+    renderOverview({
+      testType: 'listening',
+      listeningTraps: {
+        traps: [
+          { number: 1, status: 'fell' },
+          { number: 7, status: 'avoided' },
+        ],
+        onReview,
+      },
+    });
+    expect(screen.getByText('1 listening trap caught you')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Review traps' }));
+    expect(onReview).toHaveBeenCalledOnce();
+  });
+
+  it('shows no trap review on a Reading result', () => {
+    renderOverview();
+    expect(screen.queryByRole('button', { name: 'Review traps' })).toBeNull();
+  });
+
   it('shows the score, the counts and the facts behind them', () => {
     renderOverview();
     expect(within(card('Your band')).getByText('6.5')).toBeInTheDocument();
