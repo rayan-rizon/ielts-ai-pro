@@ -18,6 +18,8 @@ export type ReportLanguage = {
   /** Unambiguous English name, used in the translation prompt. */
   englishName: string;
   rtl?: boolean;
+  /** Extra guidance for the translator in this language only. */
+  styleNote?: string;
 };
 
 export const DEFAULT_REPORT_LANGUAGE: ReportLanguageCode = 'en';
@@ -31,7 +33,13 @@ export const REPORT_LANGUAGES: ReportLanguage[] = [
   { code: 'ru', name: 'Русский', englishName: 'Russian' },
   { code: 'ur', name: 'اردو', englishName: 'Urdu', rtl: true },
   { code: 'fa', name: 'فارسی', englishName: 'Persian (Farsi)', rtl: true },
-  { code: 'de', name: 'Deutsch', englishName: 'German, addressing the learner formally as "Sie"' },
+  {
+    code: 'de',
+    name: 'Deutsch',
+    englishName: 'German, addressing the learner formally as "Sie"',
+    styleNote:
+      'Write German as a native German teacher would say it, not word for word: rebuild clumsy sentences, prefer verbs to noun chains, and use German quotation marks „…“ for anything you quote yourself.',
+  },
 ];
 
 const byCode = new Map<string, ReportLanguage>(

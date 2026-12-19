@@ -276,7 +276,7 @@ const translationSchema = (keys: string[]) => ({
   required: ['items'],
 });
 
-const translatorPrompt = (languageName: string, skill = 'writing') =>
+export const translatorPrompt = (languageName: string, skill = 'writing', styleNote = '') =>
   [
     `You translate IELTS ${skill} feedback from English into ${languageName} for a learner.`,
     `Rewrite every value in "items" in ${languageName}. Never return a value in English unchanged unless it contains only a quote, number or symbol.`,
@@ -288,6 +288,7 @@ const translatorPrompt = (languageName: string, skill = 'writing') =>
     '- Keep "IELTS" and band scores. Translate criterion names and chart types when they occur in feedback prose.',
     '- Use plain, natural, everyday language that is easy to read.',
     '- Do not add, remove or explain anything. No markdown.',
+    ...(styleNote ? [`- ${styleNote}`] : []),
   ].join('\n');
 
 type Wanted = { items: ReportText; language: string };
@@ -318,7 +319,11 @@ export async function translateText(caller: Caller, { items, language }: Wanted)
   return generateOnce<ReportText>(caller, {
     key,
     request: {
-      systemPrompt: translatorPrompt(reportLanguage(language).englishName, caller.skill),
+      systemPrompt: translatorPrompt(
+        reportLanguage(language).englishName,
+        caller.skill,
+        reportLanguage(language).styleNote
+      ),
       // Naming the language beside the text stops small models echoing the input.
       prompt: JSON.stringify({
         targetLanguage: reportLanguage(language).englishName,
