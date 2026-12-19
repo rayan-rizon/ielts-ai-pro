@@ -155,9 +155,17 @@ const dictionaries = Object.fromEntries(
   ])
 );
 
+// One word where the language joins "overall" and "band"; elsewhere the two shared labels.
+const OVERALL_BAND = { en: 'Overall Band', de: 'Gesamtband' };
+
 export function speakingReportT(language) {
   const shared = reportT(language);
-  return (key, values) => dictionaries[shared.language][key] ?? shared(key, values);
+  const overallBand =
+    OVERALL_BAND[shared.language] ?? `${shared('ladderOverall')} ${shared('bandLabel')}`;
+  return (key, values) =>
+    key === 'overallBand'
+      ? overallBand
+      : (dictionaries[shared.language][key] ?? shared(key, values));
 }
 
 const criteria = {

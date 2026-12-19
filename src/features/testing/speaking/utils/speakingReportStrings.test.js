@@ -13,3 +13,12 @@ describe('Speaking criterion labels', () => {
     if (code === 'en') expect(speakingCriterionT(t, 'lexical', '')).toBe('Lexical Resource');
   });
 });
+
+describe('the overall band label', () => {
+  it('is one German word and keeps the other languages as they were', () => {
+    expect(speakingReportT('de')('overallBand')).toBe('Gesamtband');
+    expect(speakingReportT('en')('overallBand')).toBe('Overall Band');
+    const bn = speakingReportT('bn');
+    expect(bn('overallBand')).toBe(`${bn('ladderOverall')} ${bn('bandLabel')}`);
+  });
+});

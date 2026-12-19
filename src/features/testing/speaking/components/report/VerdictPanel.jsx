@@ -49,9 +49,7 @@ export default function VerdictPanel({
                 ? Number(summary.overallScore).toFixed(1)
                 : formatBandScore(summary.overallScore)}
             </span>
-            <span className="pb-1 text-sm font-bold">
-              {copy('ladderOverall')} {copy('bandLabel')}
-            </span>
+            <span className="pb-1 text-sm font-bold">{copy('overallBand')}</span>
             {summary.isTranscriptEstimate && <Pill tone="warn">Estimate</Pill>}
           </div>
           {previousBand !== null && (
