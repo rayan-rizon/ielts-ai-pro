@@ -4,6 +4,7 @@ import App from '@/App.jsx';
 import { RootProviders } from './components/RootProviders';
 import { optionalPublicEnv } from '@/lib/publicEnv';
 import { shouldDropSentryEvent } from '@/lib/sentryFilters';
+import { sentryDataCollection } from '@/lib/sentryPrivacy';
 import { scheduleIdle } from '@/lib/scheduleIdle';
 import { isChunkErrorHandledLocally, recoverFromChunkLoadError } from '@/lib/chunkLoadRecovery';
 import { installDomMutationGuard } from '@/lib/domMutationGuard';
@@ -66,6 +67,8 @@ const initSentry = () => {
       dsn: sentryDsn,
       environment: isLiveProduction ? 'production' : 'development',
       integrations: [
+        // One session per screen, as before 11, so crash-free rates stay comparable.
+        Sentry.browserSessionIntegration({ lifecycle: 'route' }),
         Sentry.browserTracingIntegration(),
         Sentry.browserProfilingIntegration(),
         Sentry.replayIntegration({
@@ -84,7 +87,9 @@ const initSentry = () => {
       profileSessionSampleRate: isLiveProduction ? 0.1 : 0,
       replaysSessionSampleRate: isLiveProduction ? 0.1 : 0,
       replaysOnErrorSampleRate: isLiveProduction ? 1.0 : 0,
-      sendDefaultPii: false,
+      dataCollection: sentryDataCollection,
+      // Keep reporting whole transactions: existing dashboards and alerts read them.
+      traceLifecycle: 'static',
       beforeSend(event, hint) {
         return shouldDropSentryEvent(event, hint) ? null : event;
       },
