@@ -110,6 +110,7 @@ skills-lock.json
 launch-video/
 launch-video-9x16/
 *launch-video*/
+guide-video/
 hero-loop/
 renders/
 *.mp4
