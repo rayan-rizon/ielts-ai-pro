@@ -113,6 +113,8 @@ export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpire
 
       initializingRef.current = true;
 
+      // The store outlives the page, so an earlier test's error would still show
+      dispatch({ type: ACTIONS.SET_ERROR, payload: null });
       dispatch({ type: ACTIONS.SET_LOADING, payload: true });
 
       try {
@@ -276,7 +278,9 @@ export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpire
     };
 
     initializeTestInternal();
-  }, [id, dispatch, ACTIONS, navigate, authLoading, currentUser, session?.id]);
+    // By user id, not object: returning to the tab refreshes the profile, and a
+    // reload then would undo the mode the learner had just chosen.
+  }, [id, dispatch, ACTIONS, navigate, authLoading, currentUser?.id, session?.id]);
 
   // Handle Pending Audio Seek (for session restore)
   useEffect(() => {
@@ -528,6 +532,7 @@ export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpire
       if (!testData || !currentUser || session || isStarting) return;
       const testMode = requestedMode === 'exam' && examEligibility.eligible ? 'exam' : 'practice';
       setIsStarting(true);
+      dispatch({ type: ACTIONS.SET_ERROR, payload: null });
       try {
         const parts = getListeningParts(testData);
         const audioDurations =

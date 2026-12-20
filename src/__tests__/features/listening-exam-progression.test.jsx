@@ -20,6 +20,7 @@ vi.mock('@/lib/testInitializer', () => ({
   initializeTest: mocks.initialize,
   createTestSession: mocks.start,
   getObjectiveStartErrorMessage: (error) => error.message,
+  ObjectiveTestQuotaError: class extends Error {},
 }));
 vi.mock('@/features/testing/shared/services/TestSession', () => ({ TestSession: {} }));
 vi.mock('@/features/testing/shared/services/objectiveTests', () => ({
@@ -120,6 +121,43 @@ describe('Listening exam start and progression', () => {
     }
     act(() => result.current.handleExamAudioEnded());
     expect(result.current.examReview).toBe(true);
+  });
+
+  it('clears the failed-start message once the learner retries', async () => {
+    mocks.initialize.mockResolvedValue({ testData, questions, session: null, user: mocks.user });
+    mocks.start.mockRejectedValueOnce(new Error('Failed to start'));
+    const { result } = renderHook(() => useListeningTestLogic());
+    await waitFor(() => expect(result.current.isAwaitingStart).toBe(true));
+    await act(() => result.current.handleStartTest('practice'));
+    expect(store.getState().error).toBe('Failed to start');
+
+    mocks.start.mockResolvedValue({ id: 'new-session', test_mode: 'practice' });
+    await act(() => result.current.handleStartTest('practice'));
+    expect(store.getState().session?.id).toBe('new-session');
+    expect(store.getState().error).toBeNull();
+  });
+
+  it('does not carry an error from one test into the next', async () => {
+    store.getState().setError('Failed to start');
+    mocks.initialize.mockResolvedValue({ testData, questions, session: null, user: mocks.user });
+    const { result } = renderHook(() => useListeningTestLogic());
+    await waitFor(() => expect(result.current.isAwaitingStart).toBe(true));
+    expect(store.getState().error).toBeNull();
+  });
+
+  it('keeps the chosen mode when the profile refreshes in the background', async () => {
+    mocks.initialize.mockResolvedValue({ testData, questions, session: null, user: mocks.user });
+    const originalUser = mocks.user;
+    const { result, rerender } = renderHook(() => useListeningTestLogic());
+    await waitFor(() => expect(result.current.isAwaitingStart).toBe(true));
+    act(() => result.current.setSelectedMode('exam'));
+
+    mocks.user = { ...originalUser };
+    rerender();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    mocks.user = originalUser;
+    expect(result.current.selectedMode).toBe('exam');
+    expect(mocks.initialize).toHaveBeenCalledTimes(1);
   });
 
   it.each([

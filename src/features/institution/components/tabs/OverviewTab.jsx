@@ -178,8 +178,8 @@ function SeatLedger({ counts, totals, ending }) {
         <FlowBar counts={counts} total={totals.total} />
       </div>
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-[#eceafa] pt-4 sm:grid-cols-5 dark:border-white/[0.07]">
-        {FLOW.map((f) => (
-          <FlowCell key={f.key} {...f} value={counts[f.key]} />
+        {FLOW.map(({ key, ...cell }) => (
+          <FlowCell key={key} {...cell} value={counts[key]} />
         ))}
         <FlowCell
           label="Ending soon"
