@@ -421,6 +421,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/mock-tests",
+      "destination": "/index.html"
+    },
+    {
       "source": "/cambridge-tests",
       "destination": "/index.html"
     },

@@ -51,3 +51,6 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Public routes and SEO
+        run: npm run seo:check

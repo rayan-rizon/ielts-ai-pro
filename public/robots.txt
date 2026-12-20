@@ -40,6 +40,7 @@ Disallow: /update-password
 Disallow: /pricing
 Disallow: /resources
 Disallow: /cambridge-tests
+Disallow: /mock-tests
 Disallow: /reading
 Disallow: /listening
 Disallow: /writing
