@@ -42,8 +42,8 @@ const TIERS = [
   {
     tier: 'premium',
     name: 'Premium',
-    price: 15.99,
-    originalPrice: 25,
+    price: 14.99,
+    originalPrice: 20,
     summary: 'More AI practice and support for every part of IELTS prep.',
     features: [
       'Everything in Pro',
@@ -54,9 +54,9 @@ const TIERS = [
 ];
 
 const FALLBACK_LIMITS = {
-  free: { writing: 1, speaking: 0 },
+  free: { writing: 3, speaking: 2 },
   pro: { writing: 100, speaking: 50 },
-  premium: { writing: 200, speaking: 100 },
+  premium: { writing: 150, speaking: 100 },
 };
 
 function money(amount, currency, symbol) {

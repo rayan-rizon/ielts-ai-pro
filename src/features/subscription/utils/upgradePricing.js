@@ -3,12 +3,12 @@ import { createPageUrl } from '@/utils';
 
 export const TIER_DEFAULTS = {
   BD: {
-    pro: { writing: 50, speaking: 25, price: 499, symbol: '৳' },
-    premium: { writing: 100, speaking: 50, price: 799, symbol: '৳' },
+    pro: { writing: 60, speaking: 25, price: 699, symbol: '৳' },
+    premium: { writing: 100, speaking: 50, price: 999, symbol: '৳' },
   },
   GLOBAL: {
     pro: { writing: 100, speaking: 50, price: 9.99, symbol: '$' },
-    premium: { writing: 200, speaking: 100, price: 15.99, symbol: '$' },
+    premium: { writing: 150, speaking: 100, price: 14.99, symbol: '$' },
   },
 };
 

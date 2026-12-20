@@ -68,7 +68,7 @@ export default function GlobalSettings() {
     maintenance_mode: null,
     pricing_tiers: {
       pro: { price: 9.99, originalPrice: 15, currency: 'USD' },
-      premium: { price: 15.99, originalPrice: 25, currency: 'USD' },
+      premium: { price: 14.99, originalPrice: 20, currency: 'USD' },
     },
   });
 

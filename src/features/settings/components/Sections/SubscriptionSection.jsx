@@ -231,7 +231,7 @@ function SubscriptionSection({
                     : user?.subscription_amount
                       ? `${user?.subscription_currency === 'BDT' ? '৳' : '$'}${Number(user?.subscription_amount).toFixed(2)}`
                       : user?.subscription_tier === 'premium'
-                        ? '$15.99'
+                        ? '$14.99'
                         : '$9.99'}
                 </p>
               </div>

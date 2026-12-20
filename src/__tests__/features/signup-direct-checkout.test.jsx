@@ -92,7 +92,7 @@ describe('signup email direct checkout', () => {
     expect(JSON.parse(checkoutCalls(fetcher)[0][1].body)).toMatchObject({
       tier: 'premium',
       interval: 'monthly',
-      expected_amount: 12.79,
+      expected_amount: 11.99,
       currency: 'usd',
     });
     expect(new URLSearchParams(window.location.search).has('checkout')).toBe(false);
@@ -119,13 +119,13 @@ describe('signup email direct checkout', () => {
     expect(checkoutCalls(fetcher)).toHaveLength(0);
     resolvePromo({ data: { success: true, type: 'discount', ...promo }, error: null });
     await waitFor(() => expect(checkoutCalls(fetcher)).toHaveLength(1));
-    expect(JSON.parse(checkoutCalls(fetcher)[0][1].body).expected_amount).toBe(12.79);
+    expect(JSON.parse(checkoutCalls(fetcher)[0][1].body).expected_amount).toBe(11.99);
   });
   it('stops instead of starting full-price checkout when the discount has expired', async () => {
     getAppliedPromo.mockResolvedValue(null);
     render(<Pricing />);
     await waitFor(() => expect(getAppliedPromo).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByText('$15.99')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('$14.99')).toBeInTheDocument());
     expect(checkoutCalls(fetcher)).toHaveLength(0);
   });
   it('does not start checkout for another account’s rejected offer', async () => {
