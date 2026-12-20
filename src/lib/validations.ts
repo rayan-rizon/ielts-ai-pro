@@ -94,7 +94,7 @@ export function validateField(
   if (result.success) {
     return { valid: true, error: null };
   }
-  return { valid: false, error: result.error.errors[0]?.message || 'Invalid value' };
+  return { valid: false, error: result.error.issues[0]?.message || 'Invalid value' };
 }
 
 /**
