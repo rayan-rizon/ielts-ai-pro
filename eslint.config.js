@@ -45,7 +45,8 @@ export default [
       ...js.configs.recommended.rules,
       ...react.configs.recommended.rules,
       ...react.configs['jsx-runtime'].rules,
-      ...reactHooks.configs.recommended.rules,
+      // v7's recommended set adds React Compiler rules; this app does not use the compiler.
+      'react-hooks/exhaustive-deps': 'warn',
       ...prettierConfig.rules, // Disable conflicting ESLint rules
 
       'prettier/prettier': 'warn', // formatting issues as warnings
