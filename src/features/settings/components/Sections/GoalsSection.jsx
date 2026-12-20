@@ -90,7 +90,7 @@ export default function GoalsSection({ formData, setFormData }) {
                 onSelect={(date) => {
                   if (date) setFormData({ ...formData, test_date: format(date, 'yyyy-MM-dd') });
                 }}
-                initialFocus
+                autoFocus
               />
             </PopoverContent>
           </Popover>

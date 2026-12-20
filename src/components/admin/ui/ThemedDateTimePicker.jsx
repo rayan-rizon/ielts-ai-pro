@@ -93,7 +93,7 @@ export const ThemedDateTimePicker = ({
           mode="single"
           selected={dateObj}
           onSelect={handleSelectDate}
-          initialFocus
+          autoFocus
           className="rounded-xl border-0 p-3"
         />
 

@@ -3,6 +3,7 @@ import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { DayPicker } from 'react-day-picker';
 import { CalendarDays, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { createDayButton } from '@/components/ui/calendarDayButton';
 import { FIELD } from '../entry/AuthFields';
 import { examDateLabel, fromIsoDate, toIsoDate } from '../../services/examDates';
 
@@ -23,28 +24,36 @@ const DAY =
   'h-9 w-9 rounded-lg text-[13px] font-medium text-foreground transition-colors hover:bg-[#5a63df]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] disabled:pointer-events-none';
 
 // The calendar, styled as part of the panel: Learner Panel surface, accent for the chosen day.
+const NAV_BUTTON =
+  'absolute top-0 z-10 flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-[#f1f0fa] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] aria-disabled:pointer-events-none aria-disabled:opacity-30 dark:hover:bg-white/5';
+
 const CLASS_NAMES = {
-  months: 'flex',
+  months: 'relative flex w-fit',
   month: 'space-y-3',
-  caption: 'relative flex h-8 items-center justify-center',
+  month_caption: 'relative flex h-8 items-center justify-center',
   caption_label: 'text-sm font-bold text-foreground',
-  nav: 'flex items-center',
-  nav_button:
-    'absolute flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-[#f1f0fa] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] disabled:opacity-30 dark:hover:bg-white/5',
-  nav_button_previous: 'left-0',
-  nav_button_next: 'right-0',
-  table: 'w-full border-collapse',
-  head_row: 'flex',
-  head_cell: 'w-9 text-[11px] font-semibold text-muted-foreground',
-  row: 'mt-1 flex w-full',
-  cell: 'p-0 text-center',
-  day: DAY,
-  day_selected:
-    '!bg-[#5a63df] !text-white hover:!bg-[#4d55c7] font-bold shadow-[0_1px_2px_rgba(40,40,120,0.25)]',
-  day_today: 'ring-1 ring-inset ring-[#5a63df]/50 font-bold',
-  day_outside: 'text-muted-foreground/40',
-  day_disabled: 'text-muted-foreground/30 line-through decoration-transparent',
+  button_previous: cn(NAV_BUTTON, 'left-0'),
+  button_next: cn(NAV_BUTTON, 'right-0'),
+  month_grid: 'w-full border-collapse',
+  weekdays: 'flex',
+  weekday: 'w-9 text-[11px] font-semibold text-muted-foreground',
+  week: 'mt-1 flex w-full',
+  day: 'p-0 text-center',
+  day_button: DAY,
 };
+
+const ExamDayButton = createDayButton({
+  selected:
+    '!bg-[#5a63df] !text-white hover:!bg-[#4d55c7] font-bold shadow-[0_1px_2px_rgba(40,40,120,0.25)]',
+  today: 'ring-1 ring-inset ring-[#5a63df]/50 font-bold',
+  outside: 'text-muted-foreground/40',
+  disabled: 'text-muted-foreground/30 line-through decoration-transparent',
+});
+
+function CalendarChevron({ orientation }) {
+  const Icon = orientation === 'left' ? ChevronLeft : ChevronRight;
+  return <Icon className="h-4 w-4" />;
+}
 
 function Trigger({ value, open }) {
   const date = fromIsoDate(value);
@@ -110,16 +119,14 @@ export function ExamDatePicker({ id, value, onChange }) {
               selected={selected}
               onSelect={choose}
               defaultMonth={selected || today}
-              fromDate={today}
+              startMonth={today}
+              disabled={{ before: today }}
               showOutsideDays
               weekStartsOn={0}
-              initialFocus
+              autoFocus
               className="pt-3"
               classNames={CLASS_NAMES}
-              components={{
-                IconLeft: () => <ChevronLeft className="h-4 w-4" />,
-                IconRight: () => <ChevronRight className="h-4 w-4" />,
-              }}
+              components={{ DayButton: ExamDayButton, Chevron: CalendarChevron }}
             />
           </PopoverPrimitive.Content>
         </PopoverPrimitive.Portal>

@@ -93,7 +93,7 @@ export const ThemedDatePicker = ({ value, onChange, placeholder = 'Select date' 
           mode="single"
           selected={dateObj}
           onSelect={handleSelect}
-          initialFocus
+          autoFocus
           className="rounded-xl border-0 p-3"
         />
         {value && (

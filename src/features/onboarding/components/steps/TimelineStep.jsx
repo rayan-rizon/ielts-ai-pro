@@ -26,6 +26,7 @@ import {
   subDays,
 } from 'date-fns';
 import { cn } from '@/lib/cn';
+import { createDayButton } from '@/components/ui/calendarDayButton';
 import { IconChip, MICRO, NUM, PANEL } from '@/features/dashboard/components/primitives';
 import OnboardingChoice from '../OnboardingChoice';
 
@@ -102,9 +103,19 @@ function ExamTicket({ examDate, isEstimate, today }) {
   );
 }
 
+const TimelineDayButton = createDayButton({
+  selected: 'is-selected',
+  today: 'is-today',
+  disabled: 'is-disabled',
+  outside: 'is-outside',
+  prep: 'is-prep',
+  estimate: 'is-estimate',
+});
+
 function ExamCalendar({ today, examDate, isEstimate, month, onMonthChange, onSelect }) {
   const [direction, setDirection] = useState(1);
-  const lastMonth = startOfMonth(addYears(today, BOOKING_HORIZON_YEARS));
+  const lastDay = addYears(today, BOOKING_HORIZON_YEARS);
+  const lastMonth = startOfMonth(lastDay);
   const canGoBack = isAfter(month, startOfMonth(today));
   const canGoForward = isBefore(month, lastMonth);
 
@@ -159,36 +170,28 @@ function ExamCalendar({ today, examDate, isEstimate, month, onMonthChange, onSel
           weekStartsOn={1}
           fixedWeeks
           showOutsideDays
-          disableNavigation
-          fromDate={today}
-          toDate={addYears(today, BOOKING_HORIZON_YEARS)}
+          hideNavigation
+          disabled={{ before: today, after: lastDay }}
           selected={!isEstimate && examDate ? examDate : undefined}
           onSelect={(date) => date && onSelect(startOfDay(date))}
           modifiers={{
             prep: prepRange ? [prepRange] : [],
             estimate: isEstimate && examDate ? [examDate] : [],
           }}
-          modifiersClassNames={{
-            prep: 'is-prep',
-            estimate: 'is-estimate',
-          }}
           formatters={{ formatWeekdayName: (day) => format(day, 'EEEEE') }}
           classNames={{
             months: 'onboarding-calendar__months',
             month: 'onboarding-calendar__monthgrid',
-            caption: 'sr-only',
-            table: 'onboarding-calendar__table',
-            head_row: 'onboarding-calendar__row',
-            head_cell: 'onboarding-calendar__weekday',
-            row: 'onboarding-calendar__row',
-            cell: 'onboarding-calendar__cell',
-            day: 'onboarding-calendar__day',
-            day_selected: 'is-selected',
-            day_today: 'is-today',
-            day_disabled: 'is-disabled',
-            day_outside: 'is-outside',
-            day_hidden: 'invisible',
+            month_caption: 'sr-only',
+            month_grid: 'onboarding-calendar__table',
+            weekdays: 'onboarding-calendar__row',
+            weekday: 'onboarding-calendar__weekday',
+            week: 'onboarding-calendar__row',
+            day: 'onboarding-calendar__cell',
+            day_button: 'onboarding-calendar__day',
+            hidden: 'invisible',
           }}
+          components={{ DayButton: TimelineDayButton }}
         />
       </div>
       <div className="onboarding-calendar__legend" aria-hidden="true">
