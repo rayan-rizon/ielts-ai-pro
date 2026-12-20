@@ -284,7 +284,7 @@ describe('InstitutionWorkspace', () => {
     expect(notice).toHaveTextContent('keep it until their seat ends');
     expect(screen.getByText('Paused')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Resume institution' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Resume institution' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm resume' }));
     await waitFor(() =>
       expect(state.request).toHaveBeenCalledWith('update', {

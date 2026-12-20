@@ -2,7 +2,6 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { signupAttributionScript } from './shared/signupAttributionCapture.js';
 import path from 'path';
-import viteCompression from 'vite-plugin-compression';
 
 const { VITE_SUPABASE_URL, LOCAL_EDGE_FUNCTIONS_URL, LOCAL_EDGE_FUNCTIONS } = loadEnv(
   'development',
@@ -45,18 +44,6 @@ export default defineConfig({
       },
     },
     react(),
-    viteCompression({
-      algorithm: 'gzip',
-      ext: '.gz',
-      threshold: 10240,
-      deleteOriginFile: false,
-    }),
-    viteCompression({
-      algorithm: 'brotliCompress',
-      ext: '.br',
-      threshold: 10240,
-      deleteOriginFile: false,
-    }),
   ],
   server: {
     // Keep the development relay local. Vite's default host allowlist accepts
@@ -84,18 +71,17 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      react: path.resolve(__dirname, './node_modules/react'),
-      'react-dom': path.resolve(__dirname, './node_modules/react-dom'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      react: path.resolve(import.meta.dirname, './node_modules/react'),
+      'react-dom': path.resolve(import.meta.dirname, './node_modules/react-dom'),
     },
     dedupe: ['react', 'react-dom'],
     extensions: ['.mjs', '.js', '.jsx', '.ts', '.tsx', '.json'],
   },
   optimizeDeps: {
     include: ['pdfjs-dist'],
-    esbuildOptions: {
-      target: 'esnext',
-      loader: {
+    rolldownOptions: {
+      moduleTypes: {
         '.js': 'jsx',
       },
     },
@@ -140,7 +126,7 @@ export default defineConfig({
         unsafe_arrows: true,
       },
     },
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         manualChunks(id) {
           // Vite's `__vitePreload` helper (\0vite/preload-helper.js) is a tiny
