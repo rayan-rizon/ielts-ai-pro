@@ -20,6 +20,24 @@ const STATIC_HEAD_SELECTOR = [
 const staticHeadTags =
   typeof document === 'undefined' ? [] : [...document.querySelectorAll(STATIC_HEAD_SELECTOR)];
 
-export function removeStaticHeadTags() {
+let pagesWithOwnTags = 0;
+let fallbackTitle: HTMLTitleElement | undefined;
+
+/**
+ * Hand <head> over to a page that renders its own tags. Returns the cleanup for
+ * when it unmounts: React 19 takes the page's title with it, so a page without
+ * one (Settings, the test lists) needs the site name or its tab would be blank.
+ */
+export function takeOverHead() {
+  pagesWithOwnTags += 1;
   staticHeadTags.splice(0).forEach((element) => element.remove());
+  fallbackTitle?.remove();
+
+  return () => {
+    pagesWithOwnTags -= 1;
+    if (pagesWithOwnTags > 0) return;
+    fallbackTitle ??= document.createElement('title');
+    fallbackTitle.textContent = 'IELTS Ai Pro';
+    document.head.append(fallbackTitle);
+  };
 }

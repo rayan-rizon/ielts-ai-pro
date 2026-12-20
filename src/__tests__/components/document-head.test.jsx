@@ -73,6 +73,34 @@ describe('DocumentHead', () => {
     expect(() => unmount()).not.toThrow();
   });
 
+  it('names the tab after the site on a page that sets no title, then hands it back', async () => {
+    const DocumentHead = await loadDocumentHead();
+    const { rerender } = render(page(DocumentHead, 'about'));
+    await settle();
+    rerender(<p>Settings</p>);
+    await settle();
+    expect(contents('head title')).toEqual(['IELTS Ai Pro']);
+    rerender(page(DocumentHead, 'pricing'));
+    await settle();
+    expectOnlyTagsFor('pricing');
+  });
+
+  it('keeps the outer page title when a nested page unmounts', async () => {
+    const DocumentHead = await loadDocumentHead();
+    const nested = (name) => <DocumentHead key={name} title={`${name} | IELTS Ai Pro`} />;
+    const { rerender } = render(
+      <>
+        {nested('layout')}
+        {nested('tab')}
+      </>
+    );
+    await settle();
+    expect(contents('head title')).toEqual(['tab | IELTS Ai Pro']);
+    rerender(<>{nested('layout')}</>);
+    await settle();
+    expect(contents('head title')).toEqual(['layout | IELTS Ai Pro']);
+  });
+
   it('leaves accessible titles inside inline icons alone', async () => {
     const DocumentHead = await loadDocumentHead();
     const { container } = render(

@@ -11,10 +11,13 @@ import { LazyMotion, MotionConfig, domMax } from 'framer-motion';
  * opacity and colour still transition, so state changes stay legible. Only a
  * few dozen components check `useReducedMotion()` themselves; this covers the
  * other couple of hundred.
+ *
+ * `strict` is left off on purpose: many components render `motion` rather than
+ * `m`, and strict mode throws on each of them in development.
  */
 export default function MotionProvider({ children }) {
   return (
-    <LazyMotion features={domMax} strict>
+    <LazyMotion features={domMax}>
       <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </LazyMotion>
   );

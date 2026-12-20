@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { removeStaticHeadTags } from '@/lib/staticHeadTags';
+import { takeOverHead } from '@/lib/staticHeadTags';
 
 const SITE_NAME = 'IELTS Ai Pro';
 
@@ -97,7 +97,7 @@ export default function DocumentHead({
   robots,
   structuredData,
 }) {
-  useEffect(removeStaticHeadTags, []);
+  useEffect(takeOverHead, []);
 
   const fullTitle = buildTitle(title);
   const robotsContent = getRobotsContent(robots, noIndex, noFollow);
