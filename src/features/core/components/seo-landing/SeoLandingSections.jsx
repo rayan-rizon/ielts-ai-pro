@@ -14,10 +14,6 @@ import {
 
 const VIEWPORT = { once: true, amount: 0.2 };
 
-// React 18 forwards the HTML-standard lowercase attribute without a development
-// warning; the camel-cased prop is dropped, taking the LCP hint with it.
-const heroImagePriorityProps = { fetchpriority: 'high' };
-
 /** The small label above an SEO page's hero title. */
 function EyebrowPill({ icon: Icon, children }) {
   return (
@@ -146,7 +142,7 @@ export function Hero({ config }) {
               height="900"
               loading="eager"
               decoding="async"
-              {...heroImagePriorityProps}
+              fetchPriority="high"
               className="aspect-4/3 w-full rounded-[20px] object-cover"
             />
             <dl className="grid gap-2 p-1 pt-3 sm:grid-cols-3">

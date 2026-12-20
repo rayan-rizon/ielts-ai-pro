@@ -1064,7 +1064,7 @@ function ReadingTestContent() {
               isAwaitingStart && 'pointer-events-none select-none blur-[3px] opacity-75'
             )}
             aria-disabled={isAwaitingStart || undefined}
-            inert={isAwaitingStart ? '' : undefined}
+            inert={isAwaitingStart}
           >
             {/* Main Content Area with Resizable Layout */}
             <div

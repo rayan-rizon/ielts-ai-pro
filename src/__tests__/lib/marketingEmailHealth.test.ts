@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { stripTypeScriptTypes } from 'node:module';
 import { describe, expect, it, vi } from 'vitest';
 import {
   countsAsMarketingContact,
@@ -92,10 +92,9 @@ describe('marketing bounce safety', () => {
 
 describe('actual provider dispatch boundary', () => {
   const source = readFileSync('supabase/functions/_shared/resend.ts', 'utf8');
-  const code = ts.transpileModule(
-    source.slice(source.indexOf('export async function sendEmail(')).replace('export ', ''),
-    { compilerOptions: { target: ts.ScriptTarget.ES2022 } }
-  ).outputText;
+  const code = stripTypeScriptTypes(
+    source.slice(source.indexOf('export async function sendEmail(')).replace('export ', '')
+  );
   function sender(reason: string | null, failure: any = null) {
     const dispatch = vi.fn().mockResolvedValue({ success: true, id: 'provider-id' });
     const db = { rpc: vi.fn().mockResolvedValue({ data: reason, error: failure }) };

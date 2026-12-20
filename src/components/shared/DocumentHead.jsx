@@ -1,18 +1,8 @@
 import { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { takeOverHead } from '@/lib/staticHeadTags';
 
 const SITE_NAME = 'IELTS Ai Pro';
-
-const STALE_META_SELECTORS = [
-  'title',
-  'meta[name="description"]',
-  'meta[name="keywords"]',
-  'meta[name="robots"]',
-  'link[rel="canonical"]',
-  'meta[property^="og:"]',
-  'meta[name^="twitter:"]',
-  'script[data-static-seo]',
-];
 
 /** Build the robots meta content string from explicit value or boolean flags. */
 function getRobotsContent(robots, noIndex, noFollow) {
@@ -56,17 +46,6 @@ function buildTitle(title) {
  * @param {string} [props.type] - OpenGraph type (default: 'website')
  * @param {Object} [props.structuredData] - JSON-LD structured data object
  */
-/** Remove stale meta tags injected outside of react-helmet-async on first mount. */
-function useCleanStaleMetaTags() {
-  useEffect(() => {
-    STALE_META_SELECTORS.forEach((selector) => {
-      document.querySelectorAll(selector).forEach((element) => {
-        if (!element.hasAttribute('data-rh')) element.remove();
-      });
-    });
-  }, []);
-}
-
 /**
  * Build the full array of Helmet children as plain objects so the component
  * body contains zero conditional branches (all branching lives here).
@@ -118,7 +97,7 @@ export default function DocumentHead({
   robots,
   structuredData,
 }) {
-  useCleanStaleMetaTags();
+  useEffect(takeOverHead, []);
 
   const fullTitle = buildTitle(title);
   const robotsContent = getRobotsContent(robots, noIndex, noFollow);

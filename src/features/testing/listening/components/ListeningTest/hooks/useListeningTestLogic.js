@@ -58,6 +58,17 @@ function remarkedResult(questions, testData, session) {
   return withStoredMarks(result, session);
 }
 
+/**
+ * A session that was just started counts as open while the URL still shows the
+ * passage id. Loading the passage again at that point would discard the attempt.
+ */
+function isSessionAlreadyOpen(session, taskId, startedSessionIdRef) {
+  if (!session) return false;
+  if (session.id !== taskId) return session.id === startedSessionIdRef.current;
+  startedSessionIdRef.current = null;
+  return true;
+}
+
 export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpired } = {}) => {
   const paired = usePairedTest();
   const { id } = useParams();
@@ -81,6 +92,8 @@ export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpire
 
   // In-flight guard: prevents re-entrant init when currentUser ref changes mid-flight
   const initializingRef = useRef(false);
+  // Session that was just started, until the URL changes from the passage id to it
+  const startedSessionIdRef = useRef(null);
 
   // Initialize Test
   useEffect(() => {
@@ -96,10 +109,12 @@ export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpire
 
       // Skip re-init when URL just changed to match our current session
       // (e.g., after navigate from passage-ID to session-ID)
-      if (session?.id === taskId) return;
+      if (isSessionAlreadyOpen(session, taskId, startedSessionIdRef)) return;
 
       initializingRef.current = true;
 
+      // The store outlives the page, so an earlier test's error would still show
+      dispatch({ type: ACTIONS.SET_ERROR, payload: null });
       dispatch({ type: ACTIONS.SET_LOADING, payload: true });
 
       try {
@@ -263,7 +278,9 @@ export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpire
     };
 
     initializeTestInternal();
-  }, [id, dispatch, ACTIONS, navigate, authLoading, currentUser, session?.id]);
+    // By user id, not object: returning to the tab refreshes the profile, and a
+    // reload then would undo the mode the learner had just chosen.
+  }, [id, dispatch, ACTIONS, navigate, authLoading, currentUser?.id, session?.id]);
 
   // Handle Pending Audio Seek (for session restore)
   useEffect(() => {
@@ -515,6 +532,7 @@ export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpire
       if (!testData || !currentUser || session || isStarting) return;
       const testMode = requestedMode === 'exam' && examEligibility.eligible ? 'exam' : 'practice';
       setIsStarting(true);
+      dispatch({ type: ACTIONS.SET_ERROR, payload: null });
       try {
         const parts = getListeningParts(testData);
         const audioDurations =
@@ -536,6 +554,7 @@ export const useListeningTestLogic = ({ awardXP: awardXPFromPage, onResumeExpire
           audioDurations,
           requestId: startRequestIdRef.current,
         });
+        startedSessionIdRef.current = newSession.id;
         dispatch({ type: ACTIONS.RESET_TEST });
         dispatch({ type: ACTIONS.SET_SESSION, payload: newSession });
         if (testMode === 'exam') {

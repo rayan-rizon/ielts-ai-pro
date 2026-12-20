@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { stripTypeScriptTypes } from 'node:module';
 import { describe, expect, it, vi } from 'vitest';
 import { getCampaignAction } from '../../../supabase/functions/_shared/marketingOfferAction';
 import {
@@ -18,10 +18,9 @@ import {
 // Execute the actual dispatcher without starting Deno's HTTP server or sending
 // network requests. Only the external I/O boundaries are replaced.
 const source = readFileSync('supabase/functions/marketing-campaign-dispatch/index.ts', 'utf8');
-const code = ts.transpileModule(
-  source.slice(source.indexOf('async function mapLimit'), source.indexOf('\nserve(')),
-  { compilerOptions: { target: ts.ScriptTarget.ES2022 } }
-).outputText;
+const code = stripTypeScriptTypes(
+  source.slice(source.indexOf('async function mapLimit'), source.indexOf('\nserve('))
+);
 
 // The delivery helpers the dispatcher imports, injected by name into the sandbox.
 const DELIVERY_HELPERS = {

@@ -137,7 +137,7 @@ const ExpirationField = ({ value, onChange }) => (
           mode="single"
           selected={value ? new Date(value) : undefined}
           onSelect={(date) => onChange(date ? format(date, 'yyyy-MM-dd') : '')}
-          initialFocus
+          autoFocus
           disabled={(date) => date < new Date() || date < new Date('1900-01-01')}
         />
       </PopoverContent>

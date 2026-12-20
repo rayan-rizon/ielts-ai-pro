@@ -102,7 +102,7 @@ export default function CustomizeGoalsModal({
                       }));
                     }
                   }}
-                  initialFocus
+                  autoFocus
                 />
               </PopoverContent>
             </Popover>

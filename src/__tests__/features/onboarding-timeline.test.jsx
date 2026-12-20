@@ -33,7 +33,7 @@ describe('onboarding exam-date calendar', () => {
   it('records a tapped day as a confirmed exam date', () => {
     const onChange = vi.fn();
     render(<TimelineStep onChangeTimeline={onChange} />);
-    fireEvent.click(screen.getByRole('gridcell', { name: '20' }));
+    fireEvent.click(screen.getByRole('button', { name: /October 20th, 2026/ }));
     const update = onChange.mock.calls[0][0];
     expect(update.timeline_type).toBe('specific');
     expect(update.estimated_weeks).toBeNull();
