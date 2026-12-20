@@ -6,10 +6,10 @@ import { cn } from '@/lib/cn';
 
 const categories = [
   {
-    feature: 'Official IELTS Rubric Alignment',
+    feature: 'Scored on the IELTS Criteria',
     traditional: 'Vague instructor notes',
-    genericAi: 'No official band sub-scores',
-    aiPro: 'Official band scores & criteria',
+    genericAi: 'No band per criterion',
+    aiPro: 'Estimated band for each criterion',
   },
   {
     feature: 'Speaking Pronunciation Analysis',
@@ -31,9 +31,9 @@ const categories = [
   },
   {
     feature: 'Monthly Pricing',
-    traditional: '$150 – $400 / month',
-    genericAi: 'Free to $20 / month',
-    aiPro: 'Free plan / Pro from $9.99 / mo',
+    traditional: 'Monthly course fees',
+    genericAi: 'Free or paid chat plans',
+    aiPro: 'Free plan, paid plans month to month',
   },
 ];
 
@@ -191,7 +191,6 @@ export default function ComparisonSection({ viewport, handlePrimaryCta }) {
     >
       <div className="relative z-10 mx-auto max-w-[1300px] px-5 md:px-8">
         <SectionHeading
-          eyebrow="THE IELTS AI PRO ADVANTAGE"
           title="See how we stack up"
           script="against other options."
           description="Compare classroom feedback, generic AI tools, and criterion-based IELTS practice feedback."

@@ -75,6 +75,23 @@ const PricingSkeleton = () => (
  * just sends an anonymous visitor to sign up rather than attempting checkout
  * inline. Everything else (layout, badges, feature list, button styling)
  * comes straight from the real pricing page's card. */
+let pricingRequest = null;
+
+/**
+ * Starts the pricing request once per page and shares it. The landing page
+ * calls this while it prefetches this section, so the live prices are usually
+ * in hand before the section mounts and the cards never swap out a skeleton of
+ * a different height under the visitor. A failed request is not cached.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function preloadLandingPricing() {
+  pricingRequest ??= loadPricingConfiguration().catch((error) => {
+    pricingRequest = null;
+    throw error;
+  });
+  return pricingRequest;
+}
+
 function useLandingPricingConfig() {
   const [configuredPlans, setConfiguredPlans] = useState(DEFAULT_PRICING_PLANS);
   const [isPricingLoading, setIsPricingLoading] = useState(true);
@@ -82,7 +99,7 @@ function useLandingPricingConfig() {
   useEffect(() => {
     let isActive = true;
 
-    loadPricingConfiguration()
+    preloadLandingPricing()
       .then((pricingConfig) => {
         if (isActive) {
           setConfiguredPlans(configurePricingPlans(DEFAULT_PRICING_PLANS, pricingConfig));
@@ -201,7 +218,6 @@ export default function PricingSection({ handlePrimaryCta, viewport }) {
       <div className="max-w-7xl mx-auto px-5 sm:px-6 relative z-10">
         <div className="mb-6">
           <SectionHeading
-            eyebrow="Pricing plans"
             title="Simple plans."
             script="Clear limits."
             description="Choose a transparent plan based on the practice tools and monthly AI limits you need."

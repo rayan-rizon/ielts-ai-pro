@@ -1,7 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
 import { m } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
 import { WordByWordText, splitWords } from '@/components/ui/word-by-word-text';
 import { cn } from '@/lib/cn';
 
@@ -19,15 +18,13 @@ export const landingStagger = {
   show: { transition: { staggerChildren: 0.1, delayChildren: 0.08 } },
 };
 
-export function SectionHeading({
-  eyebrow,
-  title,
-  script,
-  suffix,
-  description,
-  viewport,
-  className,
-}) {
+/**
+ * Section title for the landing page. The lead phrase is set in ink and the
+ * closing phrase in the brand accent, in the same face and weight: the colour
+ * carries the emphasis. The handwritten face is kept for the hero alone, so it
+ * stays a single signature moment rather than a pattern on every section.
+ */
+export function SectionHeading({ title, script, suffix, description, viewport, className }) {
   const titleWords = typeof title === 'string' ? splitWords(title) : [];
   const scriptWords = typeof script === 'string' ? splitWords(script) : [];
 
@@ -39,30 +36,15 @@ export function SectionHeading({
       variants={landingStagger}
       className={cn('mx-auto max-w-4xl text-center', className)}
     >
-      <m.div variants={landingReveal}>
-        <span className="inline-flex items-center gap-2.5 rounded-full border border-[#ded9ff] bg-[#f2f0ff]/75 px-5 py-2 text-[11px] font-black uppercase tracking-[0.14em] text-[#5e50ee] shadow-[0_8px_24px_-8px_rgba(98,86,239,0.22)] backdrop-blur-md transition-all duration-300 hover:bg-[#f2f0ff]/95 dark:border-violet-500/30 dark:bg-violet-950/50 dark:text-violet-300">
-          <Sparkles
-            className="h-4 w-4 text-[#6256ef] dark:text-violet-300 shrink-0"
-            aria-hidden="true"
-          />
-          {eyebrow}
-        </span>
-      </m.div>
-      <h2 className="mt-5 text-balance text-[clamp(2.35rem,5vw,4.35rem)] font-black leading-[0.98] tracking-[-0.055em] text-[#07142f] dark:text-white">
+      <h2 className="text-balance text-[clamp(2.25rem,4.6vw,4rem)] font-black leading-[1.02] tracking-[-0.045em] text-[#07142f] dark:text-white">
         {typeof title === 'string' ? <WordByWordText text={title} startIndex={0} /> : title}{' '}
         {script && (
-          <span className="font-handwritten relative inline-block tracking-[-0.03em] text-[#5262ef]">
+          <span className="text-[#5a63df] dark:text-[#8f96ff]">
             {typeof script === 'string' ? (
               <WordByWordText text={script} startIndex={titleWords.length} />
             ) : (
               script
             )}
-            <span
-              className="animate-word-enter absolute -bottom-1 left-[5%] h-[3px] w-[90%] -rotate-1 rounded-full bg-linear-to-r/srgb from-[#89d9d0] to-[#7086f6] opacity-70"
-              style={{
-                '--word-delay': `${Math.round((titleWords.length + scriptWords.length) * 75)}ms`,
-              }}
-            />
           </span>
         )}{' '}
         {suffix &&
@@ -75,7 +57,7 @@ export function SectionHeading({
       {description && (
         <m.p
           variants={landingReveal}
-          className="mx-auto mt-6 max-w-2xl text-[15px] font-medium leading-7 text-[#59657a] dark:text-slate-300 md:text-[17px]"
+          className="mx-auto mt-5 max-w-2xl text-pretty text-[15px] font-medium leading-7 text-[#59657a] dark:text-slate-300 md:text-[17px]"
         >
           {description}
         </m.p>

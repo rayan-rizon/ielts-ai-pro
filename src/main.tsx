@@ -5,7 +5,7 @@ import { RootProviders } from './components/RootProviders';
 import { optionalPublicEnv } from '@/lib/publicEnv';
 import { shouldDropSentryEvent } from '@/lib/sentryFilters';
 import { scheduleIdle } from '@/lib/scheduleIdle';
-import { recoverFromChunkLoadError } from '@/lib/chunkLoadRecovery';
+import { isChunkErrorHandledLocally, recoverFromChunkLoadError } from '@/lib/chunkLoadRecovery';
 import { installDomMutationGuard } from '@/lib/domMutationGuard';
 
 installDomMutationGuard();
@@ -107,10 +107,14 @@ if (typeof window !== 'undefined') {
   // never preventDefault: a cancelled preloadError makes Vite resolve the
   // import with `undefined`, which React then reports as an unrelated
   // "reading 'default'" TypeError instead of the chunk failure it is.
+  // A part of the page that recovers its own chunks (the landing sections)
+  // opts out through handleChunkErrorsLocally, so it is not reloaded here.
   window.addEventListener('vite:preloadError', (event: any) => {
+    if (isChunkErrorHandledLocally(event?.payload)) return;
     recoverFromChunkLoadError(event?.payload);
   });
   window.addEventListener('unhandledrejection', (event) => {
+    if (isChunkErrorHandledLocally(event.reason)) return;
     if (recoverFromChunkLoadError(event.reason)) event.preventDefault();
   });
 }

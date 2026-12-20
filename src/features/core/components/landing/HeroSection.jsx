@@ -28,7 +28,7 @@ function HeroVideo() {
   return (
     <video
       ref={videoRef}
-      className="block h-full w-full object-cover"
+      className="block h-full w-full object-cover object-right sm:object-center"
       width="1440"
       height="810"
       poster="/videos/hero-loop-poster.webp"
@@ -51,7 +51,9 @@ function StudentVisual() {
       style={{ '--hero-enter-delay': '120ms' }}
       data-motion-entry="hero-visual"
     >
-      <div className="relative aspect-video overflow-hidden rounded-2xl border border-[#e4e2f0] bg-[#f7f6fd] shadow-[0_24px_60px_-30px_rgba(90,99,223,0.35)] dark:border-white/10 dark:bg-slate-900">
+      {/* Phones crop off the film's navigation rail (its left ~17%) so the
+          lesson itself plays larger; from `sm` up the full frame is shown. */}
+      <div className="relative aspect-[3/2] overflow-hidden rounded-2xl border border-[#e4e2f0] bg-[#f7f6fd] shadow-[0_24px_60px_-30px_rgba(90,99,223,0.35)] dark:border-white/10 dark:bg-slate-900 sm:aspect-video">
         <HeroVideo />
       </div>
     </div>

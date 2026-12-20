@@ -18,7 +18,7 @@ const VIEWPORT = { once: true, amount: 0.2 };
 // warning; the camel-cased prop is dropped, taking the LCP hint with it.
 const heroImagePriorityProps = { fetchpriority: 'high' };
 
-/** Matches the pill used by SectionHeading, for places that need one on its own. */
+/** The small label above an SEO page's hero title. */
 function EyebrowPill({ icon: Icon, children }) {
   return (
     <span className="inline-flex items-center gap-2.5 rounded-full border border-[#ded9ff] bg-[#f2f0ff]/75 px-5 py-2 text-[11px] font-black uppercase tracking-[0.14em] text-[#5e50ee] shadow-[0_8px_24px_-8px_rgba(98,86,239,0.22)] backdrop-blur-md dark:border-violet-500/30 dark:bg-violet-950/50 dark:text-violet-300">
@@ -29,10 +29,9 @@ function EyebrowPill({ icon: Icon, children }) {
 }
 
 /**
- * The site's handwritten accent. SectionHeading draws its underline with an
- * absolutely-positioned span, which only lines up while the phrase fits on one
- * line — these headings wrap, so the rule is painted as a background instead
- * and `box-decoration-clone` repeats it on every line.
+ * The site's handwritten accent, used in the SEO page heroes. These headings
+ * wrap, so the underline is painted as a background and `box-decoration-clone`
+ * repeats it on every line.
  */
 function ScriptAccent({ children }) {
   return (
@@ -172,7 +171,6 @@ export function FeatureSection({ config }) {
     <SoftSection>
       <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-6">
         <SectionHeading
-          eyebrow="What you get"
           title="Practice that ends with a"
           script="decision"
           description="Every session should leave you with one thing to change, not just a number to worry about."
@@ -220,7 +218,6 @@ export function BreakdownSection({ config }) {
     <section className="relative overflow-hidden bg-white py-20 dark:bg-[#0b0b0e] md:py-28">
       <div className="relative z-10 mx-auto max-w-7xl px-5 sm:px-6">
         <SectionHeading
-          eyebrow={breakdown.eyebrow}
           title={breakdown.title}
           script={breakdown.script}
           description={breakdown.description}
@@ -329,12 +326,7 @@ export function FaqSection({ config }) {
   return (
     <section className="relative overflow-hidden bg-white py-20 dark:bg-[#0b0b0e] md:py-28">
       <div className="relative z-10 mx-auto max-w-4xl px-5 sm:px-6">
-        <SectionHeading
-          eyebrow="Clear answers"
-          title="Frequently asked"
-          script="questions"
-          viewport={VIEWPORT}
-        />
+        <SectionHeading title="Frequently asked" script="questions" viewport={VIEWPORT} />
         <m.div
           initial="hidden"
           whileInView="show"

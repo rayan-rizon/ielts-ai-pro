@@ -1,15 +1,6 @@
 import React, { memo } from 'react';
-import { m, useReducedMotion } from 'framer-motion';
-import {
-  ArrowRight,
-  Globe,
-  Headphones,
-  HelpCircle,
-  Minus,
-  Plus,
-  Send,
-  Sparkles,
-} from 'lucide-react';
+import { m } from 'framer-motion';
+import { ArrowRight, Globe, Headphones, Minus, Plus, Send, Sparkles } from 'lucide-react';
 import {
   Accordion,
   AccordionContent,
@@ -144,8 +135,6 @@ function FAQAccordionItem({ faq, index }) {
 }
 
 function FAQSection({ faqs, viewport, handlePrimaryCta }) {
-  const reduceMotion = useReducedMotion();
-
   return (
     <SoftSection
       id="faq"
@@ -157,17 +146,6 @@ function FAQSection({ faqs, viewport, handlePrimaryCta }) {
       <div className="pointer-events-none absolute right-1/4 bottom-10 h-80 w-80 rounded-full bg-indigo-600/10 blur-[100px] dark:block hidden dark:bg-[#5a63df]/8" />
 
       <div className="relative z-10 mx-auto max-w-[1380px] px-5 md:px-8">
-        <m.div
-          initial={{ opacity: 0, y: reduceMotion ? 0 : 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={viewport}
-          className="mb-12 text-center"
-        >
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#ded9ff] bg-[#f2f0ff]/75 px-5 py-2 text-xs font-black uppercase tracking-[.12em] text-[#5e50ee] shadow-[0_8px_24px_-8px_rgba(98,86,239,0.22)] backdrop-blur-md dark:border-violet-500/30 dark:bg-violet-950/50 dark:text-violet-200">
-            <HelpCircle className="h-4 w-4 text-[#6256ef] dark:text-violet-300" /> FAQ
-          </span>
-        </m.div>
-
         <div className="grid items-start gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 xl:gap-16">
           <m.div
             initial="hidden"
@@ -175,42 +153,10 @@ function FAQSection({ faqs, viewport, handlePrimaryCta }) {
             viewport={viewport}
             variants={{ show: { transition: { staggerChildren: 0.1 } } }}
           >
-            <h2 className="text-balance text-[clamp(2.45rem,4.2vw,4.1rem)] font-black leading-[1.02] tracking-tight text-[#07142f] dark:text-white">
-              <WordByWordText text="Got Questions?" startIndex={0} /> <br />
-              <WordByWordText text="We've Got" startIndex={2} /> <br />
-              <span className="relative inline-block font-handwritten mt-1 pb-3.5 text-[0.8em] leading-[1.08] tracking-normal">
-                <WordByWordText
-                  text="Answers."
-                  startIndex={4}
-                  wordClassName="bg-linear-to-r/srgb from-[#4b72ee] via-[#5f55ee] to-[#8355e9] dark:from-indigo-400 dark:via-violet-400 dark:to-purple-300 bg-clip-text text-transparent"
-                />
-                <svg
-                  className="animate-word-enter absolute bottom-0 left-0 w-full h-3 text-[#7790f5] dark:text-violet-400 opacity-80"
-                  style={{ '--word-delay': '380ms' }}
-                  viewBox="0 0 200 10"
-                  fill="none"
-                  preserveAspectRatio="none"
-                >
-                  <path
-                    d="M2 3C60 7 140 7 198 3"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-              <span
-                className="inline-block relative -top-5 ml-3 text-[#77d7c8] dark:text-teal-300"
-                aria-hidden="true"
-              >
-                <svg
-                  className="h-6 w-6 stroke-current fill-none"
-                  viewBox="0 0 24 24"
-                  strokeWidth="3.5"
-                  strokeLinecap="round"
-                >
-                  <path d="M4 12h4M6 6l3 3M6 18l3-3" />
-                </svg>
+            <h2 className="text-balance text-[clamp(2.25rem,4vw,3.75rem)] font-black leading-[1.04] tracking-[-0.045em] text-[#07142f] dark:text-white">
+              <WordByWordText text="Questions before" startIndex={0} />{' '}
+              <span className="text-[#5a63df] dark:text-[#8f96ff]">
+                <WordByWordText text="you start?" startIndex={2} />
               </span>
             </h2>
 

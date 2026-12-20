@@ -270,7 +270,6 @@ export default function HowItWorksSection({ viewport }) {
     >
       <div className="relative z-10 mx-auto max-w-[1450px] px-5 md:px-8 space-y-10">
         <SectionHeading
-          eyebrow="HOW IELTS AI PRO WORKS"
           title="Practice. Review."
           script="Improve."
           description="Use one clear workflow across IELTS Reading, Listening, Writing, and Speaking practice."

@@ -82,6 +82,30 @@ export function isChunkReloadPending() {
   return reloadPending;
 }
 
+const localHandlers = new Set();
+
+/**
+ * Let a part of the page take charge of its own chunk failures.
+ *
+ * The global listeners in main.tsx reload the page on any stale chunk, which is
+ * right for a route but wrong for a lazily loaded landing section: that drops a
+ * visitor who is mid-scroll back at the top. A part that shows its own recovery
+ * registers a test for the failures it owns, and the global listeners leave
+ * those alone. Direct calls to `recoverFromChunkLoadError` (route loaders) are
+ * unaffected. Returns a function that removes the registration.
+ */
+export function handleChunkErrorsLocally(owns) {
+  localHandlers.add(owns);
+  return () => localHandlers.delete(owns);
+}
+
+/** Whether a registered part of the page has said it handles this failure. */
+export function isChunkErrorHandledLocally(error) {
+  if (!isChunkLoadError(error)) return false;
+  const message = String(error?.message || error || '');
+  return [...localHandlers].some((owns) => owns(message));
+}
+
 /** Test seam: forget a reload scheduled earlier in this module instance. */
 export function resetChunkRecoveryForTests() {
   reloadPending = false;

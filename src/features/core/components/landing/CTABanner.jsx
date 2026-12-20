@@ -32,39 +32,15 @@ const benefits = [
 function CTABannerHeader() {
   return (
     <div>
-      <span className="inline-flex items-center gap-2 rounded-full border border-violet-200/80 bg-linear-to-r/srgb from-violet-100/90 to-indigo-50/80 px-3.5 py-1 text-[11px] font-extrabold text-violet-700 shadow-xs backdrop-blur-xl dark:border-violet-400/30 dark:from-violet-500/20 dark:to-indigo-500/15 dark:text-violet-200 dark:shadow-[0_0_15px_rgba(167,139,250,0.15)]">
-        <Sparkles className="h-3.5 w-3.5 text-violet-600 dark:text-violet-300" /> Take the Next Step
-      </span>
-
-      <h2 className="mt-3.5 text-balance text-[clamp(1.85rem,3vw,3rem)] font-black leading-[1.05] tracking-tight text-slate-900 dark:text-white">
-        <span>
-          <WordByWordText text="Your Best IELTS Score is" startIndex={0} />{' '}
-        </span>
-        <span className="relative inline-block font-handwritten text-[1.02em] leading-[1.08] tracking-tight">
-          <WordByWordText
-            text="One Click Away!"
-            startIndex={5}
-            wordClassName="bg-linear-to-r/srgb from-violet-600 via-purple-600 to-indigo-600 dark:from-violet-300 dark:via-purple-300 dark:to-pink-300 bg-clip-text text-transparent"
-          />
-          <svg
-            className="animate-word-enter absolute bottom-0 left-0 w-full h-2.5 text-violet-500 dark:text-violet-300"
-            style={{ '--word-delay': '620ms' }}
-            viewBox="0 0 200 10"
-            fill="none"
-            preserveAspectRatio="none"
-          >
-            <path
-              d="M2 3C60 7 140 7 198 3"
-              stroke="currentColor"
-              strokeWidth="3.5"
-              strokeLinecap="round"
-            />
-          </svg>
+      <h2 className="text-balance text-[clamp(1.85rem,3vw,3rem)] font-black leading-[1.05] tracking-[-0.04em] text-slate-900 dark:text-white">
+        <WordByWordText text="Your best IELTS score starts" startIndex={0} />{' '}
+        <span className="text-[#5a63df] dark:text-[#8f96ff]">
+          <WordByWordText text="with today's practice." startIndex={5} />
         </span>
       </h2>
 
       <p className="mt-2.5 max-w-xl text-sm sm:text-[15px] font-semibold leading-relaxed text-slate-600 dark:text-slate-300">
-        Join thousands of learners improving every day with AI-powered practice and expert feedback.
+        Take a free test now and get an estimated band with clear AI feedback on what to fix next.
       </p>
     </div>
   );

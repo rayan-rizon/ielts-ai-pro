@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import CookieConsent from '@/components/shared/CookieConsent';
@@ -15,25 +15,84 @@ import {
   smoothScrollToSection,
 } from '@/features/core/components/landing/sectionScroll';
 
-// Lazy loaded sections
-const Footer = lazy(() => import('@/features/core/components/landing/Footer'));
-const FeaturesSection = lazy(() => import('@/features/core/components/landing/FeaturesSection'));
-const HowItWorksSection = lazy(
+import DeferredSection from '@/features/core/components/landing/DeferredSection';
+import {
+  lazySection,
+  ownChunkErrors,
+  prefetchWhenIdle,
+} from '@/features/core/components/landing/lazySection';
+
+// Below-the-fold sections: split out of the first load, fetched while the
+// browser is idle, and rendered shortly before they scroll into view.
+const MotionProvider = lazySection(() => import('@/components/shared/MotionProvider'));
+const FeaturesSection = lazySection(
+  () => import('@/features/core/components/landing/FeaturesSection')
+);
+const HowItWorksSection = lazySection(
   () => import('@/features/core/components/landing/HowItWorksSection')
 );
-const FAQSection = lazy(() => import('@/features/core/components/landing/FAQSection'));
-const PricingSection = lazy(() => import('@/features/core/components/landing/PricingSection'));
-const CTABanner = lazy(() => import('@/features/core/components/landing/CTABanner'));
-const ComparisonSection = lazy(
+const ComparisonSection = lazySection(
   () => import('@/features/core/components/landing/ComparisonSection')
 );
-const MotionProvider = lazy(() => import('@/components/shared/MotionProvider'));
+// Fetching this module also starts the live pricing request (see
+// preloadLandingPricing), so prices are ready when the cards first render.
+const PricingSection = lazySection(() =>
+  import('@/features/core/components/landing/PricingSection').then((module) => {
+    module.preloadLandingPricing().catch(() => {});
+    return module;
+  })
+);
+const FAQSection = lazySection(() => import('@/features/core/components/landing/FAQSection'));
+const CTABanner = lazySection(() => import('@/features/core/components/landing/CTABanner'));
+const Footer = lazySection(() => import('@/features/core/components/landing/Footer'));
+
+// Page order, so the first section down the page is requested first.
+const DEFERRED_MODULES = [
+  MotionProvider,
+  FeaturesSection,
+  HowItWorksSection,
+  ComparisonSection,
+  PricingSection,
+  FAQSection,
+  CTABanner,
+  Footer,
+];
+// The file names those modules build to, for ownChunkErrors.
+const DEFERRED_MODULE_FILES = [
+  'MotionProvider',
+  'FeaturesSection',
+  'HowItWorksSection',
+  'ComparisonSection',
+  'PricingSection',
+  'FAQSection',
+  'CTABanner',
+  'Footer',
+];
 const viewport = { once: true, amount: 0.12 };
+
+/**
+ * Space held for each section until it renders: a little under its measured
+ * height on a phone (360–390px), a tablet (768px) and a desktop (1024–1440px).
+ * Keeping the page close to its real length stops the content below from
+ * jumping as sections arrive. Erring short matters: a section that grows above
+ * the viewport is absorbed by the browser's scroll anchoring, while one that
+ * shrinks shortens the page and shifts a visitor who is at the bottom.
+ * Re-measure when a section's layout changes substantially.
+ */
+const RESERVE = {
+  features: 'min-h-[2370px] md:min-h-[1640px] lg:min-h-[1195px]',
+  howItWorks: 'min-h-[1620px] md:min-h-[1700px] lg:min-h-[715px]',
+  comparison: 'min-h-[1015px] md:min-h-[1010px] lg:min-h-[855px]',
+  pricing: 'min-h-[2090px] md:min-h-[2110px] lg:min-h-[1015px]',
+  faq: 'min-h-[1750px] md:min-h-[1520px] lg:min-h-[985px]',
+  cta: 'min-h-[715px] md:min-h-[605px] lg:min-h-[385px]',
+  footer: 'min-h-[1150px] md:min-h-[660px] lg:min-h-[465px]',
+};
 
 const faqs = [
   {
     q: 'What can I practice for free?',
-    a: 'The Free plan includes a limited number of Cambridge IELTS Reading and Listening tests, 5 Practice Lab sets per day, 1 AI Writing evaluation per month, vocabulary tools, and basic progress analytics. Paid plans give unlimited Reading and Listening tests.',
+    a: 'The Free plan includes a limited number of Cambridge IELTS Reading and Listening tests, 5 Practice Lab sets per day, a monthly allowance of AI Writing and Speaking evaluations, vocabulary tools, and basic progress analytics. Paid plans give unlimited Reading and Listening tests.',
   },
   {
     q: 'How many Practice Lab sets can I do?',
@@ -85,63 +144,6 @@ const PrimaryGlow = () => {
     </div>
   );
 };
-
-/**
- * LazySection - Performance Optimization Wrapper
- * Keeps below-the-fold modules out of the initial network and render work.
- * Equivalent semantic content remains available in index.html for crawlers.
- */
-function LazySection({
-  children,
-  minHeight = 'auto',
-  id = '',
-  className = '',
-  rootMargin = '0px',
-}) {
-  const sectionRef = React.useRef(null);
-  const [shouldRender, setShouldRender] = React.useState(false);
-
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return undefined;
-
-    if (!('IntersectionObserver' in window)) {
-      setShouldRender(true);
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        setShouldRender(true);
-        observer.disconnect();
-      },
-      { rootMargin }
-    );
-
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, [rootMargin]);
-
-  return (
-    <div
-      ref={sectionRef}
-      id={id}
-      style={{ minHeight: shouldRender ? 'auto' : minHeight }}
-      className={`w-full ${className}`}
-      aria-busy={!shouldRender}
-      data-oid="vy4_.1x"
-    >
-      {shouldRender ? (
-        <Suspense fallback={<SectionSkeleton data-oid="kp:glno" />} data-oid="siy5l8e">
-          <MotionProvider>{children}</MotionProvider>
-        </Suspense>
-      ) : (
-        <div aria-hidden="true" data-oid="deferred-section-placeholder" />
-      )}
-    </div>
-  );
-}
 
 const getStructuredData = () => ({
   '@context': 'https://schema.org',
@@ -205,6 +207,15 @@ const getStructuredData = () => ({
   ],
 });
 
+/** The section id in a URL hash, or null when there is none or it is malformed. */
+function sectionIdFromHash(hash) {
+  try {
+    return decodeURIComponent(hash.slice(1)) || null;
+  } catch {
+    return null;
+  }
+}
+
 export default function LandingPage() {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
@@ -245,11 +256,16 @@ export default function LandingPage() {
 
   // Arriving with a hash already in the URL (e.g. /#pricing from another page).
   useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (!id) return undefined;
-    const frame = requestAnimationFrame(() => smoothScrollToSection(decodeURIComponent(id)));
+    const target = sectionIdFromHash(window.location.hash);
+    if (!target) return undefined;
+    const frame = requestAnimationFrame(() => smoothScrollToSection(target));
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  useEffect(() => prefetchWhenIdle(DEFERRED_MODULES), []);
+  // Each section shows its own reload card when its code is gone after a
+  // deployment, so the global handler must not reload the page under it.
+  useEffect(() => ownChunkErrors(DEFERRED_MODULE_FILES), []);
 
   const handlePrimaryCta = () => {
     navigate(createPageUrl(isSignedIn ? 'Dashboard' : 'SignUp'));
@@ -311,69 +327,66 @@ export default function LandingPage() {
               data-oid="fmlzvda"
             />
 
-            <LazySection
+            <DeferredSection
               id="features"
               className="scroll-mt-28"
-              minHeight="1100px"
-              data-oid="5f-ve:-"
+              reserve={RESERVE.features}
+              wrap={MotionProvider}
             >
-              <FeaturesSection viewport={viewport} data-oid="ddzrln_" />
-            </LazySection>
+              <FeaturesSection viewport={viewport} />
+            </DeferredSection>
 
-            <LazySection
+            <DeferredSection
               id="how-it-works"
               className="scroll-mt-28"
-              minHeight="900px"
-              data-oid="8.voqxh"
+              reserve={RESERVE.howItWorks}
+              wrap={MotionProvider}
             >
-              <HowItWorksSection viewport={viewport} data-oid="jorp6_8" />
-            </LazySection>
+              <HowItWorksSection viewport={viewport} />
+            </DeferredSection>
 
-            <LazySection id="comparison" className="scroll-mt-28" minHeight="900px">
+            <DeferredSection
+              id="comparison"
+              className="scroll-mt-28"
+              reserve={RESERVE.comparison}
+              wrap={MotionProvider}
+            >
               <ComparisonSection viewport={viewport} handlePrimaryCta={handlePrimaryCta} />
-            </LazySection>
+            </DeferredSection>
 
-            <LazySection id="pricing" className="scroll-mt-28" minHeight="850px" data-oid="txw9f10">
-              <PricingSection
-                handlePrimaryCta={handlePricingCta}
-                viewport={viewport}
-                data-oid="zr_aidp"
-              />
-            </LazySection>
+            <DeferredSection
+              id="pricing"
+              className="scroll-mt-28"
+              reserve={RESERVE.pricing}
+              wrap={MotionProvider}
+            >
+              <PricingSection handlePrimaryCta={handlePricingCta} viewport={viewport} />
+            </DeferredSection>
 
-            <LazySection id="faq" className="scroll-mt-28" minHeight="650px" data-oid="j:lurzc">
-              <FAQSection faqs={faqs} viewport={viewport} data-oid="cw9om1r" />
-            </LazySection>
+            <DeferredSection
+              id="faq"
+              className="scroll-mt-28"
+              reserve={RESERVE.faq}
+              wrap={MotionProvider}
+            >
+              <FAQSection faqs={faqs} viewport={viewport} />
+            </DeferredSection>
 
-            <LazySection id="cta" minHeight="auto" data-oid="8sg2b2h">
+            <DeferredSection id="cta" reserve={RESERVE.cta} wrap={MotionProvider}>
               <CTABanner
                 handlePricing={handlePricing}
                 handlePrimaryCta={handlePrimaryCta}
                 viewport={viewport}
-                data-oid="fji.vdu"
               />
-            </LazySection>
+            </DeferredSection>
           </main>
 
-          <div data-oid="2hv100n-wrap">
-            <Suspense fallback={<SectionSkeleton />}>
-              <Footer data-oid="2hv100n" />
-            </Suspense>
-          </div>
+          <DeferredSection reserve={RESERVE.footer}>
+            <Footer />
+          </DeferredSection>
         </div>
         <CookieConsent data-oid="cp1ushb" />
       </div>
     </>
-  );
-}
-
-function SectionSkeleton() {
-  return (
-    <div className="py-24 flex items-center justify-center" data-oid=".soqiy5">
-      <div
-        className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"
-        data-oid="wap8bkl"
-      />
-    </div>
   );
 }
