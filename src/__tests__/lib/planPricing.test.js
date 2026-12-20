@@ -4,6 +4,7 @@ import {
   computePlanCharge,
   fromStripeAmount,
   resolvePriceBook,
+  subscriptionCharge,
   toStripeAmount,
 } from '../../../supabase/functions/_shared/planPricing.ts';
 import { configurePricingPlans } from '@/features/subscription/hooks/usePricing';
@@ -152,5 +153,30 @@ describe('create-checkout-session prices from the shared module', () => {
     expect(checkout).toMatch(/code: 'price_changed'/);
     expect(checkout).toMatch(/amount_off: String\(promoAmountOff\)/);
     expect(checkout).not.toMatch(/percent_off\s*[:=]/);
+  });
+});
+
+describe('subscriptionCharge records what a subscription really bills', () => {
+  it('reads the price, quantity and currency from the Stripe item', () => {
+    expect(
+      subscriptionCharge({ quantity: 1, price: { unit_amount: 1499, currency: 'usd' } })
+    ).toEqual({ amount: 14.99, currency: 'USD' });
+    expect(
+      subscriptionCharge({ quantity: 2, price: { unit_amount: 1200, currency: 'jpy' } })
+    ).toEqual({ amount: 2400, currency: 'JPY' });
+  });
+
+  it('falls back to zero USD when the subscription has no item', () => {
+    expect(subscriptionCharge(undefined)).toEqual({ amount: 0, currency: 'USD' });
+  });
+
+  it('is what the webhook saves on a plan change', () => {
+    const webhook = readFileSync('supabase/functions/stripe-webhook/index.ts', 'utf8');
+    const handler = webhook.slice(
+      webhook.indexOf('async function handleSubscriptionUpdated'),
+      webhook.indexOf('async function handleSubscriptionDeleted')
+    );
+    expect(handler).toContain('p_amount: retainsBillingAccess ? charge.amount : 0');
+    expect(handler).toContain('p_currency: charge.currency');
   });
 });

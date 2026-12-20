@@ -181,3 +181,15 @@ export function fromStripeAmount(amount: number | null | undefined, currency: st
   if (THREE_DECIMAL.has(code)) return n / 1000;
   return n / 100;
 }
+
+interface StripeSubscriptionItem {
+  quantity?: number | null;
+  price?: { unit_amount?: number | null; currency?: string | null } | null;
+}
+
+/** What a Stripe subscription bills each period, from its first item, in major units. */
+export function subscriptionCharge(item: StripeSubscriptionItem | null | undefined) {
+  const currency = upper(item?.price?.currency) || 'USD';
+  const minor = (item?.price?.unit_amount ?? 0) * (item?.quantity ?? 1);
+  return { amount: fromStripeAmount(minor, currency), currency };
+}

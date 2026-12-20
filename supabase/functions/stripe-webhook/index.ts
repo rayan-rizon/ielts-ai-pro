@@ -20,7 +20,7 @@ import { handleInstitutionWebhook } from '../_shared/institutionWebhook.ts';
 import { sendEmail } from '../_shared/resend.ts';
 import { getEmailTemplate } from '../_shared/templates.ts';
 import { sendGa4Purchase } from '../_shared/ga4.ts';
-import { fromStripeAmount } from '../_shared/planPricing.ts';
+import { fromStripeAmount, subscriptionCharge } from '../_shared/planPricing.ts';
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', {
   apiVersion: '2023-10-16',
@@ -496,42 +496,32 @@ async function handleInvoicePaid(invoice: Stripe.Invoice, eventId: string) {
   await supabase.from('users').update({ payment_failed_at: null }).eq('id', userData.id);
 }
 
+/** The subscription's learner: by the id we stamp in metadata, else by Stripe customer. */
+async function findSubscriptionUser(subscription: Stripe.Subscription) {
+  const lookups = [
+    ['id', subscription.metadata?.supabase_user_id],
+    ['stripe_customer_id', subscription.customer as string],
+  ] as const;
+
+  for (const [column, value] of lookups) {
+    if (!value) continue;
+    const { data } = await supabase.from('users').select('id, auth_id').eq(column, value).single();
+    if (data?.auth_id) return { authId: data.auth_id as string, profileId: data.id as string };
+  }
+  return null;
+}
+
 /**
  * Handle subscription updates (plan changes, status changes)
  * Routes through the unified RPC to ensure trigger bypass is active.
  */
 async function handleSubscriptionUpdated(subscription: Stripe.Subscription, eventId: string) {
-  const userId = subscription.metadata?.supabase_user_id;
-  const customerId = subscription.customer as string;
-
-  // Find the user
-  let authId: string | undefined;
-  let profileId: string | undefined;
-
-  if (userId) {
-    const { data } = await supabase.from('users').select('id, auth_id').eq('id', userId).single();
-    if (data) {
-      authId = data.auth_id;
-      profileId = data.id;
-    }
-  }
-
-  if (!authId) {
-    const { data } = await supabase
-      .from('users')
-      .select('id, auth_id')
-      .eq('stripe_customer_id', customerId)
-      .single();
-    if (data) {
-      authId = data.auth_id;
-      profileId = data.id;
-    }
-  }
-
-  if (!authId || !profileId) {
+  const user = await findSubscriptionUser(subscription);
+  if (!user) {
     console.error('[Webhook] User not found for subscription:', subscription.id);
     return;
   }
+  const { authId, profileId } = user;
 
   const priceId = subscription.items.data[0]?.price.id;
   // Stripe retains the subscription through Smart Retries. Clearing the id for
@@ -556,6 +546,10 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription, even
     `[Webhook] Subscription ${subscription.id} updated: status=${subscription.status}, tier=${tier}`
   );
 
+  // The RPC overwrites the stored price, so send the plan's real one. A zero
+  // here made Settings show a made-up fallback price after any plan change.
+  const charge = subscriptionCharge(subscription.items.data[0]);
+
   // Use the unified RPC for trigger bypass
   const { data, error } = await supabase.rpc('handle_stripe_event', {
     p_event_id: eventId,
@@ -564,8 +558,8 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription, even
     p_user_id: profileId,
     p_tier: tier,
     p_interval: retainsBillingAccess ? interval : 'monthly',
-    p_amount: 0,
-    p_currency: 'USD',
+    p_amount: retainsBillingAccess ? charge.amount : 0,
+    p_currency: charge.currency,
     p_transaction_id: subscription.id,
     p_subscription_id: retainsBillingAccess ? subscription.id : null,
     p_end_date: endDate ? endDate.toISOString() : null,
@@ -583,37 +577,12 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription, even
  * Routes through the unified RPC to ensure trigger bypass is active.
  */
 async function handleSubscriptionDeleted(subscription: Stripe.Subscription, eventId: string) {
-  const userId = subscription.metadata?.supabase_user_id;
-  const customerId = subscription.customer as string;
-
-  // Find user
-  let authId: string | undefined;
-  let profileId: string | undefined;
-
-  if (userId) {
-    const { data } = await supabase.from('users').select('id, auth_id').eq('id', userId).single();
-    if (data) {
-      authId = data.auth_id;
-      profileId = data.id;
-    }
-  }
-
-  if (!authId) {
-    const { data } = await supabase
-      .from('users')
-      .select('id, auth_id')
-      .eq('stripe_customer_id', customerId)
-      .single();
-    if (data) {
-      authId = data.auth_id;
-      profileId = data.id;
-    }
-  }
-
-  if (!authId) {
+  const user = await findSubscriptionUser(subscription);
+  if (!user) {
     console.error('[Webhook] User not found for cancelled subscription:', subscription.id);
     return;
   }
+  const { authId, profileId } = user;
 
   console.log(`[Webhook] Subscription cancelled for user ${authId}`);
 
@@ -622,7 +591,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription, even
     p_event_id: eventId,
     p_event_type: 'customer.subscription.deleted',
     p_auth_id: authId,
-    p_user_id: profileId || authId,
+    p_user_id: profileId,
     p_tier: 'free',
     p_interval: 'monthly',
     p_amount: 0,
@@ -641,7 +610,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription, even
   await recordServerConversion(profileId, 'subscription_cancelled_server', {
     event_id: eventId,
     subscription_id: subscription.id,
-    customer_id: customerId,
+    customer_id: subscription.customer as string,
   });
 }
 
