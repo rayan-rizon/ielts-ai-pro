@@ -93,7 +93,7 @@ function AnswerTile({ label, children, className }) {
   return (
     <div className={cn('min-w-0 rounded-lg px-3 py-2', className)}>
       <p className={LABEL}>{label}</p>
-      <div className="mt-0.5 font-bold leading-snug [overflow-wrap:anywhere]">{children}</div>
+      <div className="mt-0.5 font-bold leading-snug [overflow-wrap:break-word]">{children}</div>
     </div>
   );
 }
@@ -110,7 +110,7 @@ function Answers({ trap, large }) {
   const size = large ? 'text-[17px]' : 'text-sm';
   const yoursTone = trap.status === 'fell' ? 'bg-[rgb(var(--signal-fault)/0.07)]' : WELL;
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid gap-2 @[17rem]:grid-cols-2">
       <AnswerTile label="You wrote" className={yoursTone}>
         <YourAnswer trap={trap} size={size} />
       </AnswerTile>
@@ -148,7 +148,7 @@ export default function TrapCard({ trap, playToken, audioPlayerRef, onEvidenceRe
   const clip = useTrapClip({ trap, playToken, audioPlayerRef, onEvidenceReplay });
 
   return (
-    <div className="space-y-3">
+    <div className="@container space-y-3">
       <Answers trap={trap} large={large} />
       <HeardLine trap={trap} large={large} />
       <ClipAudio clip={clip} trap={trap} />

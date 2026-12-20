@@ -23,23 +23,25 @@ export default function ListeningTrapPanel({ audioPlayerRef, onEvidenceReplay, c
   return (
     <section
       aria-labelledby={headingId}
-      className={cn(PANEL, 'flex shrink-0 flex-col overflow-hidden', className)}
+      className={cn(PANEL, '@container flex shrink-0 flex-col overflow-hidden', className)}
     >
-      <div className="flex items-center gap-2 border-b border-[#eceafa] px-3 py-2.5 dark:border-white/[0.07]">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#5a63df]/10 text-[#5a63df] dark:text-[#adb3ff]">
+      <div className="flex items-start gap-2 border-b border-[#eceafa] px-3 py-2.5 dark:border-white/[0.07]">
+        <span className="hidden h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#5a63df]/10 text-[#5a63df] @[19rem]:grid dark:text-[#adb3ff]">
           <Headphones size={14} aria-hidden="true" />
         </span>
-        <div className="min-w-0">
-          <h3 id={headingId} className={cn(TITLE, 'leading-tight')}>
-            Trap · Question {trap.number}
-          </h3>
-          <p className={cn(MICRO, 'text-slate-400')}>
-            {selectedIndex + 1} of {traps.length}
-          </p>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="min-w-0">
+            <h3 id={headingId} className={cn(TITLE, 'whitespace-nowrap leading-tight')}>
+              Trap · Question {trap.number}
+            </h3>
+            <p className={cn(MICRO, 'whitespace-nowrap text-slate-400')}>
+              {selectedIndex + 1} of {traps.length}
+            </p>
+          </div>
+          <Pill tone={status.tone} className="@[19rem]:ml-auto">
+            {status.label}
+          </Pill>
         </div>
-        <Pill tone={status.tone} className="ml-auto">
-          {status.label}
-        </Pill>
         <button
           type="button"
           onClick={close}
