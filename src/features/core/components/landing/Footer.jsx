@@ -11,9 +11,8 @@ import ArrowUpRight from 'lucide-react/icons/arrow-up-right';
 import Layers from 'lucide-react/icons/layers';
 import SparklesIcon from 'lucide-react/icons/sparkles';
 import Building2 from 'lucide-react/icons/building-2';
-import Facebook from 'lucide-react/icons/facebook';
-import Instagram from 'lucide-react/icons/instagram';
 import { toast } from 'sonner';
+import { Facebook, Instagram } from '@/components/shared/BrandIcons';
 import { detectLocation } from '@/lib/pricingUtils';
 import { TILE } from '@/features/dashboard/components/primitives.jsx';
 

@@ -66,7 +66,7 @@
     "dompurify": "^3.5.2",
     "framer-motion": "^12.4.7",
     "jspdf": "^4.2.1",
-    "lucide-react": "^0.475.0",
+    "lucide-react": "^1.94.0",
     "pdfjs-dist": "5.5.207",
     "posthog-js": "^1.417.4",
     "prop-types": "^15.8.1",

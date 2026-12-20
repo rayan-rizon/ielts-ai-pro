@@ -11,10 +11,8 @@ import {
   Clock3,
   Copy,
   Eye,
-  Facebook,
   GraduationCap,
   Headphones,
-  Linkedin,
   List,
   Mic2,
   PenLine,
@@ -28,6 +26,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import DocumentHead from '@/components/shared/DocumentHead';
+import { Facebook, Linkedin } from '@/components/shared/BrandIcons';
 import Footer from '@/features/core/components/landing/Footer';
 import PublicNavbar from '@/features/core/components/landing/PublicNavbar';
 import {
