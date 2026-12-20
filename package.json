@@ -78,7 +78,7 @@
     "react-helmet-async": "^3.2.0",
     "react-quill-new": "3.7.0",
     "react-router-dom": "^7.18.8",
-    "react-svg-worldmap": "^3.0.2",
+    "react-svg-worldmap": "2.0.2",
     "react-use": "^17.6.0",
     "recharts": "^3.11.3",
     "sanitize-html": "^2.19.0",
