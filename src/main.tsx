@@ -7,6 +7,8 @@ import { shouldDropSentryEvent } from '@/lib/sentryFilters';
 import { scheduleIdle } from '@/lib/scheduleIdle';
 import { isChunkErrorHandledLocally, recoverFromChunkLoadError } from '@/lib/chunkLoadRecovery';
 import { installDomMutationGuard } from '@/lib/domMutationGuard';
+// Imported here so the defaults in index.html are recorded before the first render.
+import '@/lib/staticHeadTags';
 
 installDomMutationGuard();
 

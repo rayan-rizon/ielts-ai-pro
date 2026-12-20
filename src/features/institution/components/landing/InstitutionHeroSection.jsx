@@ -3,8 +3,6 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Check, Crown, FileText } from 'lucide-react';
 import { institutionLanding as content } from '../../content/landingContent';
 
-const heroImagePriorityProps = { fetchpriority: 'high' };
-
 function HeroAccessBadges() {
   return (
     <div className="mt-4 sm:mt-0 sm:absolute sm:bottom-3 sm:right-3 lg:bottom-4 lg:right-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 z-20">
@@ -56,7 +54,7 @@ function HeroImageDisplay() {
               sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1240px) 50vw, 660px"
               width={1536}
               height={1024}
-              {...heroImagePriorityProps}
+              fetchPriority="high"
               loading="eager"
               decoding="async"
               alt={content.imageAlt}

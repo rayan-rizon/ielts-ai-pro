@@ -8,12 +8,8 @@ const LOGO_WIDTH = 300;
 const LOGO_HEIGHT = 72;
 
 // Lighthouse measures this logo as the LCP element on the landing page, so it
-// gets the browser's top image priority. Spread as a lowercase attribute rather
-// than written as a JSX prop: React 18 forwards the HTML-standard lowercase
-// name untouched, while the camel-cased `fetchPriority` prop it would warn
-// about is only mapped in later React versions. Same approach as the hero
-// artwork in landing/HeroSection.jsx.
-const logoPriorityProps = { fetchpriority: 'high' };
+// gets the browser's top image priority.
+const logoPriorityProps = { fetchPriority: 'high' };
 
 export function LogoIcon({ className = 'w-8 h-8', variant = 'auto' }) {
   return (

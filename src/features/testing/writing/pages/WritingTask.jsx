@@ -243,7 +243,7 @@ function WritingTaskContent() {
           isAwaitingStart && 'pointer-events-none select-none blur-[3px] opacity-75'
         )}
         aria-disabled={isAwaitingStart || undefined}
-        inert={isAwaitingStart ? '' : undefined}
+        inert={isAwaitingStart}
         data-oid="50emge."
       >
         {/* On Mobile during test: show TaskPanel if mobileTab === 'question' */}

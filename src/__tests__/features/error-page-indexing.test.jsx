@@ -9,7 +9,8 @@ describe('error page indexing', () => {
     const errorPage = readSource('src/features/core/pages/Error500.jsx');
     const documentHead = readSource('src/components/shared/DocumentHead.jsx');
 
-    expect(documentHead).toContain("'title'");
+    expect(documentHead).toContain('useEffect(removeStaticHeadTags, [])');
+    expect(readSource('src/lib/staticHeadTags.ts')).toContain("'head title'");
     expect(errorPage).toContain("import DocumentHead from '@/components/shared/DocumentHead'");
     expect(errorPage).toContain('title="Temporarily unavailable"');
     expect(errorPage).toContain('canonicalUrl="https://www.ieltsai.pro/500"');

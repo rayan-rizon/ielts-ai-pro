@@ -243,10 +243,7 @@ function UniversityRequirementsHero() {
               alt="International student walking through a university campus with an admissions folder"
               width="1774"
               height="887"
-              // React 18 drops the camel-cased `fetchPriority`, so the hint never
-              // reaches the LCP image. Lowercase is the convention used by every
-              // other hero here (see Logo.jsx).
-              {...{ fetchpriority: 'high' }}
+              fetchPriority="high"
               decoding="async"
               className="absolute inset-0 h-full w-full object-cover object-[58%_center] lg:[mask-image:linear-gradient(to_right,transparent_0%,black_20%,black_100%)] lg:[-webkit-mask-image:linear-gradient(to_right,transparent_0%,black_20%,black_100%)]"
             />

@@ -109,6 +109,9 @@ describe('Listening exam start and progression', () => {
     expect(mocks.start).toHaveBeenCalledWith(
       expect.objectContaining({ audioDurations: [450, 450, 450, 450], durationSeconds: 1920 })
     );
+    // The passage must load once only: a reload here would discard the new attempt.
+    expect(mocks.initialize).toHaveBeenCalledTimes(1);
+    expect(store.getState().session?.id).toBe('new-session');
     expect(store.getState().activePart).toBe(0);
     for (const part of [1, 2, 3]) {
       act(() => result.current.handleExamAudioEnded());

@@ -241,7 +241,7 @@ function BlogPostHero({ post, publishedDate, updatedDate }) {
                 width={BLOG_COVER_WIDTH}
                 height={BLOG_COVER_HEIGHT}
                 decoding="async"
-                {...{ fetchpriority: 'high' }}
+                fetchPriority="high"
                 className="aspect-video w-full rounded-lg object-cover"
               />
             </div>
