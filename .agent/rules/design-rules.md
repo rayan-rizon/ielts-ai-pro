@@ -12,7 +12,7 @@ trigger: always_on
 - **Icons**: Lucide React
 - **Animations**: Framer Motion
 - **State/Backend**: Supabase (PostgreSQL with RLS) + Edge Functions
-- **Routing**: React Router DOM v6+
+- **Routing**: React Router DOM v7
 
 ## 2. Learner Panel Design System & UI Architecture
 

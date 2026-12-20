@@ -1,7 +1,7 @@
 # IELTS AI Pro — Pricing & AI Unit Economics Analysis
 
 > **Document Version**: 2.0  
-> **Last Updated**: September 23, 2026
+> **Last Updated**: December 20, 2026 (prices and limits; AI cost estimates are from September 23)
 > **Single Source of Truth**: [`../supabase/functions/_shared/aiModelRegistry.ts`](../supabase/functions/_shared/aiModelRegistry.ts)
 
 ---
@@ -12,9 +12,9 @@ IELTS AI Pro employs an intelligent multi-model routing architecture that optimi
 
 | Plan        | Monthly Price | Quarterly Price | Included AI Limits                                    | Estimated Cost / User | Target Margin   |
 | ----------- | ------------- | --------------- | ----------------------------------------------------- | --------------------- | --------------- |
-| **Free**    | $0            | —               | 5 Writing evaluations/mo                              | ~$0.05 / mo           | Lead Generation |
-| **Pro**     | $9.99         | $24.99          | 100 Writing, 50 Speaking sessions/mo                  | ~$0.46 / mo           | **> 95.4%**     |
-| **Premium** | $15.99        | $40.99          | 200 Writing, 100 Speaking sessions/mo + Adaptive Path | ~$0.86 / mo           | **> 94.6%**     |
+| **Free**    | $0            | —               | 3 Writing, 2 Speaking sessions/mo                     | ~$0.05 / mo           | Lead Generation |
+| **Pro**     | $9.99         | $22.48          | 100 Writing, 50 Speaking sessions/mo                  | ~$0.46 / mo           | **> 95.4%**     |
+| **Premium** | $14.99        | $33.73          | 150 Writing, 100 Speaking sessions/mo + Adaptive Path | ~$0.86 / mo           | **> 94.2%**     |
 
 ---
 
@@ -83,11 +83,11 @@ The Speaking deep-dive budget below conservatively prices every request as a Gem
   - Speaking (Scoring + Deep Dive): 20 × ($0.00076 + $0.0115) = $0.2452
   - Grammar & Recommendations: $0.024
   - **Total AI Cost**: **~$0.335 / month**
-- **Infrastructure (Supabase + Cloudflare R2 + Vercel)**: **~$0.12 / month**
+- **Infrastructure (Supabase + Cloudflare Workers and R2)**: **~$0.12 / month**
 - **Total Cost per Pro User**: **~$0.46 / month**
 - **Net Margin**: ($9.99 - $0.4552) / $9.99 = **~95.4% Gross Margin**
 
-### Premium Plan ($15.99/mo) — Heavy Learner
+### Premium Plan ($14.99/mo) — Heavy Learner
 
 - **Usage Profile**: 80 Writing submissions + 40 Speaking evaluations + dynamic Adaptive Path updates.
 - **AI Cost Breakdown**:
@@ -97,7 +97,7 @@ The Speaking deep-dive budget below conservatively prices every request as a Gem
   - **Total AI Cost**: **~$0.682 / month**
 - **Infrastructure Overhead**: **~$0.18 / month**
 - **Total Cost per Premium User**: **~$0.86 / month**
-- **Net Margin**: ($15.99 - $0.8624) / $15.99 = **~94.6% Gross Margin**
+- **Net Margin**: ($14.99 - $0.8624) / $14.99 = **~94.2% Gross Margin**
 
 ---
 

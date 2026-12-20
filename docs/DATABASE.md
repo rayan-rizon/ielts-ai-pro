@@ -31,28 +31,29 @@ The IELTS AI Pro PostgreSQL database contains domain-segregated tables with stri
 
 ### 2. IELTS Testing & Content Domain
 
-- `public.tests`: Metadata for Cambridge test sets (Reading, Listening, Writing, Speaking) and Academic/General modules.
-- `public.passages`: Reading passages and listening transcript sections with media URLs.
+- `public.passages`: Tests and their content for all four skills, with media URLs.
 - `public.questions`: Cambridge-style questions (MCQ, True/False/Not Given, Heading Matching, Flowcharts, Gap-fill, Map Labeling).
 - `public.test_sessions`: Learner test attempts with timing, band scores, and completion states (`is_completed`).
-- `public.test_answers`: Individual response rows with user answers, correctness, and Paraphrase Detective explanations.
-- `public.speaking_sessions`: Turn-by-turn examiner transcripts, audio URLs, and acoustic assessment metrics.
-- `public.writing_evaluations`: AI-generated criterion breakdowns (TA/TR, CC, LR, GRA) and sentence rewrites.
+- `public.speaking_turns`, `public.speaking_session_state`: Turn-by-turn Speaking answers, transcripts and exam progress.
+- `public.speaking_audio_clips`: Private Speaking recordings and their expiry.
+- `public.ai_feedback_cache`, `public.writing_practice_coaching`: Cached AI feedback, and Writing drafts with their checked revisions.
 - `public.media_assets`: Registry of Cloudflare R2 media assets (audio, diagram maps, writing prompts).
 
 ### 3. Adaptive Learning & Study Hub Domain
 
-- `public.learning_paths`: Dynamic 7-day personalized study schedules.
+- `public.learning_paths`: Personalized study plans.
 - `public.learning_path_activities`: Granular milestone tasks linked to specific weak skills.
-- `public.grammar_topics` & `public.grammar_attempts`: Grammar workbook curriculum and interactive transfer submissions.
-- `public.vocabulary_items`, `public.vocabulary_review_events`, `public.vocabulary_user_progress`: Curated 20-category IELTS vocabulary engine with Leitner spaced repetition.
+- `public.grammar_skills`, `public.grammar_items`, `public.grammar_attempts`, `public.grammar_responses`: Grammar Lab skills, questions and learner answers.
+- `public.vocabulary_items`, `public.vocabulary_review_events`: Saved vocabulary with spaced-repetition scheduling.
 
 ### 4. Billing, System & Telemetry Domain
 
-- `public.subscriptions` & `public.subscription_history`: Stripe customer IDs, subscription status, and billing cycle records.
-- `public.manual_payment_requests`: Regional Bangladesh manual payment verification workflows (bKash/Nagad).
+- `public.users` also holds the current plan, Stripe IDs and billing dates.
+- `public.payment_requests`, `public.billing_history`: Payments and manual bKash/Nagad requests.
+- `public.stripe_events`, `public.nagad_payments`, `public.payment_refunds`: Provider events, Nagad checkouts and refunds.
 - `public.promo_codes`: Atomic discount redemptions with usage capacity locks.
-- `public.api_usage_logs`: Token consumption and idempotency reservations.
+- `public.ai_api_usage`: AI calls and tokens per user.
+- `public.tier_rate_limits`: Usage limits for each plan.
 - `public.system_settings`: Platform toggles and feature gates.
 
 ---

@@ -14,7 +14,7 @@ The report must follow the **Speaking report v2** board of the design
 "project/Main.dc.html", "project/Writing.dc.html"]`. `Main` is Speaking.
   Version read: `1795796522-a095`. If it is newer, the live one wins; tell the owner.
 - **Copy beside this plan** (untracked, so a new worktree will not have it):
-  [speaking-report-design/](speaking-report-design/). Open the PNGs with `Read`.
+  `speaking-report-design/`. It is no longer in this folder; use the live artifact.
 
 | File                   | Shows                                                        |
 | ---------------------- | ------------------------------------------------------------ |
@@ -111,7 +111,7 @@ not ask again.
 - The Privacy Policy already lists R2 for "audio file storage" with no period.
 - Learners can delete their own `test_sessions` rows (RLS `sessions_all_policy`);
   account deletion cascades. A cascading audio table would strand files in R2.
-- `speaking-report-v2-plan.md` shipped 2026-10-12. This plan replaces its layout
+- The v2 plan (removed, see git history) shipped 2026-10-12. This plan replaces its layout
   and keeps its rules-based top fix, drills and free re-answer.
 
 ## 5. Audio approaches

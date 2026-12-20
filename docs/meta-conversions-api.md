@@ -104,7 +104,7 @@ loads):
 | Host                                    | Directive              | Why it went                                                                              |
 | --------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------- |
 | `https://tag.ieltsai.pro`               | script, connect, frame | Stape tagging domain; no DNS record                                                      |
-| `https://static.cloudflareinsights.com` | script                 | Cloudflare Web Analytics; the site is on Vercel                                          |
+| `https://static.cloudflareinsights.com` | script                 | Cloudflare Web Analytics; unused when removed                                            |
 | `https://*.cloudflare.com`              | img                    | No browser-side Cloudflare URLs (Workers AI is called server-side from an edge function) |
 | `https://ssl.google-analytics.com`      | script                 | Universal Analytics endpoint, sunset 2023; GA4 does not use it                           |
 

@@ -104,7 +104,7 @@ The 24-hour window contained no recorded service failures. Longer windows still
 contain historical speech/scoring failures and recovered provider fallbacks.
 Sentry still has ten unresolved groups, last seen no later than 1 October, with
 browser/network attribution and physical-device validation gaps documented in
-`sentry-audit-2026-10-03.md`. These are not evidence that every feature is currently
+the 3 October Sentry audit (removed, see git history). These are not evidence that every feature is currently
 broken, and their absence from the 24-hour Health window does not prove resolution.
 
 Commit `75e6a569` passed all GitHub quality gates and reached Vercel production.

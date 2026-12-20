@@ -19,14 +19,14 @@
 
 ## 🛠️ Technology Stack
 
-| Layer                         | Technologies                                                                                                                                          |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Frontend**                  | React 18, Vite, Tailwind CSS, Framer Motion, Radix UI Primitives, Lucide Icons                                                                        |
-| **Backend / DB**              | Supabase (PostgreSQL with RLS, Auth, pgvector), Deno Edge Functions                                                                                   |
-| **AI Models**                 | DeepSeek V4 Flash, OpenAI GPT-6 Luna, Google Gemini 2.5 Flash / Lite, Cloudflare Workers AI Whisper, Azure Speech Assessment, Google Cloud TTS Studio |
-| **Storage & CDN**             | Cloudflare R2 Object Storage (`https://media.ieltsai.pro`)                                                                                            |
-| **Payments**                  | Stripe Subscriptions + Manual Regional Payment Workflows (bKash/Nagad)                                                                                |
-| **Analytics & Observability** | PostHog Product Analytics, Sentry Error Monitoring                                                                                                    |
+| Layer                         | Technologies                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| **Frontend**                  | React 18, Vite, Tailwind CSS, Framer Motion, Radix UI Primitives, Lucide Icons                          |
+| **Backend / DB**              | Supabase (PostgreSQL with RLS, Auth, pgvector), Deno Edge Functions                                     |
+| **AI Models**                 | See the [model registry](./supabase/functions/_shared/aiModelRegistry.ts) or run `npm run ai:models`    |
+| **Hosting, Storage & CDN**    | Cloudflare Workers, Cloudflare R2 (`https://media.ieltsai.pro`)                                         |
+| **Payments**                  | Stripe Subscriptions + manual bKash/Nagad payments (automatic Nagad checkout is built but switched off) |
+| **Analytics & Observability** | PostHog Product Analytics, Sentry Error Monitoring                                                      |
 
 ---
 
@@ -44,15 +44,14 @@ All AI routing, prompt safety, fallback chains, and pricing are defined in a sin
 
 ### 1. Prerequisites
 
-- **Node.js**: >= 20.x
-- **npm**: >= 10.x
+- **Node.js**: 24.x (see `.nvmrc`)
 - **Supabase CLI** (optional for Edge Function deployment)
 
 ### 2. Installation & Setup
 
 ```bash
 # Clone repository
-git clone https://github.com/your-org/ielts-ai-pro.git
+git clone https://github.com/rayan-rizon/ielts-ai-pro.git
 cd ielts-ai-pro
 
 # Install dependencies
@@ -77,7 +76,7 @@ npm run build
 
 ## 🧪 Testing Suite
 
-The repository contains **1,250+ automated unit, integration, and flow tests**:
+The repository contains **about 5,000 automated unit, integration and flow tests**:
 
 ```bash
 # Run full unit/integration test suite
@@ -97,7 +96,7 @@ npm run ai:models
 
 ## 📚 Project Documentation
 
-Maintained technical documentation is organized in [`docs/`](./docs/):
+Maintained technical documentation is organized in [`docs/`](./docs/README.md):
 
 - 🔌 **[API & Edge Functions Reference](./docs/API.md)** — Edge function endpoints, payloads, auth, and client calling conventions.
 - 🗄️ **[Database Management Guide](./docs/DATABASE.md)** — Schema overview, migration workflows, backup/restore scripts, and safety rules.
