@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import { fixupPluginRules } from '@eslint/compat';
 import globals from 'globals';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -35,7 +36,8 @@ export default [
     },
     settings: { react: { version: '19.3' } },
     plugins: {
-      react,
+      // No release supports ESLint 10 yet; this restores the APIs it still calls.
+      react: fixupPluginRules(react),
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
       prettier: prettier,
@@ -82,6 +84,8 @@ export default [
       'no-empty': 'warn', // Downgrade to warning
       'no-case-declarations': 'warn', // Downgrade to warning
       'no-useless-escape': 'warn', // Downgrade to warning
+      'no-useless-assignment': 'warn', // New in ESLint 10
+      'preserve-caught-error': 'warn', // New in ESLint 10
       'react-hooks/rules-of-hooks': 'warn', // Downgrade to warning (complex issues to fix)
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
     },

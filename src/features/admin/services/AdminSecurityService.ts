@@ -116,7 +116,7 @@ const serializePasskeyCredential = (
     authenticatorAttachment?: string | null;
   };
   if (typeof credentialWithJson.toJSON === 'function') {
-    return credentialWithJson.toJSON() as SerializedPasskeyCredential;
+    return credentialWithJson.toJSON() as unknown as SerializedPasskeyCredential;
   }
 
   const response = credential.response as AuthenticatorAttestationResponse;
