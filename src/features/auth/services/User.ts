@@ -10,6 +10,34 @@ import { recordActivityHeartbeat } from './activityHeartbeat';
 import { mergeOwnSettings } from './userSettings';
 import { completeRecentSignup, syncNewProfileCountry } from './signupProfile';
 
+// Startup asks for the profile from two places at once (the cached-session
+// path and the auth listener). Callers for the same account and referral code
+// share one request instead of reading the profile, and running its signup
+// side effects, twice.
+const profileRequests = new Map<string, Promise<UserProfile>>();
+
+async function shareProfileRequest(
+  key: string,
+  start: () => Promise<UserProfile>
+): Promise<UserProfile> {
+  const pending = profileRequests.get(key);
+  if (pending) return pending;
+  const request = start();
+  profileRequests.set(key, request);
+  try {
+    return await request;
+  } finally {
+    profileRequests.delete(key);
+  }
+}
+
+async function currentUserId(): Promise<string> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  return session?.user?.id ?? '';
+}
+
 // Signup and session listeners can create the profile concurrently.
 // Ignore an existing email without updating its owner, tier or referral data.
 async function insertProfileIfMissing(profile: Record<string, any>) {
@@ -141,8 +169,14 @@ export const User = {
     }
   },
   async me(referralCode: string | null = null): Promise<UserProfile> {
-    const profile = await this.personalProfile(referralCode);
-    return { ...profile, ...(await loadInstitutionAccess()) };
+    const key = `${await currentUserId()}:${referralCode || ''}`;
+    // Institution access is read for the signed-in account, not from the
+    // profile row, so both reads go out together.
+    return shareProfileRequest(key, () =>
+      Promise.all([this.personalProfile(referralCode), loadInstitutionAccess()]).then(
+        ([profile, access]) => ({ ...profile, ...access })
+      )
+    );
   },
   async personalProfile(referralCode: string | null = null): Promise<UserProfile> {
     const {

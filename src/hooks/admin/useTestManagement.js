@@ -48,11 +48,37 @@ function applyListSort(query, filters, archived) {
   return sortKey === 'created_at' ? sorted : sorted.order('created_at', { ascending: false });
 }
 
+// The table never shows the passage body or transcript, and those two columns
+// are most of each row (a Reading passage averages ~57 kB). They load with the
+// whole test when it is opened for editing or preview: see loadFullTest.
+const LIST_COLUMNS = [
+  'id',
+  'title',
+  'test_type',
+  'test_format',
+  'topic',
+  'access_tier',
+  'is_official_cambridge',
+  'cambridge_title',
+  'cambridge_year',
+  'cambridge_test_number',
+  'audio_url',
+  'is_active',
+  'created_at',
+  'updated_at',
+  'question_count',
+  'task_type',
+  'duration_minutes',
+  'total_questions',
+  'archived_at',
+  'archived_by',
+].join(',');
+
 // Admins read the passages table directly; the library view does not carry
 // archive state. filters.view is 'library' (default) or 'archived'.
 async function listAdminPassages(filters, page, pageSize) {
   const archived = filters.view === 'archived';
-  const base = supabase.from('passages').select('*', { count: 'exact' });
+  const base = supabase.from('passages').select(LIST_COLUMNS, { count: 'exact' });
   const query = applyListSort(applyListFilters(base, filters, archived), filters, archived);
   const from = (page - 1) * pageSize;
   const { data, error, count } = await query.range(from, from + pageSize - 1);
@@ -198,16 +224,16 @@ export const useTestManagement = () => {
           totalPages: Math.ceil((count || 0) / pageSize),
         }));
 
-        // Fetch questions only for these passages to save bandwidth
+        // Fetch questions only for these passages to save bandwidth. Questions
+        // and usage counts depend only on the page's ids, so fetch them together.
         if (passagesData.length > 0) {
           const passageIds = passagesData.map((p) => p.id);
-          const questionsData = await Question.listByPassageIds(passageIds);
+          const [questionsData, sessionCounts] = await Promise.all([
+            Question.listByPassageIds(passageIds),
+            TestSession.getCountsByPassageIds(passageIds),
+          ]);
           if (!isLatest()) return;
           setQuestions(questionsData);
-
-          // Fetch stats/counts
-          const sessionCounts = await TestSession.getCountsByPassageIds(passageIds);
-          if (!isLatest()) return;
           setPassages((prev) =>
             prev.map((p) => ({
               ...p,
@@ -230,6 +256,18 @@ export const useTestManagement = () => {
     },
     [fetchCounts]
   );
+
+  // The list holds LIST_COLUMNS only; editors and the preview need the whole
+  // row. Returns null (after a toast) when it cannot be read.
+  const loadFullTest = async (test) => {
+    const { data, error } = await supabase.from('passages').select('*').eq('id', test.id).single();
+    if (error || !data) {
+      console.error('Error loading test:', error);
+      toast.error('Could not open this test. Please try again.');
+      return null;
+    }
+    return { ...test, ...data };
+  };
 
   const refresh = (filters) => {
     const last = lastQuery.current;
@@ -656,6 +694,7 @@ export const useTestManagement = () => {
     loading,
     counts,
     fetchAllData,
+    loadFullTest,
     archiveTests,
     restoreTests,
     deleteArchivedTests,

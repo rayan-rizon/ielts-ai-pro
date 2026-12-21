@@ -18,6 +18,22 @@ const activeUsers = {
   comparisonBasis: 'daily_activity_history',
 };
 const actions = [{ key: 'pending-payment' }];
+const OVERVIEW_RPCS = [
+  'get_admin_overview_with_signup_sources',
+  'get_admin_active_users',
+  'get_admin_overview_actions',
+];
+const notDeployed = { data: null, error: { code: 'PGRST202', message: 'not found' } };
+
+// Answers each RPC by name, in call order per name. The two cost reads run in
+// the same round trip and default to "not deployed" so they add nothing.
+const answerInOrder = (replies) => {
+  const queues = Object.fromEntries(
+    Object.entries(replies).map(([name, list]) => [name, [...list]])
+  );
+  mocks.rpc.mockImplementation(async (name) => queues[name]?.shift() ?? notDeployed);
+};
+const overviewCalls = () => mocks.rpc.mock.calls.filter(([name]) => OVERVIEW_RPCS.includes(name));
 
 describe('AnalyticsService.getOverview', () => {
   beforeEach(() => {
@@ -31,10 +47,11 @@ describe('AnalyticsService.getOverview', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('uses retryable GET RPCs for the read-only overview snapshot', async () => {
-    mocks.rpc
-      .mockResolvedValueOnce({ data: overview, error: null })
-      .mockResolvedValueOnce({ data: activeUsers, error: null })
-      .mockResolvedValueOnce({ data: actions, error: null });
+    answerInOrder({
+      get_admin_overview_with_signup_sources: [{ data: overview, error: null }],
+      get_admin_active_users: [{ data: activeUsers, error: null }],
+      get_admin_overview_actions: [{ data: actions, error: null }],
+    });
 
     await expect(AnalyticsService.getOverview(30)).resolves.toEqual({
       ...overview,
@@ -62,11 +79,14 @@ describe('AnalyticsService.getOverview', () => {
 
   it('recovers from a transient Supabase transport failure', async () => {
     const transportError = { message: 'FetchError: TypeError: Load failed', code: '' };
-    mocks.rpc
-      .mockResolvedValueOnce({ data: null, error: transportError })
-      .mockResolvedValueOnce({ data: activeUsers, error: null })
-      .mockResolvedValueOnce({ data: actions, error: null })
-      .mockResolvedValueOnce({ data: overview, error: null });
+    answerInOrder({
+      get_admin_overview_with_signup_sources: [
+        { data: null, error: transportError },
+        { data: overview, error: null },
+      ],
+      get_admin_active_users: [{ data: activeUsers, error: null }],
+      get_admin_overview_actions: [{ data: actions, error: null }],
+    });
 
     await expect(AnalyticsService.getOverview()).resolves.toEqual({
       ...overview,
@@ -76,15 +96,16 @@ describe('AnalyticsService.getOverview', () => {
     });
     // The successful action-queue read is retained; only the failed overview
     // read is retried.
-    expect(mocks.rpc).toHaveBeenCalledTimes(5);
+    expect(overviewCalls()).toHaveLength(4);
   });
 
   it('keeps the overview usable before the activity-history migration is available', async () => {
     const missingFunction = { message: 'Function not found in schema cache', code: 'PGRST202' };
-    mocks.rpc
-      .mockResolvedValueOnce({ data: overview, error: null })
-      .mockResolvedValueOnce({ data: null, error: missingFunction })
-      .mockResolvedValueOnce({ data: actions, error: null });
+    answerInOrder({
+      get_admin_overview_with_signup_sources: [{ data: overview, error: null }],
+      get_admin_active_users: [{ data: null, error: missingFunction }],
+      get_admin_overview_actions: [{ data: actions, error: null }],
+    });
 
     await expect(AnalyticsService.getOverview()).resolves.toEqual({
       ...overview,
@@ -103,13 +124,36 @@ describe('AnalyticsService.getOverview', () => {
 
   it('does not retry a real RPC error', async () => {
     const accessError = { message: 'Access denied', code: 'P0001' };
-    mocks.rpc
-      .mockResolvedValueOnce({ data: null, error: accessError })
-      .mockResolvedValueOnce({ data: activeUsers, error: null })
-      .mockResolvedValueOnce({ data: actions, error: null });
+    answerInOrder({
+      get_admin_overview_with_signup_sources: [{ data: null, error: accessError }],
+      get_admin_active_users: [{ data: activeUsers, error: null }],
+      get_admin_overview_actions: [{ data: actions, error: null }],
+    });
 
     await expect(AnalyticsService.getOverview()).rejects.toBe(accessError);
-    expect(mocks.rpc).toHaveBeenCalledTimes(3);
+    expect(overviewCalls()).toHaveLength(3);
+  });
+
+  it('reads both AI cost additions in the same round trip as the overview', async () => {
+    let releaseOverview;
+    const overviewPending = new Promise((resolve) => {
+      releaseOverview = () => resolve({ data: overview, error: null });
+    });
+    mocks.rpc.mockImplementation(async (name) => {
+      if (name === 'get_admin_overview_with_signup_sources') return overviewPending;
+      if (name === 'get_admin_active_users') return { data: activeUsers, error: null };
+      if (name === 'get_admin_overview_actions') return { data: actions, error: null };
+      return notDeployed;
+    });
+
+    const result = AnalyticsService.getOverview(7);
+    await Promise.resolve();
+    const started = mocks.rpc.mock.calls.map(([name]) => name);
+    expect(started).toEqual(
+      expect.arrayContaining(['get_report_assist_cost', 'get_speaking_turn_cost'])
+    );
+    releaseOverview();
+    await expect(result).resolves.toMatchObject({ actions });
   });
 });
 

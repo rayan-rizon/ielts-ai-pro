@@ -99,9 +99,11 @@ const fallbackAuthContext = Object.freeze({
  * `system_settings` drives maintenance mode and the site-wide banner, so a
  * value that only refreshes on a hard reload means an admin flipping the switch
  * has no effect on anyone already sitting on a page. Re-read it periodically
- * and whenever the tab regains focus. The query is three rows.
+ * and whenever the tab regains focus. The query is three rows, but every open
+ * tab of every visitor runs it: at 30 s it was the most-called query on the
+ * database. Focus already refreshes it, so a quiet tab can wait three minutes.
  */
-const GLOBAL_SETTINGS_POLL_MS = 30_000;
+const GLOBAL_SETTINGS_POLL_MS = 3 * 60_000;
 const GLOBAL_SETTINGS_REFRESH_GAP_MS = 5_000;
 const settingsAreEqual = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 

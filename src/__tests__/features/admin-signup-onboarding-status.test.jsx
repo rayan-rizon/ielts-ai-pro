@@ -15,6 +15,7 @@ vi.mock('react-svg-worldmap', () => ({
 
 const { AdminOverviewSections } = await import('@/components/admin/overview/AdminOverviewSections');
 const { TooltipProvider } = await import('@/components/ui/tooltip');
+const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 
 const signup = (overrides) => ({
   id: overrides.id,
@@ -28,18 +29,22 @@ const signup = (overrides) => ({
 
 const renderOverview = (data) =>
   render(
-    <TooltipProvider>
-      <AdminOverviewSections
-        data={{ recentSignups: [], markets: [], marketMap: [], geoSummary: {}, ...data }}
-        days={7}
-        dateLabel="Sep 14"
-        greeting="Morning"
-        onDaysChange={() => {}}
-        hourly={[]}
-        maxHourly={0}
-        peakHour={null}
-      />
-    </TooltipProvider>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <TooltipProvider>
+        <AdminOverviewSections
+          data={{ recentSignups: [], markets: [], marketMap: [], geoSummary: {}, ...data }}
+          days={7}
+          dateLabel="Sep 14"
+          greeting="Morning"
+          onDaysChange={() => {}}
+          hourly={[]}
+          maxHourly={0}
+          peakHour={null}
+        />
+      </TooltipProvider>
+    </QueryClientProvider>
   );
 
 const renderSignups = (recentSignups) => renderOverview({ recentSignups });

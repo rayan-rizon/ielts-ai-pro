@@ -61,7 +61,7 @@ const toRevenueReport = (data) => ({
 /** Only the first load shows a skeleton; a range change dims the page in place. */
 const RangeReport = ({ tab, errorTitle, fetchRange, toReport }) => {
   const Page = useMemo(() => getAdminTabPage(tab), [tab]);
-  const { data, loading, error, range, setRange, retry } = useRangeAnalytics(fetchRange);
+  const { data, loading, error, range, setRange, retry } = useRangeAnalytics(tab, fetchRange);
 
   if (error) return <AdminLoadError title={errorTitle} onRetry={retry} />;
   if (!data) return <AdminPageSkeleton {...ADMIN_TAB_SKELETONS[tab]} />;

@@ -1,5 +1,7 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useMemo } from 'react';
 import { AnalyticsService } from '@/features/admin/services/AnalyticsService';
+import { useAdminQuery, usePrefetchAdminQuery } from '@/hooks/admin/useAdminQuery';
+import { SERVICE_STATUS_QUERY } from './ServiceStatusStrip';
 import { AdminOverviewSections } from './overview/AdminOverviewSections';
 import { ADMIN_TAB_SKELETONS } from '@/features/admin/adminTabs';
 import { AdminLoadError } from './ui/AdminLoadError';
@@ -20,31 +22,16 @@ const normalizeHourlyActivity = (data) =>
 
 const AdminOverview = () => {
   const [days, setDays] = useState(7);
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const requestId = useRef(0);
-
-  const load = useCallback(async () => {
-    const currentRequest = ++requestId.current;
-    try {
-      setLoading(true);
-      setError(null);
-      const nextData = await AnalyticsService.getOverview(days);
-      if (currentRequest === requestId.current) setData(nextData);
-    } catch (loadError) {
-      console.error('Error loading admin overview:', loadError);
-      if (currentRequest === requestId.current) {
-        setError(loadError.message || 'Unable to load overview');
-      }
-    } finally {
-      if (currentRequest === requestId.current) setLoading(false);
-    }
-  }, [days]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const { data, error, isFetching, refetch } = useAdminQuery(['overview', days], () =>
+    AnalyticsService.getOverview(days)
+  );
+  // The status strip renders inside the overview; start its read now so it
+  // does not wait for the overview to arrive first.
+  usePrefetchAdminQuery(SERVICE_STATUS_QUERY.key, SERVICE_STATUS_QUERY.load);
+  const loading = isFetching;
+  const load = () => {
+    void refetch();
+  };
 
   const { dateLabel, greeting } = useMemo(() => {
     const now = new Date();
@@ -70,7 +57,13 @@ const AdminOverview = () => {
   );
 
   if (error) {
-    return <AdminLoadError title="Could not load the overview" message={error} onRetry={load} />;
+    return (
+      <AdminLoadError
+        title="Could not load the overview"
+        message={error.message || 'Unable to load overview'}
+        onRetry={load}
+      />
+    );
   }
   if (!data) return <AdminPageSkeleton {...ADMIN_TAB_SKELETONS.overview} />;
 

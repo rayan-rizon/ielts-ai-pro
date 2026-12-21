@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useAdminQuery } from '@/hooks/admin/useAdminQuery';
 import { Link } from 'react-router-dom';
 import {
   AlertOctagon,
@@ -38,30 +39,22 @@ const DOT = {
  * The Overview is the first thing an admin sees, so a broken provider has to be
  * visible here rather than only inside Settings.
  */
+/** Shared with the Overview, which starts this read alongside its own. */
+export const SERVICE_STATUS_QUERY = {
+  key: ['service-status', 24],
+  load: () => PlatformHealth.get(24),
+};
+
 const ServiceStatusStrip = () => {
-  const [health, setHealth] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const {
+    data: health,
+    isPending: loading,
+    error,
+  } = useAdminQuery(SERVICE_STATUS_QUERY.key, SERVICE_STATUS_QUERY.load);
   // Collapsed, never fully hidden — silently dropping a live fault would be
   // worse than a strip taking a bit of room. Resets on remount by design, so
   // a dismissed outage from an earlier visit doesn't stay hidden forever.
   const [collapsed, setCollapsed] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-
-    PlatformHealth.get(24)
-      .then((data) => active && setHealth(data))
-      .catch((err) => {
-        console.error('Service status unavailable:', err);
-        if (active) setError(err);
-      })
-      .finally(() => active && setLoading(false));
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   if (loading) {
     return (
