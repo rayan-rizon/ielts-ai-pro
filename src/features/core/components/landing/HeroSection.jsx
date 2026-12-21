@@ -44,7 +44,7 @@ function HeroVideo() {
   );
 }
 
-function StudentVisual() {
+function StudentVisual({ heroFilm }) {
   return (
     <div
       className="animate-hero-enter relative mx-auto w-full max-w-[760px] transform-gpu"
@@ -53,8 +53,11 @@ function StudentVisual() {
     >
       {/* Phones crop off the film's navigation rail (its left ~17%) so the
           lesson itself plays larger; from `sm` up the full frame is shown. */}
-      <div className="relative aspect-[3/2] overflow-hidden rounded-2xl border border-[#e4e2f0] bg-[#f7f6fd] shadow-[0_24px_60px_-30px_rgba(90,99,223,0.35)] dark:border-white/10 dark:bg-slate-900 sm:aspect-video">
-        <HeroVideo />
+      <div
+        style={heroFilm ? { aspectRatio: '16 / 9' } : undefined}
+        className="relative aspect-[3/2] overflow-hidden rounded-2xl border border-[#e4e2f0] bg-[#f7f6fd] shadow-[0_24px_60px_-30px_rgba(90,99,223,0.35)] dark:border-white/10 dark:bg-slate-900 sm:aspect-video"
+      >
+        {heroFilm ?? <HeroVideo />}
       </div>
     </div>
   );
@@ -102,7 +105,58 @@ function LearnerProof() {
   );
 }
 
-export default function HeroSection({ handlePrimaryCta, handlePricing, isSignedIn }) {
+function HeroHeadline() {
+  return (
+    <h1
+      className="animate-hero-enter mt-5 text-[2.65rem] min-[480px]:text-[3rem] sm:text-[3.5rem] lg:text-[3.45rem] xl:text-[4rem] 2xl:text-[4.4rem] font-extrabold leading-[1.02] tracking-tighter text-[#07142f] dark:text-white"
+      style={{ '--hero-enter-delay': '70ms' }}
+      data-motion-entry="headline"
+    >
+      <span className="block">
+        <WordByWordTextCSS text="IELTS Practice." delay={0.07} startIndex={0} />
+      </span>
+      <span className="font-handwritten relative mt-2.5 sm:mt-3 inline-block w-fit max-w-full whitespace-nowrap text-[0.8em] min-[480px]:text-[0.86em] sm:text-[0.9em] lg:text-[0.88em] xl:text-[0.92em] leading-[1.08] tracking-[-0.035em] text-[#6d55e8] pr-6 sm:pr-7">
+        <WordByWordTextCSS text="Smarter with AI." delay={0.07} startIndex={2} />
+        <svg
+          className="animate-word-enter absolute -bottom-2 sm:-bottom-2.5 left-[24%] h-2.5 sm:h-3 w-[52%] text-[#b89eff]"
+          style={{ '--word-delay': '450ms' }}
+          viewBox="0 0 180 16"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M3 11 C44 5, 103 3, 177 8"
+            stroke="currentColor"
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+        </svg>
+        <svg
+          className="animate-word-enter absolute -right-1 sm:-right-2 top-0 sm:-top-1 h-5 w-5 sm:h-6 sm:w-6 text-[#2cc2a0]"
+          style={{ '--word-delay': '520ms' }}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 10l12-5" />
+          <path d="M2 14h16" />
+          <path d="M4 18l12 5" />
+        </svg>
+      </span>
+    </h1>
+  );
+}
+
+export default function HeroSection({
+  handlePrimaryCta,
+  handlePricing,
+  isSignedIn,
+  showLearnerProof = true,
+  heroFilm,
+}) {
   return (
     <section
       className="relative bg-linear-to-b/srgb from-[#f8f5fe]/80 via-[#fcfaff] to-white dark:from-[#08080a] dark:via-[#08080a] dark:to-[#08080a] pb-12 pt-24 sm:pb-16 sm:pt-28 lg:pb-20 lg:pt-32 overflow-hidden"
@@ -123,7 +177,7 @@ export default function HeroSection({ handlePrimaryCta, handlePricing, isSignedI
       <div className="relative mx-auto grid max-w-[1540px] items-center gap-10 sm:gap-12 px-5 sm:px-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-8 xl:px-12 2xl:px-16">
         <div className="relative z-10 min-w-0 flex flex-col items-center text-center lg:items-start lg:text-left lg:py-5">
           <div
-            className="animate-hero-enter inline-flex items-center gap-2.5 rounded-full border border-violet-200/80 bg-white/90 dark:border-violet-500/30 dark:bg-violet-950/40 px-3.5 py-1.5 text-[11px] sm:text-xs font-bold text-[#5c44c2] dark:text-violet-200 shadow-[0_4px_20px_-6px_rgba(109,85,238,0.18)] backdrop-blur-md transition-all [transition-duration:300ms] hover:scale-[1.02] hover:border-violet-300/90 dark:hover:border-violet-400/50 mx-auto lg:mx-0"
+            className="animate-hero-enter inline-flex items-center gap-2.5 rounded-full border border-violet-200/80 bg-white/90 dark:border-violet-500/30 dark:bg-violet-950/40 px-3.5 py-1.5 text-[11px] sm:text-xs font-bold text-[#5c44c2] dark:text-violet-200 shadow-[0_4px_20px_-6px_rgba(109,85,238,0.18)] backdrop-blur-md transition-[transform,border-color] duration-200 hover:scale-[1.02] hover:border-violet-300/90 dark:hover:border-violet-400/50 mx-auto lg:mx-0"
             style={{ '--hero-enter-delay': '0ms' }}
             data-motion-entry="eyebrow"
           >
@@ -135,46 +189,7 @@ export default function HeroSection({ handlePrimaryCta, handlePricing, isSignedI
             </span>
           </div>
 
-          <h1
-            className="animate-hero-enter mt-5 text-[2.65rem] min-[480px]:text-[3rem] sm:text-[3.5rem] lg:text-[3.45rem] xl:text-[4rem] 2xl:text-[4.4rem] font-extrabold leading-[1.02] tracking-tighter text-[#07142f] dark:text-white"
-            style={{ '--hero-enter-delay': '70ms' }}
-            data-motion-entry="headline"
-          >
-            <span className="block">
-              <WordByWordTextCSS text="IELTS Practice." delay={0.07} startIndex={0} />
-            </span>
-            <span className="font-handwritten relative mt-2.5 sm:mt-3 inline-block w-fit max-w-full whitespace-nowrap text-[0.8em] min-[480px]:text-[0.86em] sm:text-[0.9em] lg:text-[0.88em] xl:text-[0.92em] leading-[1.08] tracking-[-0.035em] text-[#6d55e8] pr-6 sm:pr-7">
-              <WordByWordTextCSS text="Smarter with AI." delay={0.07} startIndex={2} />
-              <svg
-                className="animate-word-enter absolute -bottom-2 sm:-bottom-2.5 left-[24%] h-2.5 sm:h-3 w-[52%] text-[#b89eff]"
-                style={{ '--word-delay': '450ms' }}
-                viewBox="0 0 180 16"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M3 11 C44 5, 103 3, 177 8"
-                  stroke="currentColor"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <svg
-                className="animate-word-enter absolute -right-1 sm:-right-2 top-0 sm:-top-1 h-5 w-5 sm:h-6 sm:w-6 text-[#2cc2a0]"
-                style={{ '--word-delay': '520ms' }}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3.2"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M4 10l12-5" />
-                <path d="M2 14h16" />
-                <path d="M4 18l12 5" />
-              </svg>
-            </span>
-          </h1>
+          <HeroHeadline />
 
           <p
             className="animate-hero-enter mt-5 sm:mt-6 max-w-[560px] text-sm sm:text-base lg:text-[17px] font-medium leading-relaxed text-[#515d74] dark:text-slate-300 text-center lg:text-left mx-auto lg:mx-0"
@@ -194,7 +209,7 @@ export default function HeroSection({ handlePrimaryCta, handlePricing, isSignedI
             <Button
               onClick={handlePrimaryCta}
               size="lg"
-              className="group relative overflow-hidden w-full sm:w-auto h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-[#6256ef] hover:bg-[#5246e0] px-6 sm:px-7.5 text-sm sm:text-base font-black text-white shadow-[0_12px_28px_-8px_rgba(98,86,239,0.4)] transition-all duration-200 active:scale-[0.98] justify-center cursor-pointer"
+              className="group relative overflow-hidden w-full sm:w-auto h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-[#6256ef] hover:bg-[#5246e0] px-6 sm:px-7.5 text-sm sm:text-base font-black text-white shadow-[0_12px_28px_-8px_rgba(98,86,239,0.4)] transition-[transform,background-color] duration-200 active:scale-[0.98] justify-center cursor-pointer"
             >
               <span className="relative z-10 flex items-center gap-2.5">
                 {isSignedIn ? 'Continue Learning' : 'Start Free Test'}
@@ -205,7 +220,7 @@ export default function HeroSection({ handlePrimaryCta, handlePricing, isSignedI
               onClick={handlePricing}
               size="lg"
               variant="outline"
-              className="group w-full sm:w-auto h-12 sm:h-14 rounded-xl sm:rounded-2xl border-violet-200/90 bg-white/90 px-6 sm:px-7 text-sm sm:text-base font-extrabold text-[#0f172a] shadow-xs backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-300 hover:bg-violet-50/40 hover:shadow-[0_10px_24px_-8px_rgba(109,85,238,0.18)] active:translate-y-0 active:scale-[0.98] dark:border-white/15 dark:bg-slate-900/80 dark:text-white dark:hover:bg-violet-950/40 dark:hover:border-violet-400/40 justify-center cursor-pointer"
+              className="group w-full sm:w-auto h-12 sm:h-14 rounded-xl sm:rounded-2xl border-violet-200/90 bg-white/90 px-6 sm:px-7 text-sm sm:text-base font-extrabold text-[#0f172a] shadow-xs backdrop-blur-md transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 hover:border-violet-300 hover:bg-violet-50/40 active:translate-y-0 active:scale-[0.98] dark:border-white/15 dark:bg-slate-900/80 dark:text-white dark:hover:bg-violet-950/40 dark:hover:border-violet-400/40 justify-center cursor-pointer"
             >
               <span className="flex items-center gap-2.5">
                 Compare Plans
@@ -225,17 +240,19 @@ export default function HeroSection({ handlePrimaryCta, handlePricing, isSignedI
             </p>
           )}
 
-          <div
-            className="animate-hero-enter w-full"
-            style={{ '--hero-enter-delay': '330ms' }}
-            data-motion-entry="proof"
-          >
-            <LearnerProof />
-          </div>
+          {showLearnerProof && (
+            <div
+              className="animate-hero-enter w-full"
+              style={{ '--hero-enter-delay': '330ms' }}
+              data-motion-entry="proof"
+            >
+              <LearnerProof />
+            </div>
+          )}
         </div>
 
         <div className="relative z-10 min-w-0 overflow-visible transform-gpu">
-          <StudentVisual />
+          <StudentVisual heroFilm={heroFilm} />
         </div>
       </div>
     </section>

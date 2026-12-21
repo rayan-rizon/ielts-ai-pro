@@ -3,9 +3,9 @@ import { cn } from '@/lib/cn';
 import { NUM, MICRO, PANEL } from '../ui/primitives';
 
 const RANK_TONES = [
-  'bg-[rgb(var(--signal-warn))] text-white',
-  'bg-stone-400 text-white',
-  'bg-stone-500 text-white',
+  'bg-[rgb(var(--signal-warn))] text-white dark:text-stone-900',
+  'bg-stone-600 text-white',
+  'bg-stone-500 text-white dark:text-stone-900',
 ];
 
 function getRankBadgeClass(rankIndex) {
@@ -40,7 +40,7 @@ function AdvocateRow({ referrer, rankIndex, funnel }) {
       </div>
       <div className="shrink-0 text-right">
         <span className={cn(NUM, 'block text-[11px] font-bold text-stone-700 dark:text-stone-200')}>
-          {referrer.count} referrals
+          {referrer.count} {referrer.count === 1 ? 'referral' : 'referrals'}
         </span>
         <span className="text-[9px] font-bold text-stone-500 dark:text-stone-400">
           {activatedCount} activated · {paidCount} paid

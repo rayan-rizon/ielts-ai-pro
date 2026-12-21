@@ -9,11 +9,22 @@ import {
 import { trackAppEvent, trackPageView } from '@/lib/tracking';
 import { isChunkReloadPending, recoverFromChunkLoadError } from '@/lib/chunkLoadRecovery';
 import { scheduleIdle } from '@/lib/scheduleIdle';
+import {
+  createRoutePreload,
+  preloadableLazy,
+  preloadOnLinkIntent,
+  preloadPath,
+} from '@/lib/routePreload';
+import LearnerPageSkeleton from '@/components/shared/LearnerPageSkeleton';
+import DashboardSkeleton from '@/features/dashboard/components/DashboardSkeleton';
 import GlobalLegalRoute from '@/features/core/components/legal/GlobalLegalRoute.jsx';
 
 import ErrorBoundary from '@/components/shared/ErrorBoundary';
 import MaintenanceGate from '@/components/shared/MaintenanceGate';
 import PremiumLoading from '@/components/ui/PremiumLoading';
+import ProtectedRoute from '@/components/ProtectedRoute.jsx';
+import { AdminPageShell, AdminPageSkeleton } from '@/components/admin/ui/AdminPageSkeleton';
+import { ADMIN_TAB_SKELETONS, resolveActiveTab } from '@/features/admin/adminTabs';
 import LandingPage from '@/features/core/pages/LandingPage.jsx';
 import Error500 from '@/features/core/pages/Error500.jsx';
 
@@ -33,7 +44,7 @@ function PracticeLabRedirect() {
   );
 }
 
-const RouteLoading = ({ message = 'Loading...', fullScreen = true }) => {
+const RouteLoading = ({ message = 'Loading', fullScreen = true }) => {
   if (typeof window !== 'undefined' && window.location.pathname === '/institutions') {
     return (
       <div
@@ -71,16 +82,11 @@ const IdleToaster = () => {
  * deployment whose chunk hashes are no longer on the server.
  */
 const lazyWithRetry = (componentImport) =>
-  lazy(async () => {
-    try {
-      return await componentImport();
-    } catch (error) {
-      if (recoverFromChunkLoadError(error)) {
-        return { default: () => <RouteLoading message="Updating to the latest version..." /> };
-      }
-      throw error;
-    }
-  });
+  preloadableLazy(componentImport, (error) =>
+    recoverFromChunkLoadError(error)
+      ? { default: () => <RouteLoading message="Updating to the latest version..." /> }
+      : null
+  );
 
 /**
  * Root level Error Element for React Router.
@@ -109,7 +115,6 @@ const withGlobalRouteErrors = (routes) =>
   }));
 
 // Lazy loaded shared components (not needed for landing page initial load)
-const ProtectedRoute = lazyWithRetry(() => import('@/components/ProtectedRoute.jsx'));
 const Layout = lazyWithRetry(() => import('@/features/core/pages/Layout.jsx'));
 
 // Lazy loaded pages (heavy pages, less frequently accessed)
@@ -214,7 +219,7 @@ const NagadPaymentResult = lazyWithRetry(
 const MotionProvider = lazyWithRetry(() => import('@/components/shared/MotionProvider.jsx'));
 const RouteProviders = lazyWithRetry(() => import('@/components/shared/RouteProviders.jsx'));
 
-const LazyPage = ({ children, className }) => {
+const LazyPage = ({ children, className, fallback }) => {
   const location = useLocation();
   const { pathname } = location;
 
@@ -226,11 +231,9 @@ const LazyPage = ({ children, className }) => {
     }
   }, [location.pathname, location.search, location.key]);
 
+  const pageFallback = fallback ?? <RouteLoading fullScreen />;
   const page = (
-    <Suspense
-      fallback={<RouteLoading message="Loading..." fullScreen data-oid="n1xqtod" />}
-      data-oid="fnq31q0"
-    >
+    <Suspense fallback={pageFallback} data-oid="fnq31q0">
       <div className={className} key={pathname}>
         {children}
       </div>
@@ -240,7 +243,7 @@ const LazyPage = ({ children, className }) => {
   if (pathname === '/' || pathname === '/institutions') return page;
 
   return (
-    <Suspense fallback={<RouteLoading message="Loading..." fullScreen />}>
+    <Suspense fallback={pageFallback}>
       <RouteProviders>
         <MotionProvider>{page}</MotionProvider>
       </RouteProviders>
@@ -248,15 +251,36 @@ const LazyPage = ({ children, className }) => {
   );
 };
 
+const PAGE_PROVIDERS = [RouteProviders, MotionProvider];
+const APP_SHELL = [Layout, ...PAGE_PROVIDERS];
+
+/** The page's code plus the sidebar layout around it, fetched during the session check. */
+const inShell = (page, extra) => createRoutePreload(APP_SHELL, page, extra);
+
+/** The same for signed-in pages that bring their own layout. */
+const standalone = (page) => createRoutePreload(PAGE_PROVIDERS, page);
+
+const preloadAdminPanel = inShell(AdminPanel, () =>
+  import('@/features/admin/adminTabPages')
+    .then(({ preloadAdminTab }) => preloadAdminTab(window.location.search))
+    .catch(() => {})
+);
+
+/** Loads inside the page area, so the sidebar stays visible and usable. */
+const AdminPanelFallback = () => {
+  const { search } = useLocation();
+  return (
+    <AdminPageShell>
+      <AdminPageSkeleton {...ADMIN_TAB_SKELETONS[resolveActiveTab(search)]} />
+    </AdminPageShell>
+  );
+};
+
 const getRoutes = () =>
   withGlobalRouteErrors([
     {
       path: '/',
-      element: (
-        <LazyPage data-oid="nul.jxn">
-          <LandingPage data-oid="aewymnf" />
-        </LazyPage>
-      ),
+      lazy: () => import('@/features/core/components/workspace/WorkspaceRoute'),
 
       errorElement: <GlobalErrorElement data-oid="47:0tr-" />,
     },
@@ -427,7 +451,7 @@ const getRoutes = () =>
     {
       path: '/institution',
       element: (
-        <ProtectedRoute redirectPath="/institution/login">
+        <ProtectedRoute preload={standalone(InstitutionPanel)} redirectPath="/institution/login">
           <LazyPage>
             <InstitutionPanel />
           </LazyPage>
@@ -446,7 +470,10 @@ const getRoutes = () =>
     {
       path: '/institution/accept',
       element: (
-        <ProtectedRoute redirectPath="/institution/login">
+        <ProtectedRoute
+          preload={standalone(AcceptInstitutionInvitation)}
+          redirectPath="/institution/login"
+        >
           <LazyPage>
             <AcceptInstitutionInvitation />
           </LazyPage>
@@ -456,9 +483,9 @@ const getRoutes = () =>
     {
       path: '/dashboard',
       element: (
-        <ProtectedRoute data-oid="s7:2m_z">
+        <ProtectedRoute preload={inShell(Dashboard)} data-oid="s7:2m_z">
           <Layout currentPageName="Dashboard" data-oid="k9so93y">
-            <LazyPage data-oid="68oq19r">
+            <LazyPage fallback={<DashboardSkeleton />} data-oid="68oq19r">
               <Dashboard data-oid="-.oi-50" />
             </LazyPage>
           </Layout>
@@ -468,9 +495,9 @@ const getRoutes = () =>
     {
       path: '/ai-coach',
       element: (
-        <ProtectedRoute>
+        <ProtectedRoute preload={inShell(AiCoach)}>
           <Layout currentPageName="AiCoach">
-            <LazyPage>
+            <LazyPage fallback={<LearnerPageSkeleton />}>
               <AiCoach />
             </LazyPage>
           </Layout>
@@ -490,9 +517,9 @@ const getRoutes = () =>
     {
       path: '/admin/panel',
       element: (
-        <ProtectedRoute adminOnly data-oid="-2b_.t1">
+        <ProtectedRoute adminOnly preload={preloadAdminPanel} data-oid="-2b_.t1">
           <Layout currentPageName="AdminPanel" data-oid="iiz0354">
-            <LazyPage data-oid="u7in7hv">
+            <LazyPage fallback={<AdminPanelFallback />} data-oid="u7in7hv">
               <AdminPanel data-oid="315_tjq" />
             </LazyPage>
           </Layout>
@@ -507,10 +534,19 @@ const getRoutes = () =>
     {
       path: '/admin/user/:id',
       element: (
-        <ProtectedRoute adminOnly data-oid="ro0-_90">
+        <ProtectedRoute preload={inShell(AdminUserDetails)} adminOnly data-oid="ro0-_90">
           <Layout currentPageName="AdminUserDetails" data-oid="2s1aw06">
-            <LazyPage data-oid="sxq2tzn">
-              <AdminUserDetails data-oid="ouob912" />
+            <LazyPage
+              fallback={
+                <AdminPageShell>
+                  <AdminPageSkeleton kpis={3} panels={2} />
+                </AdminPageShell>
+              }
+              data-oid="sxq2tzn"
+            >
+              <AdminPageShell>
+                <AdminUserDetails data-oid="ouob912" />
+              </AdminPageShell>
             </LazyPage>
           </Layout>
         </ProtectedRoute>
@@ -519,9 +555,9 @@ const getRoutes = () =>
     {
       path: '/mock-tests',
       element: (
-        <ProtectedRoute>
+        <ProtectedRoute preload={inShell(MockTestLibrary)}>
           <Layout currentPageName="MockTests">
-            <LazyPage>
+            <LazyPage fallback={<LearnerPageSkeleton />}>
               <MockTestLibrary />
             </LazyPage>
           </Layout>
@@ -531,9 +567,9 @@ const getRoutes = () =>
     {
       path: '/cambridge-tests',
       element: (
-        <ProtectedRoute data-oid="bzlg439">
+        <ProtectedRoute preload={inShell(CambridgeTests)} data-oid="bzlg439">
           <Layout currentPageName="CambridgeTests" data-oid="_-mns0s">
-            <LazyPage data-oid="jy_vo2-">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="jy_vo2-">
               <CambridgeTests data-oid="fpr_he." />
             </LazyPage>
           </Layout>
@@ -543,9 +579,9 @@ const getRoutes = () =>
     {
       path: '/listening',
       element: (
-        <ProtectedRoute data-oid="fccilhq">
+        <ProtectedRoute preload={inShell(Listening)} data-oid="fccilhq">
           <Layout currentPageName="Listening" data-oid=".rfusye">
-            <LazyPage data-oid="01yrxrq">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="01yrxrq">
               <Listening data-oid="uzxyw6b" />
             </LazyPage>
           </Layout>
@@ -555,7 +591,7 @@ const getRoutes = () =>
     {
       path: '/listening-test',
       element: (
-        <ProtectedRoute data-oid="wj_t-8q">
+        <ProtectedRoute preload={inShell(ListeningTest)} data-oid="wj_t-8q">
           <Layout currentPageName="ListeningTest" data-oid="mf.rj6p">
             <LazyPage className="flex h-full min-h-0 flex-col" data-oid="1._qfi_">
               <ListeningTest data-oid="ukl40:i" />
@@ -567,7 +603,7 @@ const getRoutes = () =>
     {
       path: '/listening-test/:id',
       element: (
-        <ProtectedRoute data-oid="1uu.7xp">
+        <ProtectedRoute preload={inShell(ListeningTest)} data-oid="1uu.7xp">
           <Layout currentPageName="ListeningTest" data-oid="uldn6:q">
             <LazyPage className="flex h-full min-h-0 flex-col" data-oid="12hl6f_">
               <ListeningTest data-oid="4:4-0ey" />
@@ -579,9 +615,9 @@ const getRoutes = () =>
     {
       path: '/reading',
       element: (
-        <ProtectedRoute data-oid="fkvv4:c">
+        <ProtectedRoute preload={inShell(Reading)} data-oid="fkvv4:c">
           <Layout currentPageName="Reading" data-oid="ldqr:ux">
-            <LazyPage data-oid="eo1d5_n">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="eo1d5_n">
               <Reading data-oid=":7pvqmb" />
             </LazyPage>
           </Layout>
@@ -591,7 +627,7 @@ const getRoutes = () =>
     {
       path: '/reading-test',
       element: (
-        <ProtectedRoute data-oid="5xj-lkv">
+        <ProtectedRoute preload={inShell(ReadingTest)} data-oid="5xj-lkv">
           <Layout currentPageName="ReadingTest" data-oid="t7xxst3">
             <LazyPage className="flex h-full min-h-0 flex-col" data-oid="2-8ue88">
               <ReadingTest data-oid="zgd9x6n" />
@@ -603,7 +639,7 @@ const getRoutes = () =>
     {
       path: '/reading-test/:id',
       element: (
-        <ProtectedRoute data-oid="-1uf170">
+        <ProtectedRoute preload={inShell(ReadingTest)} data-oid="-1uf170">
           <Layout currentPageName="ReadingTest" data-oid="5ek0v6b">
             <LazyPage className="flex h-full min-h-0 flex-col" data-oid="-31lp4y">
               <ReadingTest data-oid="-d7e.lz" />
@@ -615,9 +651,9 @@ const getRoutes = () =>
     {
       path: '/settings',
       element: (
-        <ProtectedRoute data-oid="w.61ztw">
+        <ProtectedRoute preload={inShell(Settings)} data-oid="w.61ztw">
           <Layout currentPageName="Settings" data-oid="z1127ih">
-            <LazyPage data-oid="d95:o9x">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="d95:o9x">
               <Settings data-oid="ewz-jh3" />
             </LazyPage>
           </Layout>
@@ -627,9 +663,9 @@ const getRoutes = () =>
     {
       path: '/feature-requests',
       element: (
-        <ProtectedRoute>
+        <ProtectedRoute preload={inShell(FeatureRequests)}>
           <Layout currentPageName="FeatureRequests">
-            <LazyPage>
+            <LazyPage fallback={<LearnerPageSkeleton />}>
               <FeatureRequests />
             </LazyPage>
           </Layout>
@@ -639,9 +675,9 @@ const getRoutes = () =>
     {
       path: '/vocabulary',
       element: (
-        <ProtectedRoute data-oid="nky6.15">
+        <ProtectedRoute preload={inShell(Vocabulary)} data-oid="nky6.15">
           <Layout currentPageName="Vocabulary" data-oid="mjllbml">
-            <LazyPage data-oid="tyz.03p">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="tyz.03p">
               <Vocabulary data-oid="zvfmptq" />
             </LazyPage>
           </Layout>
@@ -651,9 +687,9 @@ const getRoutes = () =>
     {
       path: '/vocabulary/kits',
       element: (
-        <ProtectedRoute data-oid="vocabulary-kits-protected">
+        <ProtectedRoute preload={inShell(VocabularyKits)} data-oid="vocabulary-kits-protected">
           <Layout currentPageName="Vocabulary" data-oid="vocabulary-kits-layout">
-            <LazyPage data-oid="vocabulary-kits-page">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="vocabulary-kits-page">
               <VocabularyKits data-oid="vocabulary-kits" />
             </LazyPage>
           </Layout>
@@ -663,9 +699,9 @@ const getRoutes = () =>
     {
       path: '/vocabulary/kits/:kitSlug',
       element: (
-        <ProtectedRoute data-oid="vocabulary-kit-protected">
+        <ProtectedRoute preload={inShell(VocabularyKits)} data-oid="vocabulary-kit-protected">
           <Layout currentPageName="Vocabulary" data-oid="vocabulary-kit-layout">
-            <LazyPage data-oid="vocabulary-kit-page">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="vocabulary-kit-page">
               <VocabularyKits data-oid="vocabulary-kit" />
             </LazyPage>
           </Layout>
@@ -675,9 +711,9 @@ const getRoutes = () =>
     {
       path: '/grammar',
       element: (
-        <ProtectedRoute data-oid="grammar-protected">
+        <ProtectedRoute preload={inShell(GrammarLab)} data-oid="grammar-protected">
           <Layout currentPageName="GrammarLab" data-oid="grammar-layout">
-            <LazyPage data-oid="grammar-page">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="grammar-page">
               <GrammarLab data-oid="grammar-lab" />
             </LazyPage>
           </Layout>
@@ -687,9 +723,9 @@ const getRoutes = () =>
     {
       path: '/grammar/guides/:guideSlug',
       element: (
-        <ProtectedRoute data-oid="grammar-guide-protected">
+        <ProtectedRoute preload={inShell(GrammarLab)} data-oid="grammar-guide-protected">
           <Layout currentPageName="GrammarLab" data-oid="grammar-guide-layout">
-            <LazyPage data-oid="grammar-guide-page">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="grammar-guide-page">
               <GrammarLab data-oid="grammar-guide" />
             </LazyPage>
           </Layout>
@@ -699,9 +735,9 @@ const getRoutes = () =>
     {
       path: '/speaking',
       element: (
-        <ProtectedRoute data-oid="g-hx0uc">
+        <ProtectedRoute preload={inShell(Speaking)} data-oid="g-hx0uc">
           <Layout currentPageName="Speaking" data-oid="3ni91l9">
-            <LazyPage data-oid="n_t:h7l">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="n_t:h7l">
               <Speaking data-oid="d713b2d" />
             </LazyPage>
           </Layout>
@@ -711,7 +747,7 @@ const getRoutes = () =>
     {
       path: '/speaking-test',
       element: (
-        <ProtectedRoute data-oid="4dabvb.">
+        <ProtectedRoute preload={inShell(SpeakingTest)} data-oid="4dabvb.">
           <Layout currentPageName="SpeakingTest" data-oid="1gl_hmj">
             <LazyPage className="flex h-full min-h-0 flex-col" data-oid="0hqo37c">
               <SpeakingTest data-oid="cld_opi" />
@@ -723,7 +759,7 @@ const getRoutes = () =>
     {
       path: '/speaking-test/:id',
       element: (
-        <ProtectedRoute data-oid="kn.-mu1">
+        <ProtectedRoute preload={inShell(SpeakingTest)} data-oid="kn.-mu1">
           <Layout currentPageName="SpeakingTest" data-oid="j4e35mg">
             <LazyPage className="flex h-full min-h-0 flex-col" data-oid="x.c:i45">
               <SpeakingTest data-oid="vcvm0eq" />
@@ -740,9 +776,9 @@ const getRoutes = () =>
     {
       path: '/practice-lab',
       element: (
-        <ProtectedRoute>
+        <ProtectedRoute preload={inShell(PracticeLab)}>
           <Layout currentPageName="PracticeLab">
-            <LazyPage>
+            <LazyPage fallback={<LearnerPageSkeleton />}>
               <PracticeLab />
             </LazyPage>
           </Layout>
@@ -752,9 +788,9 @@ const getRoutes = () =>
     {
       path: '/practice-lab/session/:sessionId',
       element: (
-        <ProtectedRoute>
+        <ProtectedRoute preload={inShell(PracticeLab)}>
           <Layout currentPageName="PracticeLab">
-            <LazyPage>
+            <LazyPage fallback={<LearnerPageSkeleton />}>
               <PracticeLab />
             </LazyPage>
           </Layout>
@@ -764,9 +800,9 @@ const getRoutes = () =>
     {
       path: '/writing',
       element: (
-        <ProtectedRoute data-oid="-_g3ii3">
+        <ProtectedRoute preload={inShell(Writing)} data-oid="-_g3ii3">
           <Layout currentPageName="Writing" data-oid="95cenxn">
-            <LazyPage data-oid="a3qed83">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="a3qed83">
               <Writing data-oid="9dcv6rn" />
             </LazyPage>
           </Layout>
@@ -776,7 +812,7 @@ const getRoutes = () =>
     {
       path: '/writing-task',
       element: (
-        <ProtectedRoute data-oid="jk:flzt">
+        <ProtectedRoute preload={inShell(WritingTask)} data-oid="jk:flzt">
           <Layout currentPageName="WritingTask" data-oid="g6k0zze">
             <LazyPage className="flex h-full min-h-0 flex-col" data-oid="o5hp-6f">
               <WritingTask data-oid="ex866do" />
@@ -788,7 +824,7 @@ const getRoutes = () =>
     {
       path: '/writing-task/:id',
       element: (
-        <ProtectedRoute data-oid="huf60xh">
+        <ProtectedRoute preload={inShell(WritingTask)} data-oid="huf60xh">
           <Layout currentPageName="WritingTask" data-oid="yjbtplh">
             <LazyPage className="flex h-full min-h-0 flex-col" data-oid="ivw.4.t">
               <WritingTask data-oid="dbtdq9." />
@@ -800,9 +836,9 @@ const getRoutes = () =>
     {
       path: '/pricing',
       element: (
-        <ProtectedRoute data-oid="xmbp-b_">
+        <ProtectedRoute preload={inShell(Pricing)} data-oid="xmbp-b_">
           <Layout currentPageName="Pricing" data-oid="tp9-wu2">
-            <LazyPage data-oid="jxm9enu">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="jxm9enu">
               <Pricing data-oid="knzikf7" />
             </LazyPage>
           </Layout>
@@ -812,9 +848,9 @@ const getRoutes = () =>
     {
       path: '/upgrade',
       element: (
-        <ProtectedRoute data-oid="upgrade-rt">
+        <ProtectedRoute preload={inShell(Upgrade)} data-oid="upgrade-rt">
           <Layout currentPageName="Upgrade" data-oid="upgrade-ly">
-            <LazyPage data-oid="upgrade-lp">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="upgrade-lp">
               <Upgrade data-oid="upgrade-pg" />
             </LazyPage>
           </Layout>
@@ -824,9 +860,9 @@ const getRoutes = () =>
     {
       path: '/subscription/success',
       element: (
-        <ProtectedRoute data-oid="f2xx4tv">
+        <ProtectedRoute preload={inShell(SubscriptionSuccess)} data-oid="f2xx4tv">
           <Layout currentPageName="SubscriptionSuccess" data-oid="_cq__i4">
-            <LazyPage data-oid="pd:s_zj">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="pd:s_zj">
               <SubscriptionSuccess data-oid="l-973to" />
             </LazyPage>
           </Layout>
@@ -836,9 +872,9 @@ const getRoutes = () =>
     {
       path: '/payment/nagad',
       element: (
-        <ProtectedRoute>
+        <ProtectedRoute preload={inShell(NagadPaymentResult)}>
           <Layout currentPageName="NagadPaymentResult">
-            <LazyPage>
+            <LazyPage fallback={<LearnerPageSkeleton />}>
               <NagadPaymentResult />
             </LazyPage>
           </Layout>
@@ -848,9 +884,9 @@ const getRoutes = () =>
     {
       path: '/analytics',
       element: (
-        <ProtectedRoute data-oid="v3gvt1p">
+        <ProtectedRoute preload={inShell(Analytics)} data-oid="v3gvt1p">
           <Layout currentPageName="Analytics" data-oid="0892jez">
-            <LazyPage data-oid="17zkf3i">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="17zkf3i">
               <Analytics data-oid="-ltj3m1" />
             </LazyPage>
           </Layout>
@@ -860,9 +896,9 @@ const getRoutes = () =>
     {
       path: '/leaderboard',
       element: (
-        <ProtectedRoute data-oid="6skgfvx">
+        <ProtectedRoute preload={inShell(Leaderboard)} data-oid="6skgfvx">
           <Layout currentPageName="Leaderboard" data-oid="pzjjj1-">
-            <LazyPage data-oid="0th593t">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="0th593t">
               <Leaderboard data-oid=":o5.88k" />
             </LazyPage>
           </Layout>
@@ -872,9 +908,9 @@ const getRoutes = () =>
     {
       path: '/learning-path',
       element: (
-        <ProtectedRoute requireOnboarding data-oid="ref7jz3">
+        <ProtectedRoute preload={inShell(LearningPath)} requireOnboarding data-oid="ref7jz3">
           <Layout currentPageName="LearningPath" data-oid="uaa5l7u">
-            <LazyPage data-oid="9faz2x4">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="9faz2x4">
               <LearningPath data-oid="sudqvrt" />
             </LazyPage>
           </Layout>
@@ -888,9 +924,9 @@ const getRoutes = () =>
     {
       path: '/resources',
       element: (
-        <ProtectedRoute data-oid="4cw5.c1">
+        <ProtectedRoute preload={inShell(ResourcesPage)} data-oid="4cw5.c1">
           <Layout currentPageName="Resources" data-oid=".k-9yb.">
-            <LazyPage data-oid="faaxt9e">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="faaxt9e">
               <ResourcesPage data-oid="5zgn62c" />
             </LazyPage>
           </Layout>
@@ -916,9 +952,9 @@ const getRoutes = () =>
     {
       path: '/onboarding',
       element: (
-        <ProtectedRoute data-oid="_77c5:1">
+        <ProtectedRoute preload={inShell(Onboarding)} data-oid="_77c5:1">
           <Layout currentPageName="Onboarding" data-oid="5on1x2.">
-            <LazyPage data-oid="moe24.2">
+            <LazyPage fallback={<LearnerPageSkeleton />} data-oid="moe24.2">
               <Onboarding data-oid="8lpnwq-" />
             </LazyPage>
           </Layout>
@@ -1030,7 +1066,26 @@ const getRoutes = () =>
   ]);
 
 // Observe navigation while covering public and learner routes.
-const router = createBrowserRouter([{ element: <MaintenanceGate />, children: getRoutes() }], {
+const routes = getRoutes();
+if (import.meta.env.DEV) {
+  routes.push({
+    path: '/landing-backup',
+    element: <LandingPage noIndex />,
+    errorElement: <GlobalErrorElement />,
+  });
+}
+if (import.meta.env.DEV || import.meta.env.MODE === 'workspace') {
+  routes.push({
+    path: '/v2',
+    lazy: () => import('@/features/core/components/workspace/WorkspaceRoute'),
+    errorElement: <GlobalErrorElement />,
+  });
+}
+
+// Fetch the opening page alongside the site and session checks, not after them.
+preloadPath(routes, window.location.pathname);
+
+const router = createBrowserRouter([{ element: <MaintenanceGate />, children: routes }], {
   future: {
     v7_startTransition: true,
     v7_relativeSplatPath: true,
@@ -1041,6 +1096,8 @@ const router = createBrowserRouter([{ element: <MaintenanceGate />, children: ge
 });
 
 function App() {
+  React.useEffect(() => preloadOnLinkIntent(routes), []);
+
   React.useEffect(() => {
     const scrollToPageTop = () => {
       const root = document.documentElement;
@@ -1112,9 +1169,7 @@ function App() {
 
   return (
     <ErrorBoundary data-oid="wz-jyt7">
-      <Suspense
-        fallback={<RouteLoading message="Starting up..." fullScreen data-oid="router-fallback" />}
-      >
+      <Suspense fallback={<RouteLoading message="Loading" fullScreen data-oid="router-fallback" />}>
         <RouterProvider router={router} data-oid="m-t-6xh" />
       </Suspense>
       <IdleToaster />

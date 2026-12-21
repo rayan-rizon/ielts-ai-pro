@@ -1,251 +1,279 @@
 import React, { useState } from 'react';
-import { m, useReducedMotion } from 'framer-motion';
-import { Check, Sparkles, ArrowRight, Building2, Bot, X } from 'lucide-react';
-import { SectionHeading, SoftSection } from './LandingSection';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { ArrowRight, Bot, Building2, Check, Minus, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { MICRO } from '@/features/dashboard/components/primitives';
+import { SoftSection } from './LandingSection';
 
-const categories = [
+const COMPARISON_ROWS = [
   {
+    id: 'criteria',
     feature: 'Scored on the IELTS Criteria',
-    traditional: 'Vague instructor notes',
-    genericAi: 'No band per criterion',
+    traditional: { label: 'Vague instructor notes', level: 'weak' },
+    genericAi: { label: 'No band per criterion', level: 'weak' },
     aiPro: 'Estimated band for each criterion',
   },
   {
+    id: 'pronunciation',
     feature: 'Speaking Pronunciation Analysis',
-    traditional: 'Limited live feedback',
-    genericAi: 'Text only (no voice checks)',
+    traditional: { label: 'Limited live feedback', level: 'partial' },
+    genericAi: { label: 'Text only (no voice checks)', level: 'none' },
     aiPro: 'Instant pronunciation feedback',
   },
   {
+    id: 'speed',
     feature: 'Feedback Delivery Time',
-    traditional: '2 to 5 days wait',
-    genericAi: 'Instant basic text',
+    traditional: { label: '2 to 5 days wait', level: 'weak' },
+    genericAi: { label: 'Instant basic text', level: 'partial' },
     aiPro: 'Instant detailed feedback',
   },
   {
+    id: 'personalization',
     feature: 'Study Personalization',
-    traditional: 'Same class for everyone',
-    genericAi: 'Needs manual prompts',
+    traditional: { label: 'Same class for everyone', level: 'none' },
+    genericAi: { label: 'Needs manual prompts', level: 'partial' },
     aiPro: 'Auto study plan for weak areas',
   },
   {
+    id: 'pricing',
     feature: 'Monthly Pricing',
-    traditional: 'Monthly course fees',
-    genericAi: 'Free or paid chat plans',
+    traditional: { label: 'Monthly course fees', level: 'weak' },
+    genericAi: { label: 'Free or paid chat plans', level: 'partial' },
     aiPro: 'Free plan, paid plans month to month',
   },
 ];
 
-const smoothLoop = { ease: [0.45, 0, 0.55, 1] };
+const COMPETITORS = [
+  {
+    id: 'traditional',
+    label: 'vs Traditional Centers',
+    shortLabel: 'Traditional',
+    columnHeader: 'Traditional centers',
+    Icon: Building2,
+  },
+  {
+    id: 'genericAi',
+    label: 'vs Generic AI (ChatGPT)',
+    shortLabel: 'Generic AI',
+    columnHeader: 'Generic AI',
+    Icon: Bot,
+  },
+];
 
-function DesktopComparisonTable({ categoriesList, reduceMotion }) {
+const EASE_OUT = [0.23, 1, 0.32, 1];
+
+function CompetitorIcon({ level }) {
+  if (level === 'none') {
+    return (
+      <span
+        className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-rose-50 text-rose-500 dark:bg-rose-500/15 dark:text-rose-400"
+        aria-hidden="true"
+      >
+        <X className="h-2.5 w-2.5 stroke-[2.75]" />
+      </span>
+    );
+  }
   return (
-    <div className="overflow-x-auto scrollbar-none">
-      <table className="w-full min-w-[680px] border-collapse text-left md:min-w-full">
-        <thead>
-          <tr className="border-b border-[#e9e7fa] bg-[#faf9ff]/80 text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-[#737d9b] dark:border-white/10 dark:bg-slate-900/60">
-            <th className="w-[28%] px-4 sm:px-6 py-4 font-black text-[#101836] dark:text-white">
-              PLATFORM FEATURE
-            </th>
-            <th className="w-[24%] px-4 sm:px-6 py-4 font-bold text-[#56617f] dark:text-slate-300">
-              TRADITIONAL CENTERS
-            </th>
-            <th className="w-[24%] px-4 sm:px-6 py-4 font-bold text-[#56617f] dark:text-slate-300">
-              GENERIC AI (E.G. CHATGPT)
-            </th>
-            <th className="w-[24%] border-x border-[#ded9ff] bg-linear-to-b/srgb from-[#f2f0ff] to-[#eae5ff]/60 px-4 sm:px-6 py-4 text-center dark:border-violet-500/20 dark:from-violet-950/50 dark:to-indigo-950/30">
-              <div className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#ded9ff] bg-white px-3 py-1 text-xs font-black text-[#5e50ee] shadow-sm backdrop-blur-sm dark:border-violet-500/30 dark:bg-slate-900 dark:text-violet-300">
-                <Sparkles className="h-3.5 w-3.5 text-[#6256ef] dark:text-violet-300" />
-                IELTS AI PRO
-              </div>
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[#eeeafd] text-xs dark:divide-white/5">
-          {categoriesList.map((item, idx) => (
-            <m.tr
-              key={item.feature}
-              initial={reduceMotion ? undefined : { opacity: 0, y: 8 }}
-              whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: idx * 0.08 }}
-              className="group/row transition-colors hover:bg-[#f6f4ff]/80 dark:hover:bg-violet-950/20"
-            >
-              <td className="px-4 sm:px-6 py-4 font-extrabold text-[#101836] text-xs sm:text-[13px] dark:text-white">
-                {item.feature}
-              </td>
-              <td className="px-4 sm:px-6 py-4 text-[#56617f] font-medium text-[11.5px] sm:text-[12.5px] dark:text-slate-400">
-                <div className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#c8c5e6] shrink-0 dark:bg-slate-700" />
-                  <span>{item.traditional}</span>
-                </div>
-              </td>
-              <td className="px-4 sm:px-6 py-4 text-[#56617f] font-medium text-[11.5px] sm:text-[12.5px] dark:text-slate-400">
-                <div className="flex items-center gap-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#c8c5e6] shrink-0 dark:bg-slate-700" />
-                  <span>{item.genericAi}</span>
-                </div>
-              </td>
-              <td className="border-x border-[#ded9ff]/80 bg-[#f2f0ff]/40 px-4 sm:px-6 py-4 transition-colors group-hover/row:bg-[#eae5ff]/60 dark:border-violet-500/20 dark:bg-violet-950/20 dark:group-hover/row:bg-violet-950/35">
-                <div className="flex items-center gap-2 sm:gap-2.5">
-                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#6256ef] text-white shadow-2xs dark:bg-violet-500">
-                    <Check className="h-2.5 w-2.5 stroke-[2.5]" />
-                  </span>
-                  <span className="font-extrabold text-xs sm:text-[13px] text-[#101836] dark:text-white leading-snug">
-                    {item.aiPro}
-                  </span>
-                </div>
-              </td>
-            </m.tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <span
+      className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-white/[0.08] dark:text-slate-500"
+      aria-hidden="true"
+    >
+      <Minus className="h-2.5 w-2.5 stroke-[2.75]" />
+    </span>
   );
 }
 
-function MobileComparisonTable({ categoriesList, reduceMotion }) {
-  const [compareTarget, setCompareTarget] = useState('traditional');
-
-  return (
-    <div className="md:hidden space-y-3 p-3 sm:p-4">
-      {/* Segmented Control Toggle */}
-      <div className="flex rounded-xl bg-[#f2f0ff] p-1 border border-[#ded9ff] dark:border-white/10 dark:bg-slate-900">
-        <button
-          type="button"
-          onClick={() => setCompareTarget('traditional')}
-          className={cn(
-            'flex-1 py-2 px-3 rounded-lg text-[11px] font-bold transition-all text-center flex items-center justify-center gap-1.5',
-            compareTarget === 'traditional'
-              ? 'bg-white text-[#5e50ee] shadow-sm dark:bg-violet-950 dark:text-violet-300'
-              : 'text-[#737d9b] hover:text-[#101836] dark:text-slate-400 dark:hover:text-white'
-          )}
-        >
-          <Building2 className="w-3.5 h-3.5 shrink-0" />
-          vs Traditional
-        </button>
-        <button
-          type="button"
-          onClick={() => setCompareTarget('genericAi')}
-          className={cn(
-            'flex-1 py-2 px-3 rounded-lg text-[11px] font-bold transition-all text-center flex items-center justify-center gap-1.5',
-            compareTarget === 'genericAi'
-              ? 'bg-white text-[#5e50ee] shadow-sm dark:bg-violet-950 dark:text-violet-300'
-              : 'text-[#737d9b] hover:text-[#101836] dark:text-slate-400 dark:hover:text-white'
-          )}
-        >
-          <Bot className="w-3.5 h-3.5 shrink-0" />
-          vs Generic AI
-        </button>
-      </div>
-
-      {/* Head-to-Head Table */}
-      <div className="rounded-2xl border border-[#ded9ff] bg-white overflow-hidden shadow-sm dark:border-white/10 dark:bg-slate-900">
-        <table className="w-full text-left border-collapse text-[11.5px]">
-          <thead>
-            <tr className="border-b border-[#e9e7fa] bg-[#faf9ff] text-[10px] font-extrabold uppercase text-[#737d9b] tracking-wider dark:border-white/10 dark:bg-slate-950">
-              <th className="py-3 px-3.5 w-[36%]">Feature</th>
-              <th className="py-3 px-2.5 w-[32%] text-[#56617f]">
-                {compareTarget === 'traditional' ? 'Traditional' : 'Generic AI'}
-              </th>
-              <th className="py-3 px-2.5 w-[32%] bg-[#f2f0ff] text-[#5e50ee] text-center font-black dark:bg-violet-950/40 dark:text-violet-300">
-                IELTS AI PRO
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#eeeafd] dark:divide-white/5">
-            {categoriesList.map((item, idx) => (
-              <tr key={idx}>
-                <td className="py-3 px-3.5 font-extrabold text-[#101836] leading-tight dark:text-white">
-                  {item.feature}
-                </td>
-                <td className="py-3 px-2.5 text-[#56617f] leading-tight font-medium dark:text-slate-400">
-                  {compareTarget === 'traditional' ? item.traditional : item.genericAi}
-                </td>
-                <td className="py-3 px-2.5 bg-[#f2f0ff]/50 border-l border-[#ded9ff]/80 dark:bg-violet-950/20 dark:border-violet-500/20">
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-4 h-4 rounded-full bg-[#6256ef] text-white flex items-center justify-center shrink-0 shadow-xs">
-                      <Check className="w-2.5 h-2.5 stroke-3" />
-                    </span>
-                    <span className="font-bold text-[#101836] leading-tight dark:text-white">
-                      {item.aiPro}
-                    </span>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-export default function ComparisonSection({ viewport, handlePrimaryCta }) {
+export default function ComparisonSection({
+  sectionId = 'comparison',
+  viewport,
+  handlePrimaryCta,
+}) {
+  const [target, setTarget] = useState('traditional');
   const reduceMotion = useReducedMotion();
+  const activeComp = COMPETITORS.find((c) => c.id === target) ?? COMPETITORS[0];
+  const CompIcon = activeComp.Icon;
+
+  const handleTabKeyDown = (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const idx = COMPETITORS.findIndex((c) => c.id === target);
+      const nextIdx =
+        e.key === 'ArrowRight'
+          ? (idx + 1) % COMPETITORS.length
+          : (idx - 1 + COMPETITORS.length) % COMPETITORS.length;
+      setTarget(COMPETITORS[nextIdx].id);
+    }
+  };
 
   return (
     <SoftSection
-      id="comparison"
-      className="scroll-mt-24 py-16 lg:py-24 bg-[#faf9ff] dark:bg-[#08080a] relative overflow-hidden"
+      id={sectionId}
+      aria-labelledby="comparison-heading"
+      className="scroll-mt-24 bg-[#f2f4fa] py-16 dark:bg-[#0f0f12] lg:py-20"
     >
-      <div className="relative z-10 mx-auto max-w-[1300px] px-5 md:px-8">
-        <SectionHeading
-          title="See how we stack up"
-          script="against other options."
-          description="Compare classroom feedback, generic AI tools, and criterion-based IELTS practice feedback."
-          viewport={viewport}
-        />
-
-        {/* Main Comparison Card matching FeaturesSection cardClass styling */}
+      <div className="mx-auto max-w-[1120px] px-5 md:px-8">
+        {/* Heading + animated segmented control */}
         <m.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: reduceMotion ? 0 : 14 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={viewport}
-          transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-          className="mt-8 rounded-[26px] border border-[#e2e5fa] bg-white/95 shadow-[0_20px_50px_-25px_rgba(79,66,220,0.22)] backdrop-blur-md dark:border-white/10 dark:bg-linear-to-b/srgb dark:from-[#131315] dark:to-[#131315] dark:backdrop-blur-none overflow-hidden"
+          transition={{ duration: 0.4, ease: EASE_OUT }}
+          className="flex flex-col items-center text-center"
         >
-          {/* Mobile View Toggle */}
-          <MobileComparisonTable categoriesList={categories} reduceMotion={reduceMotion} />
+          <p className={cn(MICRO, 'text-[#5a63df] dark:text-[#a9b1ff]')}>Head-to-head</p>
+          <h2
+            id="comparison-heading"
+            className="mt-3 text-balance text-3xl font-bold leading-[1.08] tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl"
+          >
+            See how we stack up{' '}
+            <span className="text-[#5a63df] dark:text-[#a9b1ff]">against other options.</span>
+          </h2>
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-slate-600 dark:text-slate-400">
+            Compare classroom feedback, generic AI tools, and criterion-based IELTS practice.
+          </p>
 
-          {/* Desktop & Tablet Table View */}
-          <div className="hidden md:block">
-            <DesktopComparisonTable categoriesList={categories} reduceMotion={reduceMotion} />
+          <div
+            role="tablist"
+            aria-label="Choose alternative to compare against"
+            onKeyDown={handleTabKeyDown}
+            className="mt-6 flex w-full rounded-xl border border-[#e0e3f2] bg-white p-1 dark:border-white/[0.07] dark:bg-[#141418] sm:mt-7 sm:inline-flex sm:w-auto"
+          >
+            {COMPETITORS.map(({ id, label, shortLabel, Icon }) => {
+              const selected = id === target;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-pressed={selected}
+                  onClick={() => setTarget(id)}
+                  className={cn(
+                    'relative inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] sm:flex-initial sm:gap-2 sm:px-4 cursor-pointer',
+                    selected
+                      ? 'text-white dark:text-white'
+                      : 'text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white'
+                  )}
+                >
+                  {selected && (
+                    <m.span
+                      layoutId="comparison-toggle-pill"
+                      transition={
+                        reduceMotion ? { duration: 0 } : { duration: 0.24, ease: EASE_OUT }
+                      }
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-lg bg-[#5a63df] dark:bg-[#5a63df]"
+                    />
+                  )}
+                  <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="relative z-10 whitespace-nowrap sm:hidden">vs {shortLabel}</span>
+                  <span className="relative z-10 hidden whitespace-nowrap sm:inline">{label}</span>
+                </button>
+              );
+            })}
           </div>
         </m.div>
 
-        {/* Bottom CTA Callout Bar */}
+        {/* Elevated head-to-head card */}
         <m.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: reduceMotion ? 0 : 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={viewport}
-          transition={{ duration: 0.6, delay: 0.15 }}
-          className="mt-6 rounded-[22px] border border-[#e2e5fa] bg-linear-to-r/srgb from-white/95 via-[#faf9ff] to-[#f4f2ff] p-5 sm:p-6 shadow-[0_18px_40px_-22px_rgba(79,66,220,0.20)] backdrop-blur-md dark:border-white/10 dark:bg-linear-to-b/srgb dark:from-[#131315] dark:via-[#131315] dark:to-[#131315] dark:backdrop-blur-none flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left justify-between"
+          transition={{ duration: 0.45, delay: reduceMotion ? 0 : 0.06, ease: EASE_OUT }}
+          className="mt-8 overflow-hidden rounded-2xl border border-[#e0e3f2] bg-white dark:border-white/[0.07] dark:bg-[#141418]"
         >
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#ded9ff] bg-[#f2f0ff] text-[#6256ef] shadow-sm dark:border-violet-500/20 dark:bg-violet-950/60 dark:text-violet-300">
-              <Sparkles className="h-5 w-5 animate-pulse" />
+          {/* Desktop column header */}
+          <div className="hidden border-b border-[#e4e2f0] dark:border-white/[0.08] sm:grid sm:grid-cols-[1.05fr_0.95fr_1.15fr]">
+            <div className="flex items-center px-6 py-4">
+              <span className={cn(MICRO, 'text-slate-500 dark:text-slate-400')}>What matters</span>
             </div>
-            <div>
-              <b className="block text-base text-[#101836] font-black dark:text-white">
-                Ready to make the switch?
-              </b>
-              <p className="mt-0.5 text-xs font-medium text-[#56617f] dark:text-slate-400">
-                Try our free practice tools and get estimated IELTS band scores instantly.
-              </p>
+            <div className="flex items-center gap-2 px-6 py-4">
+              <CompIcon
+                className="h-3.5 w-3.5 text-slate-400 dark:text-slate-500"
+                aria-hidden="true"
+              />
+              <span className={cn(MICRO, 'text-slate-500 dark:text-slate-400')}>
+                {activeComp.columnHeader}
+              </span>
+            </div>
+            <div className="relative flex items-center gap-2 border-l border-[#e0e3f2] bg-[#f6f6fe] px-6 py-4 dark:border-white/[0.08] dark:bg-[#5a63df]/[0.12]">
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-[3px] bg-[#5a63df] dark:bg-[#8f96ff]"
+              />
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-[#5a63df] dark:bg-[#a9b1ff]"
+                aria-hidden="true"
+              />
+              <span className={cn(MICRO, 'text-[#464fc0] dark:text-[#c7ccff]')}>IELTS Ai Pro</span>
             </div>
           </div>
 
-          {handlePrimaryCta && (
-            <button
-              type="button"
-              onClick={handlePrimaryCta}
-              className="flex items-center justify-center gap-2 rounded-xl bg-[#6256ef] hover:bg-[#5246e0] active:scale-[0.97] transition-all duration-200 text-white font-black text-xs px-6 py-3.5 shadow-md shadow-[#6256ef]/25 shrink-0 w-full sm:w-auto cursor-pointer"
-            >
-              <span>Start Free Test</span>
-              <ArrowRight className="h-4 w-4 stroke-[2.5]" />
-            </button>
-          )}
+          {/* Animated comparison rows */}
+          <div className="divide-y divide-[#efedf6] dark:divide-white/[0.06]">
+            {COMPARISON_ROWS.map((row) => (
+              <div
+                key={row.id}
+                className="grid grid-cols-1 transition-colors duration-150 hover:bg-[#fafafe] dark:hover:bg-white/[0.015] sm:grid-cols-[1.05fr_0.95fr_1.15fr]"
+              >
+                <div className="px-4 pt-3.5 pb-1 sm:flex sm:items-center sm:px-6 sm:py-4.5">
+                  <p className="text-[13.5px] font-semibold text-slate-900 dark:text-white">
+                    {row.feature}
+                  </p>
+                </div>
+
+                <div className="px-4 py-1.5 sm:flex sm:items-center sm:px-6 sm:py-4.5">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <m.div
+                      key={`${target}-${row.id}`}
+                      initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16, ease: EASE_OUT }}
+                      className="flex items-center gap-2.5 text-[12.5px] text-slate-500 dark:text-slate-400 sm:text-[13px]"
+                    >
+                      <CompetitorIcon level={row[target].level} />
+                      <span>{row[target].label}</span>
+                    </m.div>
+                  </AnimatePresence>
+                </div>
+
+                <div className="bg-[#f8f8fe] px-4 pb-3.5 pt-2 dark:bg-[#5a63df]/[0.07] sm:flex sm:items-center sm:border-l sm:border-[#e0e3f2] sm:px-6 sm:py-4.5 dark:sm:border-white/[0.08]">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full bg-[#5a63df] text-white sm:h-5 sm:w-5">
+                      <Check
+                        className="h-2.5 w-2.5 stroke-[2.75] sm:h-3 sm:w-3"
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <span className="text-[13px] font-semibold text-slate-950 dark:text-white sm:text-[13.5px]">
+                      {row.aiPro}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Integrated footer CTA strip */}
+          <div className="flex flex-col items-start justify-between gap-4 border-t border-[#e0e3f2] bg-[#fbfbfe] px-5 py-4 dark:border-white/[0.07] dark:bg-[#111115] sm:flex-row sm:items-center sm:px-6">
+            <p className="text-[13px] text-slate-600 dark:text-slate-400">
+              <span className="font-semibold text-slate-900 dark:text-white">
+                Ready to make the switch?
+              </span>{' '}
+              Try our free practice tools and get estimated band scores instantly.
+            </p>
+            {handlePrimaryCta && (
+              <button
+                type="button"
+                onClick={handlePrimaryCta}
+                className="inline-flex min-h-[44px] w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#5a63df] px-5 text-xs font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#464fc0] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] sm:w-auto cursor-pointer"
+              >
+                <span>Start Free Test</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </m.div>
       </div>
     </SoftSection>

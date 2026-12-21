@@ -143,7 +143,7 @@ function BillingCycleToggle({ billingCycle, setBillingCycle, viewport }) {
           type="button"
           onClick={() => setBillingCycle('monthly')}
           className={cn(
-            'relative z-10 cursor-pointer rounded-full px-6 py-1.5 text-xs font-bold tracking-tight transition-colors duration-200 sm:px-7 sm:py-2 sm:text-[13px]',
+            'relative z-10 inline-flex min-h-[44px] cursor-pointer items-center rounded-full px-6 py-2 text-xs font-bold tracking-tight transition-colors duration-200 sm:min-h-[40px] sm:px-7 sm:text-[13px]',
             billingCycle === 'monthly'
               ? 'text-white'
               : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
@@ -162,7 +162,7 @@ function BillingCycleToggle({ billingCycle, setBillingCycle, viewport }) {
           type="button"
           onClick={() => setBillingCycle('quarterly')}
           className={cn(
-            'relative z-10 flex cursor-pointer items-center gap-2 rounded-full px-5 py-1.5 text-xs font-bold tracking-tight transition-colors duration-200 sm:px-6 sm:py-2 sm:text-[13px]',
+            'relative z-10 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full px-5 py-2 text-xs font-bold tracking-tight transition-colors duration-200 sm:min-h-[40px] sm:px-6 sm:text-[13px]',
             billingCycle === 'quarterly'
               ? 'text-white'
               : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
@@ -180,8 +180,8 @@ function BillingCycleToggle({ billingCycle, setBillingCycle, viewport }) {
             className={cn(
               'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide transition-colors duration-200',
               billingCycle === 'quarterly'
-                ? 'bg-white/20 text-white'
-                : 'bg-[#5a63df]/10 text-[#5a63df] dark:bg-[#5a63df]/20 dark:text-[#a9afff]'
+                ? 'bg-black/10 text-white'
+                : 'bg-[#5a63df]/10 text-[#454fc2] dark:bg-[#5a63df]/20 dark:text-[#a9afff]'
             )}
           >
             Save {EXAM_PASS_DISCOUNT_PERCENT}%
@@ -202,7 +202,7 @@ function BillingCycleToggle({ billingCycle, setBillingCycle, viewport }) {
   );
 }
 
-export default function PricingSection({ handlePrimaryCta, viewport }) {
+export default function PricingSection({ sectionId = 'pricing', handlePrimaryCta, viewport }) {
   const [billingCycle, setBillingCycle] = useState('monthly');
   const { plans, isPricingLoading } = useLandingPricingConfig();
   const sectionRef = useRef(null);
@@ -210,7 +210,7 @@ export default function PricingSection({ handlePrimaryCta, viewport }) {
   return (
     <SoftSection
       ref={sectionRef}
-      id="pricing"
+      id={sectionId}
       className="scroll-mt-24 bg-white dark:bg-[#08080a] border-t border-slate-200/60 dark:border-white/5 py-10 lg:py-14"
     >
       <div className="absolute inset-0 z-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-size-[24px_24px] mask-[radial-gradient(ellipse_70%_70%_at_50%_50%,#000_20%,transparent_100%)]" />

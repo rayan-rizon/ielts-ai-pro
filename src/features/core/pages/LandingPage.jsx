@@ -216,7 +216,7 @@ function sectionIdFromHash(hash) {
   }
 }
 
-export default function LandingPage() {
+export default function LandingPage({ workspace, footer, heroFilm, noIndex = false }) {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
   const { user, loading: authLoading, authCheckComplete } = useAuth();
@@ -258,11 +258,23 @@ export default function LandingPage() {
   useEffect(() => {
     const target = sectionIdFromHash(window.location.hash);
     if (!target) return undefined;
-    const frame = requestAnimationFrame(() => smoothScrollToSection(target));
+    const frame = requestAnimationFrame(() => {
+      const example = document.getElementById(target);
+      if (example?.closest('.workspace-v2')) {
+        example.scrollIntoView({ behavior: 'instant', block: 'start' });
+      } else {
+        smoothScrollToSection(target);
+      }
+    });
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  useEffect(() => prefetchWhenIdle(DEFERRED_MODULES), []);
+  // The workspace already mounts its own sections and footer. Do not fetch
+  // the original homepage illustrations and components in the background.
+  const isWorkspace = Boolean(workspace);
+  useEffect(() => {
+    if (!isWorkspace) return prefetchWhenIdle(DEFERRED_MODULES);
+  }, [isWorkspace]);
   // Each section shows its own reload card when its code is gone after a
   // deployment, so the global handler must not reload the page under it.
   useEffect(() => ownChunkErrors(DEFERRED_MODULE_FILES), []);
@@ -292,6 +304,34 @@ export default function LandingPage() {
     smoothScrollToSection('pricing');
   };
 
+  const pageBody = (
+    <>
+      <main data-oid="ac5n:fg">
+        <HeroSection
+          heroFilm={heroFilm}
+          showLearnerProof={!workspace}
+          handlePricing={handlePricing}
+          handlePrimaryCta={handlePrimaryCta}
+          isSignedIn={isSignedIn}
+          data-oid="fmlzvda"
+        />
+
+        <LandingSections
+          workspace={workspace}
+          handlePricing={handlePricing}
+          handlePricingCta={handlePricingCta}
+          handlePrimaryCta={handlePrimaryCta}
+        />
+      </main>
+
+      {footer ?? (
+        <DeferredSection reserve={RESERVE.footer} eager={Boolean(workspace)}>
+          <Footer />
+        </DeferredSection>
+      )}
+    </>
+  );
+
   return (
     <>
       <DocumentHead
@@ -300,15 +340,20 @@ export default function LandingPage() {
         canonicalUrl="https://www.ieltsai.pro/"
         keywords="AI IELTS preparation, IELTS writing checker, IELTS speaking practice, IELTS practice test, IELTS mock test online, IELTS band score calculator, free IELTS practice tests"
         structuredData={getStructuredData()}
+        noIndex={noIndex}
         data-oid="r0p_zrs"
       />
 
       <div
-        className="min-h-screen overflow-x-hidden font-sans antialiased text-foreground bg-background"
+        className={
+          workspace
+            ? 'min-h-screen overflow-x-clip font-sans antialiased text-foreground bg-background'
+            : 'min-h-screen overflow-x-hidden font-sans antialiased text-foreground bg-background'
+        }
         data-oid="u8d7_ia"
       >
         <div className="relative" data-oid="gta.rl:">
-          <PrimaryGlow data-oid="gcc789r" />
+          {!workspace && <PrimaryGlow data-oid="gcc789r" />}
 
           <Navbar
             isDark={theme === 'dark'}
@@ -316,77 +361,102 @@ export default function LandingPage() {
             handlePricing={handlePricing}
             handlePrimaryCta={handlePrimaryCta}
             isSignedIn={isSignedIn}
+            showScrollProgress={!workspace}
             data-oid=":.wx3iw"
           />
 
-          <main data-oid="ac5n:fg">
-            <HeroSection
-              handlePricing={handlePricing}
-              handlePrimaryCta={handlePrimaryCta}
-              isSignedIn={isSignedIn}
-              data-oid="fmlzvda"
-            />
-
-            <DeferredSection
-              id="features"
-              className="scroll-mt-28"
-              reserve={RESERVE.features}
-              wrap={MotionProvider}
-            >
-              <FeaturesSection viewport={viewport} />
-            </DeferredSection>
-
-            <DeferredSection
-              id="how-it-works"
-              className="scroll-mt-28"
-              reserve={RESERVE.howItWorks}
-              wrap={MotionProvider}
-            >
-              <HowItWorksSection viewport={viewport} />
-            </DeferredSection>
-
-            <DeferredSection
-              id="comparison"
-              className="scroll-mt-28"
-              reserve={RESERVE.comparison}
-              wrap={MotionProvider}
-            >
-              <ComparisonSection viewport={viewport} handlePrimaryCta={handlePrimaryCta} />
-            </DeferredSection>
-
-            <DeferredSection
-              id="pricing"
-              className="scroll-mt-28"
-              reserve={RESERVE.pricing}
-              wrap={MotionProvider}
-            >
-              <PricingSection handlePrimaryCta={handlePricingCta} viewport={viewport} />
-            </DeferredSection>
-
-            <DeferredSection
-              id="faq"
-              className="scroll-mt-28"
-              reserve={RESERVE.faq}
-              wrap={MotionProvider}
-            >
-              <FAQSection faqs={faqs} viewport={viewport} />
-            </DeferredSection>
-
-            <DeferredSection id="cta" reserve={RESERVE.cta} wrap={MotionProvider}>
-              <CTABanner
-                handlePricing={handlePricing}
-                handlePrimaryCta={handlePrimaryCta}
-                viewport={viewport}
-              />
-            </DeferredSection>
-          </main>
-
-          <DeferredSection reserve={RESERVE.footer}>
-            <Footer />
-          </DeferredSection>
+          {workspace ? (
+            <div id="v2-smooth-wrapper">
+              <div id="v2-smooth-content">{pageBody}</div>
+            </div>
+          ) : (
+            pageBody
+          )}
         </div>
         <CookieConsent data-oid="cp1ushb" />
       </div>
+    </>
+  );
+}
+
+function LandingSections({ workspace, handlePricing, handlePricingCta, handlePrimaryCta }) {
+  const navigate = useNavigate();
+  // Resolve all intervening sections for incoming deep links. Ordinary visits
+  // can defer the pricing, comparison and FAQ code until the visitor approaches.
+  const eager = Boolean(workspace && window.location.hash);
+  // In the preview only the persistent deferred wrappers own scroll anchors.
+  const innerId = workspace ? null : undefined;
+  return (
+    <>
+      {workspace ?? (
+        <>
+          <DeferredSection
+            id="features"
+            className="scroll-mt-28"
+            reserve={RESERVE.features}
+            wrap={MotionProvider}
+          >
+            <FeaturesSection viewport={viewport} />
+          </DeferredSection>
+
+          <DeferredSection
+            id="how-it-works"
+            className="scroll-mt-28"
+            reserve={RESERVE.howItWorks}
+            wrap={MotionProvider}
+          >
+            <HowItWorksSection viewport={viewport} />
+          </DeferredSection>
+        </>
+      )}
+      <DeferredSection
+        id="comparison"
+        className="scroll-mt-28"
+        reserve={RESERVE.comparison}
+        wrap={MotionProvider}
+        eager={eager}
+      >
+        <ComparisonSection
+          sectionId={innerId}
+          viewport={viewport}
+          handlePrimaryCta={handlePrimaryCta}
+        />
+      </DeferredSection>
+      <DeferredSection
+        id="pricing"
+        className="scroll-mt-28"
+        reserve={RESERVE.pricing}
+        wrap={MotionProvider}
+        eager={eager}
+      >
+        <PricingSection
+          sectionId={innerId}
+          handlePrimaryCta={handlePricingCta}
+          viewport={viewport}
+        />
+      </DeferredSection>
+      <DeferredSection
+        id="faq"
+        className="scroll-mt-28"
+        reserve={RESERVE.faq}
+        wrap={MotionProvider}
+        eager={eager}
+      >
+        <FAQSection
+          sectionId={innerId}
+          handlePrimaryCta={workspace ? () => navigate('/contact') : undefined}
+          faqs={faqs}
+          viewport={viewport}
+        />
+      </DeferredSection>
+      <DeferredSection id="cta" reserve={RESERVE.cta} wrap={MotionProvider} eager={eager}>
+        <CTABanner
+          floatAction={!workspace}
+          handlePricing={handlePricing}
+          handlePrimaryCta={handlePrimaryCta}
+          viewport={viewport}
+        />
+      </DeferredSection>
     </>
   );
 }

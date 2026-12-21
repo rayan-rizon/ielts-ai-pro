@@ -156,7 +156,7 @@ const ActiveUsersKpi = ({ kpis, displayDays }) => {
         comparisonReady ? (
           <Delta value={active.value ?? active.wau} previous={active.prev} />
         ) : (
-          <span className={cn(MICRO, 'text-stone-400 dark:text-stone-500')}>
+          <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400')}>
             {hasExactCalendarMetrics ? 'baseline building' : 'history pending'}
           </span>
         )
@@ -683,9 +683,7 @@ const RetentionCell = ({ cohort, week }) => {
             className={cn(
               NUM,
               'text-[10px] font-bold',
-              !isMature || percentage === 0
-                ? 'text-stone-400 dark:text-stone-600'
-                : 'text-stone-800 dark:text-stone-50'
+              !isMature || percentage === 0 ? 'text-stone-500' : 'text-stone-800 dark:text-stone-50'
             )}
           >
             {isMature ? `${percentage}%` : '—'}
@@ -1196,7 +1194,7 @@ const MarketRankingList = ({ visibleMarkets }) => (
             <span
               className={cn(
                 NUM,
-                'w-3.5 shrink-0 text-center text-[10px] font-bold text-stone-400 dark:text-stone-500'
+                'w-3.5 shrink-0 text-center text-[10px] font-bold text-stone-500 dark:text-stone-400'
               )}
             >
               {index + 1}
@@ -1230,7 +1228,7 @@ const MarketRankingList = ({ visibleMarkets }) => (
             >
               {market.signups ?? 0}
             </span>
-            <span className={cn(MICRO, 'text-stone-400 dark:text-stone-500')}>signups</span>
+            <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400')}>signups</span>
           </div>
         </div>
         <div
@@ -1337,7 +1335,7 @@ const PlatformRow = ({
               : 'font-extrabold text-stone-900 dark:text-stone-50'
           )}
         >
-          {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-stone-400 dark:text-stone-500" />}
+          {Icon && <Icon className="h-3.5 w-3.5 shrink-0 text-stone-500 dark:text-stone-400" />}
           <span className="truncate">{label}</span>
         </span>
         <div
@@ -1359,7 +1357,7 @@ const PlatformRow = ({
             NUM,
             'text-right font-bold',
             count === 0
-              ? 'text-stone-400 dark:text-stone-500'
+              ? 'text-stone-500 dark:text-stone-400'
               : sub
                 ? 'text-stone-700 dark:text-stone-200'
                 : 'text-stone-900 dark:text-stone-50'
@@ -1370,7 +1368,7 @@ const PlatformRow = ({
         <span
           className={cn(
             NUM,
-            'text-right text-[10px] font-semibold text-stone-400 dark:text-stone-500'
+            'text-right text-[10px] font-semibold text-stone-500 dark:text-stone-400'
           )}
         >
           {sharePct}%
@@ -1494,7 +1492,7 @@ const PlatformUsagePanel = ({ usage, displayDays }) => {
               {Number(unattributed).toLocaleString()} active learners not attributed yet
             </p>
             {startedOn && (
-              <span className={cn(MICRO, 'text-stone-400 dark:text-stone-500')}>
+              <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400')}>
                 Tracking since {startedOn}
               </span>
             )}

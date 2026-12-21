@@ -261,7 +261,7 @@ const SpeakingTestEditor = ({ initialData, onSave, onCancel, theme }) => {
 
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-extrabold tracking-tight flex items-center gap-2 text-stone-900 dark:text-stone-50">
-              <Mic className="w-4 h-4 text-stone-400 dark:text-stone-500" /> Speaking Parts
+              <Mic className="w-4 h-4 text-stone-500 dark:text-stone-400" /> Speaking Parts
             </h2>
             <AdminButton variant="outline" size="sm" onClick={addPart}>
               <Plus className="w-3.5 h-3.5" /> Add Part
@@ -297,7 +297,7 @@ const SpeakingTestEditor = ({ initialData, onSave, onCancel, theme }) => {
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="flex items-center gap-1 bg-white dark:bg-[#131315] px-2 py-1 rounded-md border border-stone-200/80 dark:border-white/[0.07]">
-                        <Clock className="w-3 h-3 text-stone-400 dark:text-stone-500" />
+                        <Clock className="w-3 h-3 text-stone-500 dark:text-stone-400" />
                         <Input
                           type="number"
                           value={part.duration_minutes}
@@ -306,7 +306,7 @@ const SpeakingTestEditor = ({ initialData, onSave, onCancel, theme }) => {
                           }
                           className="h-5 w-10 text-xs border-0 p-0 text-center focus-visible:ring-0 bg-transparent"
                         />
-                        <span className={cn(MICRO, 'text-stone-400 dark:text-stone-500')}>min</span>
+                        <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400')}>min</span>
                       </div>
                       <button
                         type="button"

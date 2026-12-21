@@ -50,7 +50,6 @@ export const userNavigationItems = [
     title: 'Analytics',
     url: createPageUrl('Analytics'),
     icon: ReiconChart,
-    tourKey: 'analytics',
   },
   { title: 'Pricing', url: createPageUrl('Pricing'), icon: CreditCard },
 ];
@@ -60,13 +59,11 @@ export const learningToolsItems = [
     title: 'Grammar Lab',
     url: createPageUrl('Grammar'),
     icon: FlaskConical,
-    tourKey: 'grammar-lab',
   },
   {
     title: 'Practice Lab',
     url: createPageUrl('SkillLab'),
     icon: ReiconTarget,
-    tourKey: 'practice-lab',
   },
   { title: 'Resources', url: createPageUrl('Resources'), icon: Library },
   { title: 'Vocabulary', url: createPageUrl('Vocabulary'), icon: Brain },

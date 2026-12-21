@@ -121,7 +121,7 @@ export default function BannerPanel({ value, saving, onSave }) {
               />
             </div>
           ) : (
-            <p className="py-6 text-center text-[11px] font-semibold text-stone-400 dark:text-stone-500">
+            <p className="py-6 text-center text-[11px] font-semibold text-stone-500 dark:text-stone-400">
               Write a headline or message to preview the banner
             </p>
           )}
@@ -206,7 +206,7 @@ export default function BannerPanel({ value, saving, onSave }) {
               onChange={(audience) => set({ audience })}
               columns={2}
             />
-            <p className="text-[10px] font-medium leading-snug text-stone-400 dark:text-stone-500">
+            <p className="text-[10px] font-medium leading-snug text-stone-500 dark:text-stone-400">
               {draft.audience === 'guests'
                 ? 'Signed-out visitors only — useful for conversion messaging on public pages.'
                 : draft.audience === 'all'
@@ -231,7 +231,7 @@ export default function BannerPanel({ value, saving, onSave }) {
                 onChange={(ends_at) => set({ ends_at })}
               />
             </div>
-            <p className="text-[10px] font-medium leading-snug text-stone-400 dark:text-stone-500">
+            <p className="text-[10px] font-medium leading-snug text-stone-500 dark:text-stone-400">
               Leave both blank to show the banner for as long as it is enabled.
             </p>
           </PanelCard>

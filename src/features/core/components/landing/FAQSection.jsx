@@ -1,179 +1,101 @@
-import React, { memo } from 'react';
+import React, { memo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { m } from 'framer-motion';
-import { ArrowRight, Globe, Headphones, Minus, Plus, Send, Sparkles } from 'lucide-react';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
-import { GlassPanel, SoftSection } from './LandingSection';
-import SkillBadgeStack from './SkillBadgeStack';
-import { WordByWordText } from '@/components/ui/word-by-word-text';
+import { ArrowUpRight, Check, MessageCircleQuestion, Minus, Plus } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { MICRO } from '@/features/dashboard/components/primitives';
+import { SoftSection } from './LandingSection';
 
 const reveal = {
-  hidden: { opacity: 0, y: 18 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] } },
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.23, 1, 0.32, 1] } },
 };
 
-function TrustedLearnersCard() {
-  return (
-    <GlassPanel className="relative overflow-hidden isolate transform-gpu mask-[linear-gradient(white,white)] rounded-[22px] p-4 sm:p-4.5 border border-violet-200/80 bg-linear-to-br/srgb from-white via-violet-50/30 to-purple-50/40 dark:border-white/10 dark:bg-linear-to-b/srgb dark:from-[#131315] dark:via-[#131315] dark:to-[#131315] shadow-[0_12px_32px_-15px_rgba(109,85,238,0.12)] dark:shadow-none backdrop-blur-xl dark:backdrop-blur-none transition-all duration-300 hover:border-violet-300 hover:shadow-[0_16px_38px_-12px_rgba(109,85,238,0.18)] dark:hover:border-violet-400/40">
-      <div className="pointer-events-none absolute right-0 top-0 h-32 w-32 rounded-full bg-violet-400/10 blur-2xl dark:bg-[#5a63df]/10" />
+function FAQSection({ sectionId = 'faq', faqs = [], viewport, handlePrimaryCta }) {
+  const navigate = useNavigate();
+  const [openIndex, setOpenIndex] = useState(0);
 
-      <div className="relative z-10 flex items-center gap-3">
-        <span className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-linear-to-tr/srgb from-[#6d55e8] to-[#8b5cf6] text-white shadow-sm shadow-violet-500/30 dark:shadow-none">
-          <Globe className="h-4.5 w-4.5" />
-        </span>
-        <h4 className="text-xs sm:text-sm font-extrabold tracking-tight text-[#0f172a] dark:text-slate-100">
-          IELTS Practice Across Four Skills
-        </h4>
-      </div>
+  const handleSupport = () => {
+    if (handlePrimaryCta) {
+      handlePrimaryCta();
+      return;
+    }
+    navigate('/contact');
+  };
 
-      <div className="relative z-10 mt-3 grid grid-cols-2 gap-3 rounded-xl bg-white/90 dark:bg-white/4 p-2.5 px-3.5 border border-violet-100 dark:border-white/10 shadow-xs dark:shadow-none backdrop-blur-md dark:backdrop-blur-none">
-        <div className="pr-2">
-          <b className="block text-xl sm:text-2xl font-black tracking-tight text-[#6d55e8] dark:text-violet-300">
-            Four
-          </b>
-          <span className="mt-0.5 block text-[11px] font-bold text-slate-500 dark:text-slate-400">
-            IELTS Skills
-          </span>
-        </div>
-        <div className="pl-3.5 border-l border-violet-100 dark:border-violet-500/30">
-          <b className="block text-xl sm:text-2xl font-black tracking-tight text-[#0f172a] dark:text-white">
-            0–9
-          </b>
-          <span className="mt-0.5 block text-[11px] font-bold text-slate-500 dark:text-slate-400">
-            Estimated Band Scale
-          </span>
-        </div>
-      </div>
-
-      <div className="relative z-10 mt-3 flex items-center gap-2.5 pt-0.5">
-        <SkillBadgeStack size="sm" />
-        <span className="text-[11px] font-semibold leading-tight text-slate-600 dark:text-slate-300">
-          Build a routine around your target band and completed practice
-        </span>
-      </div>
-    </GlassPanel>
-  );
-}
-
-function StillNeedHelpCard({ handlePrimaryCta }) {
-  return (
-    <div className="relative pb-2">
-      <GlassPanel className="relative overflow-hidden isolate rounded-[24px] border border-[#e2e5fa] bg-white/95 p-5 sm:p-6 pr-28 sm:pr-36 shadow-[0_18px_45px_-22px_rgba(79,66,220,0.20)] backdrop-blur-md transition-all duration-300 dark:border-white/10 dark:bg-linear-to-b/srgb dark:from-[#131315] dark:to-[#131315] dark:backdrop-blur-none">
-        <div className="flex gap-4 items-start">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#ded9ff] bg-[#f2f0ff] text-[#6256ef] shadow-sm dark:border-violet-500/20 dark:bg-violet-950/60 dark:text-violet-300">
-            <Headphones className="h-5.5 w-5.5 stroke-[2.2]" />
-          </span>
-          <div>
-            <h3 className="text-base sm:text-lg font-black text-[#101836] dark:text-white">
-              Still need help?
-            </h3>
-            <p className="mt-0.5 text-xs sm:text-[13px] font-medium text-[#56617f] dark:text-slate-400">
-              Our support team is just a message away.
-            </p>
-            <button
-              type="button"
-              onClick={handlePrimaryCta}
-              className="mt-3.5 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#6256ef] hover:bg-[#5246e0] active:scale-[0.97] px-5 text-xs font-black text-white shadow-md shadow-[#6256ef]/25 transition-all duration-200 cursor-pointer"
-            >
-              <span>Contact Support</span>
-              <ArrowRight className="h-4 w-4 stroke-[2.5]" />
-            </button>
-          </div>
-        </div>
-      </GlassPanel>
-
-      {/* Floating Tape Sticky Note */}
-      <div className="absolute right-2 -bottom-1 sm:right-4 z-20 rotate-3 transition hover:rotate-0 duration-300 select-none">
-        <div className="relative rounded-2xl border border-[#ded9ff] bg-linear-to-b/srgb from-[#f6f4ff] to-[#eae5ff] p-3 pb-3.5 shadow-lg shadow-[#6256ef]/15 dark:border-violet-500/30 dark:from-violet-950 dark:to-indigo-950 w-[112px] text-center">
-          <div className="absolute -top-2.5 left-1/2 -translate-x-1/2 w-8 h-3 bg-white/90 dark:bg-white/20 border border-black/5 rounded-xs rotate-1 shadow-2xs" />
-          <span className="font-handwritten text-[12px] font-black text-[#5e50ee] dark:text-violet-200 block leading-tight">
-            We&apos;re here for you! 💜
-          </span>
-        </div>
-        <svg
-          className="absolute -left-9 -bottom-6 w-14 h-10 text-[#6256ef]/40 dark:text-violet-400/50 hidden sm:block"
-          fill="none"
-          viewBox="0 0 50 30"
-        >
-          <path
-            d="M10 5 C 25 25, 45 25, 45 25"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeDasharray="3 3"
-            strokeLinecap="round"
-          />
-        </svg>
-      </div>
-    </div>
-  );
-}
-
-function FAQAccordionItem({ faq, index }) {
-  return (
-    <AccordionItem
-      value={`item-${index}`}
-      className="group overflow-hidden rounded-[20px] border border-[#e1e5f1] bg-white/72 px-5 shadow-[0_16px_45px_-34px_rgba(38,50,105,.6)] backdrop-blur-2xl transition-all duration-300 data-[state=open]:border-[#bdb7ff] data-[state=open]:bg-white/82 dark:border-white/10 dark:bg-white/3 dark:backdrop-blur-none dark:hover:border-violet-500/30 dark:hover:bg-white/5 dark:data-[state=open]:border-violet-500/40 dark:data-[state=open]:bg-white/6 dark:data-[state=open]:shadow-none sm:px-6"
-    >
-      <AccordionTrigger className="group py-5 text-left text-[15px] font-extrabold tracking-[-.02em] text-[#14213b] hover:no-underline dark:text-slate-100 sm:text-base [&>svg]:text-[#938fe3] dark:[&>svg]:text-violet-400">
-        <span className="flex items-center gap-4 pr-4">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f0edff] text-[#5d4fe5] dark:bg-violet-500/20 dark:text-violet-300 dark:border dark:border-violet-500/30 group-data-[state=open]:bg-[#5d4fe5] group-data-[state=open]:text-white dark:group-data-[state=open]:bg-violet-600 dark:group-data-[state=open]:text-white transition-colors duration-200">
-            <Plus className="h-4 w-4 group-data-[state=open]:hidden" />
-            <Minus className="hidden h-4 w-4 group-data-[state=open]:block" />
-          </span>
-          {faq.q}
-        </span>
-      </AccordionTrigger>
-      <AccordionContent className="pb-6 pl-13 pr-8 text-sm font-medium leading-7 text-[#5e6a7e] dark:text-slate-300 sm:text-[15px]">
-        {faq.a}
-      </AccordionContent>
-    </AccordionItem>
-  );
-}
-
-function FAQSection({ faqs, viewport, handlePrimaryCta }) {
   return (
     <SoftSection
-      id="faq"
-      className="scroll-mt-24 bg-white dark:bg-[#08080a] py-16 md:py-24 relative overflow-hidden"
-      data-oid="_3z_paz"
+      id={sectionId}
+      aria-labelledby="faq-heading"
+      className="scroll-mt-24 bg-white dark:bg-[#09090b] py-12 md:py-20"
     >
-      {/* Dark mode background glow accents */}
-      <div className="pointer-events-none absolute left-1/4 top-1/3 -translate-y-1/2 h-96 w-96 rounded-full bg-violet-600/10 blur-[120px] dark:block hidden dark:bg-[#5a63df]/10" />
-      <div className="pointer-events-none absolute right-1/4 bottom-10 h-80 w-80 rounded-full bg-indigo-600/10 blur-[100px] dark:block hidden dark:bg-[#5a63df]/8" />
-
-      <div className="relative z-10 mx-auto max-w-[1380px] px-5 md:px-8">
-        <div className="grid items-start gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 xl:gap-16">
+      <div className="mx-auto max-w-[1220px] px-5 md:px-8">
+        <div className="grid items-start gap-8 lg:grid-cols-[0.42fr_0.58fr] lg:gap-14 xl:gap-16">
           <m.div
             initial="hidden"
             whileInView="show"
             viewport={viewport}
-            variants={{ show: { transition: { staggerChildren: 0.1 } } }}
+            variants={{ show: { transition: { staggerChildren: 0.08 } } }}
+            className="lg:sticky lg:top-24"
           >
-            <h2 className="text-balance text-[clamp(2.25rem,4vw,3.75rem)] font-black leading-[1.04] tracking-[-0.045em] text-[#07142f] dark:text-white">
-              <WordByWordText text="Questions before" startIndex={0} />{' '}
-              <span className="text-[#5a63df] dark:text-[#8f96ff]">
-                <WordByWordText text="you start?" startIndex={2} />
-              </span>
-            </h2>
-
+            <m.p variants={reveal} className={cn(MICRO, 'text-[#5a63df] dark:text-[#a9b1ff]')}>
+              FAQ
+            </m.p>
+            <m.h2
+              id="faq-heading"
+              variants={reveal}
+              className="mt-3 text-3xl font-bold leading-[1.08] tracking-[-0.03em] text-slate-950 dark:text-white sm:text-[2.15rem] xl:text-[2.35rem]"
+            >
+              Common questions,
+              <br className="hidden sm:block" /> answered plainly.
+            </m.h2>
             <m.p
               variants={reveal}
-              className="mt-6 max-w-md text-[15px] font-medium leading-relaxed text-[#59657a] dark:text-slate-300"
+              className="mt-4 max-w-xs text-[15px] leading-relaxed text-slate-600 dark:text-slate-400"
             >
-              Everything you need to know about IELTS Ai Pro—from features to plans. Can&apos;t find
-              what you&apos;re looking for? We&apos;re here to help!
+              How free practice, AI feedback, and band estimates work before you sign up.
             </m.p>
 
-            <m.div variants={reveal} className="mt-5">
-              <TrustedLearnersCard />
+            {/* Quiet FAQ-related Q&A dialogue motif */}
+            <m.div
+              variants={reveal}
+              className="mt-5 hidden max-w-[296px] space-y-2.5 lg:mt-7 lg:block"
+              aria-hidden="true"
+            >
+              <div className="flex items-center gap-2.5 rounded-xl border border-[#e4e2f0] bg-[#fbfbfe] px-3.5 py-2.5 dark:border-white/[0.08] dark:bg-white/[0.03]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#efeffc] text-[#5a63df] dark:bg-[#5a63df]/20 dark:text-[#a9b1ff]">
+                  <MessageCircleQuestion className="h-3.5 w-3.5 stroke-[2]" />
+                </span>
+                <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Is it free to start?
+                </span>
+              </div>
+
+              <div className="ml-6 flex items-center gap-2.5 rounded-xl border border-[#5a63df]/20 bg-[#f6f6fe] px-3.5 py-2.5 dark:border-[#8f96ff]/25 dark:bg-[#5a63df]/[0.12]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#5a63df] text-white">
+                  <Check className="h-3.5 w-3.5 stroke-[2.5]" />
+                </span>
+                <span className="text-xs font-medium text-slate-800 dark:text-slate-200">
+                  Yes — all four skills included.
+                </span>
+              </div>
             </m.div>
 
-            <m.div variants={reveal} className="mt-4 relative">
-              <StillNeedHelpCard handlePrimaryCta={handlePrimaryCta} />
+            <m.div
+              variants={reveal}
+              className="mt-7 hidden border-t border-[#e4e2f0] pt-5 dark:border-white/[0.08] lg:block"
+            >
+              <p className="text-sm text-slate-600 dark:text-[#a1a1aa]">
+                Still unsure about a plan or feature?
+              </p>
+              <button
+                type="button"
+                onClick={handleSupport}
+                className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#5a63df] transition-colors duration-150 hover:text-[#464fc0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] focus-visible:ring-offset-2 dark:text-[#a3a9ff] dark:hover:text-white dark:focus-visible:ring-offset-[#09090b] cursor-pointer"
+              >
+                <span>Talk to support</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </button>
             </m.div>
           </m.div>
 
@@ -181,20 +103,86 @@ function FAQSection({ faqs, viewport, handlePrimaryCta }) {
             initial="hidden"
             whileInView="show"
             viewport={viewport}
-            variants={{ show: { transition: { staggerChildren: 0.07 } } }}
+            variants={reveal}
+            className="border-t border-[#e4e2f0] dark:border-white/[0.08]"
           >
-            <Accordion type="single" collapsible defaultValue="item-0" className="space-y-3">
-              {faqs.map((faq, index) => (
-                <m.div key={faq.q} variants={reveal}>
-                  <FAQAccordionItem faq={faq} index={index} />
-                </m.div>
-              ))}
-            </Accordion>
-            <Send className="ml-auto mt-5 h-9 w-9 -rotate-12 text-[#7bd6c7] dark:text-teal-300 opacity-85" />
+            {faqs.map((faq, index) => {
+              const isOpen = openIndex === index;
+              const panelId = `faq-panel-${index}`;
+              const triggerId = `faq-trigger-${index}`;
+
+              return (
+                <div key={faq.q} className="border-b border-[#e4e2f0] dark:border-white/[0.08]">
+                  <h3 className="m-0">
+                    <button
+                      id={triggerId}
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => setOpenIndex(isOpen ? null : index)}
+                      className="flex min-h-[56px] w-full items-center justify-between gap-6 py-5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5a63df] cursor-pointer"
+                    >
+                      <span
+                        className={cn(
+                          'text-[15px] font-semibold tracking-[-0.015em] transition-colors duration-150 sm:text-base',
+                          isOpen
+                            ? 'text-[#5a63df] dark:text-[#a9b1ff]'
+                            : 'text-slate-900 hover:text-slate-950 dark:text-slate-100 dark:hover:text-white'
+                        )}
+                      >
+                        {faq.q}
+                      </span>
+                      <span
+                        className={cn(
+                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors duration-150',
+                          isOpen
+                            ? 'border-[#5a63df] bg-[#5a63df] text-white dark:border-[#8f96ff] dark:bg-[#5a63df]'
+                            : 'border-[#e4e2f0] text-slate-500 dark:border-white/15 dark:text-slate-400'
+                        )}
+                        aria-hidden="true"
+                      >
+                        {isOpen ? (
+                          <Minus className="h-3.5 w-3.5 stroke-[2.2]" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5 stroke-[2.2]" />
+                        )}
+                      </span>
+                    </button>
+                  </h3>
+
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={triggerId}
+                    className={cn(
+                      'grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
+                      isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                    )}
+                  >
+                    <div className="overflow-hidden">
+                      <p className="max-w-[64ch] pb-6 pr-10 text-[15px] leading-[1.68] text-slate-600 dark:text-slate-300">
+                        {faq.a}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            <div className="flex items-center justify-between gap-4 pt-5 lg:hidden">
+              <p className="text-sm text-slate-600 dark:text-[#a1a1aa]">
+                Still unsure about a plan?
+              </p>
+              <button
+                type="button"
+                onClick={handleSupport}
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 text-sm font-semibold text-[#5a63df] dark:text-[#a3a9ff] cursor-pointer"
+              >
+                <span>Talk to support</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </m.div>
         </div>
-
-        <Sparkles className="pointer-events-none absolute left-[42%] top-44 hidden h-7 w-7 text-[#77d7c8] dark:text-teal-300 opacity-80 lg:block" />
       </div>
     </SoftSection>
   );

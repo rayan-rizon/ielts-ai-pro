@@ -1483,7 +1483,7 @@ const ReadingTestEditor = ({ initialData, onSave, onCancel, theme }) => {
           <Eye className="w-3.5 h-3.5" /> Full preview
         </AdminButton>
         <div className="flex items-center gap-1.5 px-2.5 h-7 rounded-md border border-stone-200/80 dark:border-white/[0.07] bg-stone-50 dark:bg-white/3 shrink-0">
-          <span className={cn(MICRO, 'text-stone-400 dark:text-stone-500')}>Format</span>
+          <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400')}>Format</span>
           <ReadingEditorSelect
             label="Test format"
             value={passageMetadata.test_format}
@@ -1728,7 +1728,7 @@ const ReadingTestEditor = ({ initialData, onSave, onCancel, theme }) => {
                     data-oid="3vn-ppr"
                   >
                     <FileText
-                      className="w-6 h-6 text-stone-400 dark:text-stone-500"
+                      className="w-6 h-6 text-stone-500 dark:text-stone-400"
                       data-oid="e3c1bq2"
                     />
                   </div>
@@ -1740,7 +1740,7 @@ const ReadingTestEditor = ({ initialData, onSave, onCancel, theme }) => {
                       No questions added yet
                     </p>
                     <p
-                      className="text-stone-400 dark:text-stone-500 text-xs max-w-xs mx-auto"
+                      className="text-stone-500 dark:text-stone-400 text-xs max-w-xs mx-auto"
                       data-oid="90-zer:"
                     >
                       Start by adding a question group to creating your test structure.

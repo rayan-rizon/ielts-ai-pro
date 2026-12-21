@@ -2,15 +2,10 @@ import React, { useState } from 'react';
 import Minus from 'lucide-react/icons/minus';
 import Plus from 'lucide-react/icons/plus';
 import Info from 'lucide-react/icons/info';
+import { cn } from '@/lib/cn';
 import { RAW_SCORE_TABLES, rawScoreToBand, tableRows } from './calculatorData';
-import {
-  panelClass,
-  railLabelClass,
-  segmentActiveClass,
-  segmentBaseClass,
-  segmentIdleClass,
-} from './calculatorStyles';
-import { NUM, MICRO, MUTED } from '@/features/dashboard/components/primitives.jsx';
+import { panelClass } from './calculatorStyles';
+import { NUM, MICRO } from '@/features/dashboard/components/primitives.jsx';
 
 const TEST_KEYS = ['listening', 'readingAcademic', 'readingGeneral'];
 
@@ -21,9 +16,9 @@ function StepButton({ label, icon: Icon, onClick, disabled }) {
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#e4e2f0] bg-white text-slate-600 transition-all duration-150 hover:border-[#5a63df]/40 hover:bg-[#f4f3fb] hover:text-[#5a63df] disabled:cursor-not-allowed disabled:opacity-30 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-white/20 dark:hover:bg-white/10"
+      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#e0e3f2] bg-white text-slate-600 transition-colors duration-150 hover:border-[#5a63df]/45 hover:text-[#5a63df] disabled:cursor-not-allowed disabled:opacity-30 dark:border-white/[0.10] dark:bg-[#1b1b21] dark:text-[#d4d4d8] dark:hover:border-[#a3a9ff]/40 cursor-pointer"
     >
-      <Icon className="h-3.5 w-3.5 stroke-[2.5]" />
+      <Icon className="h-3.5 w-3.5 stroke-[2.25]" />
     </button>
   );
 }
@@ -38,15 +33,15 @@ export default function RawScoreConverter() {
   const clamp = (n) => Math.max(0, Math.min(40, n));
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-12 lg:gap-5">
+    <div className="grid items-start gap-5 lg:grid-cols-12">
       {/* Interactive Conversion Tool */}
-      <section className={`${panelClass} lg:col-span-7`}>
+      <section className={cn(panelClass, 'lg:col-span-7')}>
         <header
           className="border-b border-[#e4e2f0] p-2.5 dark:border-white/[0.07] sm:p-3"
           role="group"
           aria-label="Select test section for conversion"
         >
-          <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#e4e2f0] bg-[#f4f3fb] p-1 dark:border-white/10 dark:bg-[#100f16]">
+          <div className="grid grid-cols-1 gap-1 rounded-xl border border-[#e0e3f2] bg-[#f5f6fc] p-1 dark:border-white/[0.07] dark:bg-[#111115] sm:grid-cols-3">
             {TEST_KEYS.map((key) => {
               const isSelected = testKey === key;
               return (
@@ -55,11 +50,12 @@ export default function RawScoreConverter() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setTestKey(key)}
-                  className={`flex-1 sm:flex-initial rounded-lg px-3 py-1.5 text-xs font-bold transition-all duration-150 ${
+                  className={cn(
+                    'min-h-[38px] rounded-lg px-3 text-xs font-semibold transition-colors duration-150 cursor-pointer',
                     isSelected
-                      ? 'bg-[#5a63df] text-white shadow-xs font-black'
-                      : 'text-slate-600 hover:text-[#5a63df] dark:text-slate-400 dark:hover:text-white'
-                  }`}
+                      ? 'bg-[#5a63df] text-white'
+                      : 'text-slate-600 hover:bg-white hover:text-slate-950 dark:text-[#a1a1aa] dark:hover:bg-white/[0.05] dark:hover:text-white'
+                  )}
                 >
                   {RAW_SCORE_TABLES[key].label}
                 </button>
@@ -68,9 +64,12 @@ export default function RawScoreConverter() {
           </div>
         </header>
 
-        <div className="p-4 sm:p-5">
+        <div className="p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3">
-            <label htmlFor="raw-score-slider" className={`${MICRO} ${MUTED}`}>
+            <label
+              htmlFor="raw-score-slider"
+              className={cn(MICRO, 'text-slate-500 dark:text-[#a1a1aa]')}
+            >
               Correct answers (out of 40)
             </label>
             <div className="flex items-center gap-2">
@@ -81,10 +80,13 @@ export default function RawScoreConverter() {
                 disabled={raw <= 0}
               />
               <span
-                className={`${NUM} w-16 text-center text-2xl font-black text-slate-900 dark:text-white`}
+                className={cn(
+                  NUM,
+                  'w-16 text-center text-2xl font-bold text-slate-950 dark:text-[#f4f4f5]'
+                )}
               >
                 {raw}
-                <span className="text-xs font-bold text-slate-400 dark:text-slate-500">/40</span>
+                <span className="text-xs font-medium text-slate-400 dark:text-[#71717a]">/40</span>
               </span>
               <StepButton
                 label="One more correct answer"
@@ -103,13 +105,16 @@ export default function RawScoreConverter() {
             step="1"
             value={raw}
             onChange={(e) => setRaw(parseInt(e.target.value, 10))}
-            className="calc-range mt-4 h-1.5 w-full cursor-pointer appearance-none rounded-full"
+            className="calc-range mt-5 h-1.5 w-full cursor-pointer appearance-none rounded-full"
             style={{
               background: `linear-gradient(to right, #5a63df 0%, #5a63df ${(raw / 40) * 100}%, var(--calc-track, #e6e8f5) ${(raw / 40) * 100}%)`,
             }}
           />
           <div
-            className={`${NUM} mt-2 flex justify-between text-[10px] font-bold text-slate-400 dark:text-slate-500`}
+            className={cn(
+              NUM,
+              'mt-2 flex justify-between text-[10px] font-medium text-slate-400 dark:text-[#71717a]'
+            )}
           >
             <span>0</span>
             <span>10</span>
@@ -117,31 +122,42 @@ export default function RawScoreConverter() {
             <span>30</span>
             <span>40</span>
           </div>
-        </div>
 
-        {/* Result Callout Box */}
-        <div
-          className="mx-4 mb-4 flex items-center gap-4 rounded-xl border border-[#e4e2f0] bg-[#f9f8fe] p-3.5 dark:border-white/[0.07] dark:bg-white/[0.03] sm:mx-5"
-          aria-live="polite"
-        >
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#5a63df] text-white shadow-2xs">
-            <strong className={`${NUM} text-xl font-black`}>{band.toFixed(1)}</strong>
-          </div>
-          <div className="min-w-0">
-            <span className={`${MICRO} ${MUTED}`}>Estimated Band · {active.label}</span>
-            <p className="mt-0.5 text-xs font-semibold leading-relaxed text-slate-800 dark:text-slate-200 sm:text-[13px]">
-              <strong className={`${NUM} font-black text-slate-900 dark:text-white`}>{raw}</strong>{' '}
-              of 40 correct ≈ Band{' '}
-              <strong className={`${NUM} font-black text-[#5a63df] dark:text-violet-300`}>
+          {/* Crisp high-contrast readout strip */}
+          <div
+            className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-[#e0e3f2] bg-[#fbfbfe] px-5 py-4 dark:border-white/[0.08] dark:bg-[#111115]"
+            aria-live="polite"
+          >
+            <div>
+              <span className={cn(MICRO, 'text-slate-500 dark:text-[#a1a1aa]')}>
+                Estimated Band · {active.label}
+              </span>
+              <p className="mt-1 text-sm font-medium text-slate-700 dark:text-[#d4d4d8]">
+                <strong className={cn(NUM, 'font-bold text-slate-950 dark:text-white')}>
+                  {raw}
+                </strong>{' '}
+                of 40 correct ≈ Band{' '}
+                <strong className={cn(NUM, 'font-bold text-[#5a63df] dark:text-[#a3a9ff]')}>
+                  {band.toFixed(1)}
+                </strong>
+              </p>
+            </div>
+            <div className="flex flex-col items-end rounded-xl bg-[#5a63df] px-4 py-2 text-white">
+              <strong className={cn(NUM, 'text-2xl font-bold leading-none')}>
                 {band.toFixed(1)}
               </strong>
-              .
-            </p>
+              <span className={cn(NUM, 'mt-0.5 text-[10px] font-medium text-white/75')}>
+                {raw}/40
+              </span>
+            </div>
           </div>
         </div>
 
-        <p className="flex items-start gap-2 border-t border-[#f0eff8] px-4 py-3 text-[11px] font-medium leading-relaxed text-slate-500 dark:border-white/[0.05] dark:text-slate-400 sm:px-5">
-          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 stroke-2 text-[#5a63df] dark:text-violet-400" />
+        <p className="flex items-start gap-2 border-t border-[#efedf6] bg-[#fbfbfe] px-5 py-3.5 text-[11px] font-medium leading-relaxed text-slate-500 dark:border-white/[0.07] dark:bg-[#111115] dark:text-[#a1a1aa] sm:px-6">
+          <Info
+            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5a63df] dark:text-[#a3a9ff]"
+            aria-hidden="true"
+          />
           <span>
             {active.note} Typical values — official raw thresholds vary slightly between test
             versions based on difficulty.
@@ -149,31 +165,36 @@ export default function RawScoreConverter() {
         </p>
       </section>
 
-      {/* Reference Table (Sticky on desktop) */}
-      <section className={`${panelClass} lg:col-span-5 lg:sticky lg:top-24 lg:self-start`}>
-        <header className="flex items-center justify-between gap-3 border-b border-[#e4e2f0] px-4 py-3 dark:border-white/[0.07] sm:px-5">
-          <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
-            {active.label} Scale
-          </h3>
-          <span className={`${MICRO} ${MUTED}`}>Correct → Band</span>
+      {/* Balanced Reference Scale */}
+      <section className={cn(panelClass, 'lg:col-span-5 lg:sticky lg:top-24 lg:self-start')}>
+        <header className="flex items-center justify-between gap-3 border-b border-[#e4e2f0] px-5 py-3.5 dark:border-white/[0.07]">
+          <h3 className={cn(MICRO, 'text-slate-900 dark:text-[#f4f4f5]')}>{active.label} scale</h3>
+          <span className={cn(MICRO, 'text-slate-400 dark:text-[#71717a]')}>Correct → Band</span>
         </header>
 
-        <ul className="grid grid-flow-col grid-cols-2 grid-rows-6 gap-x-3 gap-y-1.5 p-3 sm:p-4">
+        <ul className="divide-y divide-[#efedf6] dark:divide-white/[0.06]">
           {rows.map((row) => {
             const isActive = row.band === band.toFixed(1);
             return (
               <li
                 key={row.band}
                 aria-current={isActive ? 'true' : undefined}
-                className={`flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-bold tabular-nums transition-colors duration-150 ${
+                className={cn(
+                  'flex items-center justify-between px-5 py-2.5 text-xs transition-colors duration-150',
                   isActive
-                    ? 'border border-[#ded9ff] bg-[#f2f0ff] text-[#5e50ee] font-black dark:border-violet-500/30 dark:bg-violet-950/40 dark:text-violet-300'
-                    : 'text-slate-600 hover:bg-[#f4f3fb] dark:text-slate-400 dark:hover:bg-white/[0.04]'
-                }`}
+                    ? 'bg-[#f4f4fd] font-bold text-[#464fc0] dark:bg-[#5a63df]/[0.15] dark:text-[#c7ccff]'
+                    : 'text-slate-600 hover:bg-[#fbfbfe] dark:text-[#a1a1aa] dark:hover:bg-white/[0.02]'
+                )}
               >
-                <span>{row.range} correct</span>
+                <span className={NUM}>{row.range} correct</span>
                 <span
-                  className={`${NUM} ${isActive ? 'font-black text-[#5e50ee] dark:text-violet-300' : 'text-slate-900 dark:text-white'}`}
+                  className={cn(
+                    NUM,
+                    'rounded-md px-2 py-0.5 text-[11px] font-bold',
+                    isActive
+                      ? 'bg-[#5a63df] text-white'
+                      : 'bg-[#f4f4fa] text-slate-800 dark:bg-white/[0.06] dark:text-[#d4d4d8]'
+                  )}
                 >
                   Band {row.band}
                 </span>

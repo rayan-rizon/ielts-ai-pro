@@ -17,6 +17,19 @@ const formatRevenue = (revenue = {}) =>
     .map(([currency, amount]) => `${currency} ${Number(amount).toFixed(2)}`)
     .join(' · ') || 'No revenue';
 
+/** The full code always shows: generated codes differ only near the end. */
+const PromoCodeText = ({ code }) => (
+  <span
+    className={cn(
+      NUM,
+      'min-w-0 break-all font-black leading-tight text-stone-900 dark:text-stone-50',
+      code?.length > 10 ? 'text-[11px] tracking-tighter' : 'text-sm'
+    )}
+  >
+    {code}
+  </span>
+);
+
 // AnimatePresence mode="popLayout" measures each child through a ref.
 const PromoCard = forwardRef(function PromoCard(
   { promo, metrics, index, onToggle, onDelete },
@@ -43,9 +56,7 @@ const PromoCard = forwardRef(function PromoCard(
       )}
     >
       <div className="flex items-center justify-between gap-1">
-        <span className={cn(NUM, 'text-sm font-black text-stone-900 dark:text-stone-50 truncate')}>
-          {promo.code}
-        </span>
+        <PromoCodeText code={promo.code} />
         <div className="flex items-center gap-0.5 shrink-0">
           <button
             type="button"
@@ -75,7 +86,7 @@ const PromoCard = forwardRef(function PromoCard(
         {promo.is_signup_offer_template ? `personal offer rule · ${status}` : status}
       </span>
       {(promo.label || promo.marketing_campaign_id) && (
-        <p className="truncate text-[10px] font-bold text-stone-500 dark:text-stone-400">
+        <p className="text-[10px] font-bold leading-snug text-stone-500 dark:text-stone-400">
           {promo.label || 'Campaign-owned offer'}
         </p>
       )}
@@ -101,7 +112,7 @@ const PromoCard = forwardRef(function PromoCard(
               </span>
             )}
           </p>
-          <p className={cn(MICRO, 'text-stone-500 dark:text-stone-400 truncate')}>
+          <p className={cn(MICRO, 'leading-snug text-stone-500 dark:text-stone-400')}>
             {promo.is_signup_offer_template
               ? 'Unique code · 7 days per account'
               : grant

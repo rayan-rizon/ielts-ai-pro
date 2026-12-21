@@ -778,6 +778,21 @@
     --panel-accent-text: 90 99 223;
   }
 
+  /*
+   * Admin sets status words and captions at 9-12px, where the light-mode
+   * values above measure 3.2-3.7:1. Same hues, darkened to pass 4.5:1 on both
+   * the white panels and the stone-100 page. Scoped with :has() on the root so
+   * dialogs and menus portaled to <body> are covered; learner pages keep the
+   * original values. Dark mode lifts only its greys; its signals already pass.
+   */
+  :root:not(.dark):has([data-admin-surface]) {
+    --signal-ok: 15 118 84;
+    --signal-warn: 146 94 16;
+    --signal-fault: 190 52 45;
+    --signal-idle: 113 107 102;
+    --color-stone-500: rgb(113 107 102);
+  }
+
   .dark {
     /* Lifted and slightly desaturated so they read on near-black without glare. */
     --signal-ok: 61 209 155;
@@ -844,6 +859,11 @@
     --border-secondary: hsl(var(--input));
 
     --premium-glow: 239 84% 67% / 0.15;
+  }
+
+  .dark:has([data-admin-surface]) {
+    --signal-idle: 138 131 126;
+    --color-stone-500: rgb(138 131 126);
   }
 
   /* High contrast mode support */

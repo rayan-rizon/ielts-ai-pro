@@ -2,16 +2,12 @@ import React from 'react';
 import { SkeletonBlock, SkeletonHeader, SkeletonRows } from '@/components/admin/ui/primitives';
 import { cn } from '@/lib/cn';
 
-const LINE = 'rounded bg-stone-100 dark:bg-white/5 animate-pulse';
+const LINE = 'rounded bg-stone-200/70 dark:bg-white/[0.06] animate-pulse';
 
 // Mirrors the Institutions page: header, access bar, view tabs and the institutions list.
 export function InstitutionAdminSkeleton() {
   return (
-    <div
-      role="status"
-      aria-label="Loading institutions"
-      className="animate-panel-in min-w-0 space-y-3.5 pb-6"
-    >
+    <div role="status" aria-label="Loading institutions" className="min-w-0 space-y-3.5 pb-6">
       <SkeletonHeader />
       <SkeletonBlock className="h-[74px]" />
       <div className="flex items-center justify-between gap-3">
@@ -27,11 +23,7 @@ export function InstitutionAdminSkeleton() {
 // Mirrors an institution's page: header, section tabs, setup steps, seat ledger, allocations.
 export function InstitutionWorkspaceSkeleton() {
   return (
-    <div
-      role="status"
-      aria-label="Loading institution"
-      className="animate-panel-in min-w-0 space-y-3.5 pb-6"
-    >
+    <div role="status" aria-label="Loading institution" className="min-w-0 space-y-3.5 pb-6">
       <SkeletonHeader />
       <div className="flex gap-4 border-b border-stone-200/80 pb-2.5 dark:border-white/[0.07]">
         {[64, 56, 60, 48, 56].map((width, index) => (

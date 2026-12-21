@@ -1,9 +1,43 @@
-import React from 'react';
+import React, { startTransition, useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import PropTypes from 'prop-types';
 import { getAuthUserId, hasAdminAccess } from '@/features/auth/utils/adminAccess';
 import PremiumLoading from '@/components/ui/PremiumLoading';
+
+/** With the shell loaded, the route opens at once and only the page area waits. */
+const shellIsReady = (preload) => preload.shellReady?.() ?? true;
+
+/**
+ * Fetches the page's code alongside the session check, not after it, and says
+ * when the page can open.
+ *
+ * If the loader is already up, it is held until that code lands as well.
+ * Opening in a transition keeps the same loader on screen while lazy components
+ * resolve; otherwise Suspense swaps in a second one that restarts the animation.
+ */
+const usePreloadedCode = (preload, authPending) => {
+  const [codeReady, setCodeReady] = useState(
+    () => !preload || (!authPending && shellIsReady(preload))
+  );
+
+  useEffect(() => {
+    preload?.();
+  }, [preload]);
+
+  useEffect(() => {
+    if (codeReady || authPending) return undefined;
+    let active = true;
+    preload().finally(() => {
+      if (active) startTransition(() => setCodeReady(true));
+    });
+    return () => {
+      active = false;
+    };
+  }, [codeReady, authPending, preload]);
+
+  return codeReady;
+};
 
 /**
  * ProtectedRoute component that handles:
@@ -17,17 +51,19 @@ const ProtectedRoute = ({
   requireOnboarding = false,
   requirePro = false,
   redirectPath = '/login',
+  preload,
 }) => {
   const { user, loading, isAdmin, authCheckComplete, adminCheckComplete } = useAuth();
   const location = useLocation();
 
   // Wait for auth check to complete — show loading spinner to prevent
   // rendering protected content before Supabase verifies the session
-  if (loading || !authCheckComplete) {
-    return <PremiumLoading fullScreen />;
-  }
+  const authPending =
+    loading || !authCheckComplete || Boolean(adminOnly && user && !adminCheckComplete);
 
-  if (adminOnly && user && !adminCheckComplete) {
+  const codeReady = usePreloadedCode(preload, authPending);
+
+  if (authPending) {
     return <PremiumLoading fullScreen />;
   }
 
@@ -61,6 +97,10 @@ const ProtectedRoute = ({
     // No-op: We keep the prop for backward compatibility but remove the blocking redirect.
   }
 
+  if (!codeReady) {
+    return <PremiumLoading fullScreen />;
+  }
+
   return children;
 };
 
@@ -70,6 +110,7 @@ ProtectedRoute.propTypes = {
   requireOnboarding: PropTypes.bool,
   requirePro: PropTypes.bool,
   redirectPath: PropTypes.string,
+  preload: PropTypes.func,
 };
 
 export default ProtectedRoute;

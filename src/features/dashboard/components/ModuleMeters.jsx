@@ -73,7 +73,7 @@ const ModuleMeters = React.memo(({ stats, recentTests, quickLaunchRef, onboardin
       data-tour="skill-launcher"
       className={cn(
         PANEL,
-        'flex h-full flex-col p-4',
+        'flex h-full scroll-mt-4 flex-col p-4',
         onboardingHighlight === 'quick' &&
           'ring-2 ring-[#5a63df] ring-offset-2 dark:ring-offset-[#08080a]'
       )}

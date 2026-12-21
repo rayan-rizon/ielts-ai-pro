@@ -113,7 +113,7 @@ export const InfoTip = ({ children, label = 'What this means', className }) => (
         type="button"
         aria-label={label}
         className={cn(
-          'inline-grid h-6 w-6 place-items-center -my-1 -mx-0.5 rounded-sm text-stone-400 hover:text-stone-600 dark:text-stone-600 dark:hover:text-stone-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df]',
+          'inline-grid h-6 w-6 place-items-center -my-1 -mx-0.5 rounded-sm text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df]',
           className
         )}
       >
@@ -163,7 +163,9 @@ export const Kpi = ({ label, value, sub, delta, tip, live = false, className }) 
   <div className={cn(PANEL, 'py-2 sm:py-2.5 px-3 sm:px-3.5 min-w-0', className)}>
     <div className="flex items-center gap-1.5 min-w-0">
       {live && <LiveDot />}
-      <p className={cn(MICRO, 'text-stone-500 dark:text-stone-400 truncate')}>{label}</p>
+      <p className={cn(MICRO, 'min-w-0 leading-snug text-stone-500 dark:text-stone-400')}>
+        {label}
+      </p>
       {tip && <InfoTip className="shrink-0">{tip}</InfoTip>}
     </div>
     <div className="flex items-baseline gap-2 mt-1 min-w-0 flex-wrap">
@@ -211,9 +213,9 @@ export const AdminPageHeader = ({
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <h2 className="text-2xl font-extrabold tracking-tight text-stone-900 dark:text-stone-50">
+          <h1 className="text-2xl font-extrabold tracking-tight text-stone-900 dark:text-stone-50">
             {title}
-          </h2>
+          </h1>
           {tip && <InfoTip>{tip}</InfoTip>}
         </div>
         {description && (
@@ -498,7 +500,7 @@ export const StatCell = ({
     >
       <div className="flex min-w-0 items-center gap-1.5">
         {live && <LiveDot />}
-        <p className={cn(MICRO, MUTED, 'truncate')}>{label}</p>
+        <p className={cn(MICRO, MUTED, 'min-w-0 leading-snug')}>{label}</p>
         {tip && <InfoTip className="shrink-0">{tip}</InfoTip>}
       </div>
       <div className="mt-1.5 flex min-h-6 items-center">
@@ -644,7 +646,7 @@ export const DualValue = ({ primary, primaryLabel, secondary, secondaryLabel }) 
  */
 const ADMIN_BUTTON_VARIANTS = {
   primary:
-    'bg-stone-600 dark:bg-stone-600 text-white dark:text-white hover:bg-stone-700 dark:hover:bg-stone-500',
+    'bg-stone-600 dark:bg-stone-600 text-white dark:text-white hover:bg-stone-700 dark:hover:bg-stone-700',
   default: 'bg-[#5a63df] hover:bg-[#4d56d1] text-white shadow-xs focus-visible:ring-[#5a63df]',
   accent: 'bg-[#5a63df] hover:bg-[#4d56d1] text-white shadow-xs focus-visible:ring-[#5a63df]',
   outline:
@@ -761,71 +763,18 @@ export const COLLAPSE = {
   exit: { opacity: 0, height: 0, transition: { duration: 0.2, ease: [0.23, 1, 0.32, 1] } },
 };
 
-/**
- * Instrument-panel skeleton vocabulary — shape-matched placeholders for a
- * page's initial data fetch. These stand in for AdminPageHeader/Kpi/PANEL
- * *before* that real content mounts, so the loading state already reads as
- * "this page, not yet loaded" instead of a generic spinner, and the eventual
- * swap (paired with `.animate-panel-in` from index.css) is a quiet fade into
- * the same layout rather than a shape change. Pure CSS `animate-pulse` —
- * no framer-motion — so it's safe on the Suspense/first-paint critical path.
- */
-export const SkeletonBlock = ({ className }) => (
-  <div
-    className={cn(
-      'rounded-xl border border-stone-200/80 dark:border-white/[0.07] bg-stone-100 dark:bg-white/4 animate-pulse',
-      className
-    )}
-  />
-);
-
-export const SkeletonHeader = () => (
-  <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 w-full">
-    <div className="space-y-2">
-      <div className="h-6 w-40 rounded-md bg-stone-200 dark:bg-white/8 animate-pulse" />
-      <div className="h-3 w-64 rounded bg-stone-100 dark:bg-white/5 animate-pulse" />
-    </div>
-  </div>
-);
-
-export const SkeletonKpiRow = ({ count = 3, className }) => (
-  <div className={cn('grid grid-cols-2 sm:grid-cols-3 gap-3', className)}>
-    {Array.from({ length: count }).map((_, i) => (
-      <SkeletonBlock key={i} className="h-[70px]" />
-    ))}
-  </div>
-);
-
-export const SkeletonRows = ({ count = 5, className }) => (
-  <div className={cn('space-y-2', className)}>
-    {Array.from({ length: count }).map((_, i) => (
-      <div
-        key={i}
-        className="h-11 rounded-lg bg-stone-100 dark:bg-white/4 animate-pulse"
-        style={{ animationDelay: `${i * 40}ms` }}
-      />
-    ))}
-  </div>
-);
+/** Dims a page that is still showing its previous data while newer data loads. */
+export const refreshing = (loading) =>
+  cn('transition-opacity duration-150 ease-out', loading && 'opacity-50');
 
 /**
- * Composite loading state for a whole admin page: header + KPI row +
- * chart/content panels, in this system's proportions. `panels` controls
- * how many chart-shaped blocks render (first one spans 2 columns on large
- * screens, matching the "one big chart, one side panel" layout most admin
- * pages use); pass `rows` for pages whose body is a list/table instead.
+ * Shape-matched placeholders for a page's initial load. Defined in their own
+ * file so the route fallback can use them without this module's dependencies.
  */
-export const AdminPageSkeleton = ({ kpis = 3, panels = 1, rows = 0, className }) => (
-  <div className={cn('animate-panel-in space-y-4 pb-6', className)}>
-    <SkeletonHeader />
-    <SkeletonKpiRow count={kpis} />
-    {panels > 0 && (
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {Array.from({ length: panels }).map((_, i) => (
-          <SkeletonBlock key={i} className={cn('h-64', i === 0 && panels > 1 && 'lg:col-span-2')} />
-        ))}
-      </div>
-    )}
-    {rows > 0 && <SkeletonRows count={rows} />}
-  </div>
-);
+export {
+  AdminPageSkeleton,
+  SkeletonBlock,
+  SkeletonHeader,
+  SkeletonKpiRow,
+  SkeletonRows,
+} from './AdminPageSkeleton';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { RefreshCw, CreditCard, Clock, AlertCircle, Users } from 'lucide-react';
 import { Stat, PANEL, MUTED, TITLE, NUM, MICRO } from '@/features/dashboard/components/primitives';
-import { AdminButton } from '../ui/primitives';
+import { AdminButton, SkeletonBlock } from '../ui/primitives';
 import { formatDateTime } from './billingFormat';
 import { byNewest, matchesSubscription, needsAttention } from './subscriptionPresentation';
 import SubscriptionTable from './SubscriptionTable';
@@ -100,10 +100,10 @@ export default function PaymentOverviewPanel({
         <span className="sr-only">Loading subscription overview</span>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className={`${PANEL} h-24 animate-pulse motion-reduce:animate-none`} />
+            <SkeletonBlock key={i} className="h-24 motion-reduce:animate-none" />
           ))}
         </div>
-        <div className={`${PANEL} h-40 animate-pulse motion-reduce:animate-none`} />
+        <SkeletonBlock className="h-40 motion-reduce:animate-none" />
       </section>
     );
   return (

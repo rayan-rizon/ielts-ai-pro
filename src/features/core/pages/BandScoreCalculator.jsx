@@ -1,33 +1,27 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Calculator from 'lucide-react/icons/calculator';
 import Repeat from 'lucide-react/icons/repeat';
-import Sparkles from 'lucide-react/icons/sparkles';
 import ShieldCheck from 'lucide-react/icons/shield-check';
 import Zap from 'lucide-react/icons/zap';
 import ArrowRight from 'lucide-react/icons/arrow-right';
+import ArrowUpRight from 'lucide-react/icons/arrow-up-right';
 import Plus from 'lucide-react/icons/plus';
 import Minus from 'lucide-react/icons/minus';
-import HelpCircle from 'lucide-react/icons/help-circle';
-import Headphones from 'lucide-react/icons/headphones';
 import Check from 'lucide-react/icons/check';
-import Target from 'lucide-react/icons/target';
-import LineChart from 'lucide-react/icons/line-chart';
-import Star from 'lucide-react/icons/star';
+import BookOpen from 'lucide-react/icons/book-open';
+import Headphones from 'lucide-react/icons/headphones';
+import PenLine from 'lucide-react/icons/pen-line';
+import Mic from 'lucide-react/icons/mic';
 import PublicNavbar from '@/features/core/components/landing/PublicNavbar';
 import DocumentHead from '@/components/shared/DocumentHead';
 import CookieConsent from '@/components/shared/CookieConsent';
 import { useAuth } from '@/features/auth/context/AuthContext.jsx';
 import { createPageUrl } from '@/utils';
+import { cn } from '@/lib/cn';
 import OverallBandCalculator from '@/features/core/components/calculator/OverallBandCalculator';
 import RawScoreConverter from '@/features/core/components/calculator/RawScoreConverter';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
-import { PANEL, NUM, MICRO, MUTED } from '@/features/dashboard/components/primitives.jsx';
+import { NUM, MICRO } from '@/features/dashboard/components/primitives.jsx';
 
 const Footer = lazy(() => import('@/features/core/components/landing/Footer'));
 
@@ -50,22 +44,35 @@ const faqs = [
   },
 ];
 
+const CTA_STEPS = [
+  { num: '01', label: 'Target calibration', detail: 'Know the exact band you need.' },
+  { num: '02', label: '4-criterion rubrics', detail: 'Instant diagnostic feedback.' },
+  { num: '03', label: 'Bridge weak skills', detail: 'Raise your lowest score first.' },
+];
+
+const SKILLS = [
+  { code: 'R', Icon: BookOpen },
+  { code: 'L', Icon: Headphones },
+  { code: 'W', Icon: PenLine },
+  { code: 'S', Icon: Mic },
+];
+
 function SectionHeading({ icon: Icon, index, eyebrow, title, description }) {
   return (
-    <div className="mb-6 border-b border-[#e6e8f5] pb-4 dark:border-white/8">
+    <div className="mb-6 border-b border-[#e4e2f0] pb-4 dark:border-white/[0.07]">
       <div className="flex items-center gap-2.5">
-        <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#ded9ff] bg-[#f2f0ff] text-[#5a63df] dark:border-violet-400/20 dark:bg-violet-500/10 dark:text-violet-300">
-          <Icon className="h-3.5 w-3.5 stroke-2" />
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#e0e3f2] bg-[#f4f4fd] text-[#5a63df] dark:border-[#a3a9ff]/25 dark:bg-[#5a63df]/[0.14] dark:text-[#a3a9ff]">
+          <Icon className="h-3.5 w-3.5 stroke-2" aria-hidden="true" />
         </span>
-        <span className={`${MICRO} ${MUTED}`}>
+        <span className={cn(MICRO, 'text-slate-500 dark:text-[#a1a1aa]')}>
           {index} · {eyebrow}
         </span>
       </div>
       <div className="mt-2.5 flex flex-col gap-1.5 md:flex-row md:items-baseline md:justify-between md:gap-8">
-        <h2 className="text-xl font-black tracking-tight text-[#07142f] dark:text-white sm:text-2xl lg:text-[1.85rem]">
+        <h2 className="text-xl font-bold tracking-[-0.025em] text-slate-950 dark:text-[#f4f4f5] sm:text-2xl lg:text-[1.75rem]">
           {title}
         </h2>
-        <p className="max-w-[460px] text-xs font-medium leading-relaxed text-slate-500 dark:text-slate-400 sm:text-[13px]">
+        <p className="max-w-[460px] text-[13px] font-medium leading-relaxed text-slate-600 dark:text-[#a1a1aa]">
           {description}
         </p>
       </div>
@@ -135,69 +142,70 @@ function BandScoreCalculatorHero() {
   ];
 
   return (
-    <section className="mx-auto max-w-7xl px-5 pt-3 sm:px-6 lg:px-8">
-      <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10">
-        {/* Left Column (Centered on mobile/tablet, left-aligned on desktop) */}
-        <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#ded9ff] bg-[#f2f0ff] px-3.5 py-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-[#5e50ee] dark:border-violet-500/25 dark:bg-violet-950/40 dark:text-violet-300">
-            <Sparkles className="h-3.5 w-3.5 shrink-0 stroke-2" aria-hidden="true" />
-            Free IELTS tool
-          </span>
-
-          <h1 className="mt-4 text-[clamp(2.15rem,3.6vw,3.35rem)] font-black leading-[1.03] tracking-[-0.045em] text-[#07142f] dark:text-white">
-            <span className="block">IELTS Band Score</span>
-            <span className="mt-1 block">
-              <span className="relative inline-block font-handwritten text-[#5262ef] dark:text-violet-300">
-                Calculator
-                <svg
-                  className="absolute -bottom-1 left-0 h-2.5 w-full text-[#7086f6] opacity-70 dark:text-violet-400"
-                  viewBox="0 0 200 10"
-                  fill="none"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M2 3C60 7 140 7 198 3"
-                    stroke="currentColor"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
+    <section
+      className="relative overflow-hidden border-b border-[#e2e5f1] bg-[#f5f6fc] pb-10 pt-24 dark:border-white/[0.07] dark:bg-[#0b0b0e] sm:pb-12 sm:pt-28"
+      style={{
+        backgroundImage:
+          'linear-gradient(to right, rgba(74,83,209,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(74,83,209,0.045) 1px, transparent 1px)',
+        backgroundSize: '28px 28px',
+      }}
+    >
+      <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+        <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10">
+          <div className="flex flex-col items-center text-center lg:items-start lg:text-left">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#5a63df]/20 bg-white px-3 py-1 dark:border-white/[0.10] dark:bg-[#141418]">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-[#5a63df] dark:bg-[#a3a9ff]"
+                aria-hidden="true"
+              />
+              <span className={cn(MICRO, 'text-[#5a63df] dark:text-[#a3a9ff]')}>
+                Free IELTS tool
               </span>
             </span>
-          </h1>
 
-          <p className="mt-4 max-w-xl text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-300 sm:text-[15.5px]">
-            Turn four skill scores into an overall band with official rounding, then convert
-            Listening and Reading raw scores out of 40.
-          </p>
+            <h1 className="mt-4 text-[clamp(2.1rem,3.6vw,3.25rem)] font-bold leading-[1.06] tracking-[-0.035em] text-slate-950 dark:text-[#f4f4f5]">
+              IELTS Band Score{' '}
+              <span className="text-[#5a63df] dark:text-[#a3a9ff]">Calculator</span>
+            </h1>
 
-          {/* Trust badges on mobile (< lg) */}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 lg:hidden">
+            <p className="mt-3.5 max-w-xl text-[15px] leading-relaxed text-slate-600 dark:text-[#a1a1aa]">
+              Turn four skill scores into an overall band with official rounding, then convert
+              Listening and Reading raw scores out of 40.
+            </p>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 lg:hidden">
+              {trustPoints.map(({ icon: Icon, label }) => (
+                <span
+                  key={label}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#e0e3f2] bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 dark:border-white/[0.08] dark:bg-[#141418] dark:text-[#d4d4d8]"
+                >
+                  <Icon
+                    className="h-3.5 w-3.5 text-[#5a63df] dark:text-[#a3a9ff]"
+                    aria-hidden="true"
+                  />
+                  {label}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="hidden lg:flex flex-col gap-2 rounded-2xl border border-[#e0e3f2] bg-white p-4 dark:border-white/[0.08] dark:bg-[#141418]">
+            <span className={cn(MICRO, 'px-1 text-slate-500 dark:text-[#a1a1aa]')}>
+              Calculation standards
+            </span>
             {trustPoints.map(({ icon: Icon, label }) => (
-              <span
+              <div
                 key={label}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#e4e2f0] bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 shadow-2xs dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+                className="flex items-center gap-2.5 rounded-xl border border-[#efedf6] bg-[#fbfbfe] px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:border-white/[0.06] dark:bg-[#1b1b21] dark:text-[#f4f4f5]"
               >
-                <Icon className="h-3.5 w-3.5 text-[#5a63df] dark:text-violet-400" />
-                {label}
-              </span>
+                <Icon
+                  className="h-4 w-4 shrink-0 text-[#5a63df] dark:text-[#a3a9ff]"
+                  aria-hidden="true"
+                />
+                <span>{label}</span>
+              </div>
             ))}
           </div>
-        </div>
-
-        {/* Right Dock on desktop (lg:) */}
-        <div className="hidden lg:flex flex-col gap-2 rounded-2xl border border-[#e4e2f0] bg-white p-4 shadow-2xs dark:border-white/[0.07] dark:bg-[#141319]">
-          <span className={`${MICRO} ${MUTED} px-1`}>Calculation Standards</span>
-          {trustPoints.map(({ icon: Icon, label }) => (
-            <div
-              key={label}
-              className="flex items-center gap-2.5 rounded-xl bg-[#f9f8fe] px-3 py-2 text-xs font-extrabold text-slate-700 dark:bg-white/[0.03] dark:text-slate-200"
-            >
-              <Icon className="h-4 w-4 shrink-0 text-[#5a63df] dark:text-violet-400" />
-              <span>{label}</span>
-            </div>
-          ))}
         </div>
       </div>
     </section>
@@ -205,71 +213,103 @@ function BandScoreCalculatorHero() {
 }
 
 function BandScoreCalculatorFaq({ faqs, handlePrimaryCta }) {
+  const [openIndex, setOpenIndex] = useState(0);
+
   return (
-    <section className="mx-auto mt-16 max-w-7xl px-5 sm:px-6 lg:px-8">
-      <div className="border-t border-[#e6e8f5] pt-10 dark:border-white/8">
-        <div className="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-12">
-          {/* Left Column */}
-          <div className="lg:sticky lg:top-24 lg:self-start">
-            <span className={`${MICRO} text-[#5a63df] dark:text-violet-300`}>03 · FAQ</span>
-            <h2 className="mt-2 text-[clamp(1.5rem,2.6vw,2rem)] font-black leading-tight tracking-tight text-[#07142f] dark:text-white">
-              Frequently Asked Questions
+    <section
+      aria-labelledby="calc-faq-heading"
+      className="border-t border-[#e2e5f1] bg-white py-16 dark:border-white/[0.07] dark:bg-[#09090b] md:py-20"
+    >
+      <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+        <div className="grid items-start gap-12 lg:grid-cols-[0.42fr_0.58fr] lg:gap-16">
+          <div className="lg:sticky lg:top-24">
+            <p className={cn(MICRO, 'text-[#5a63df] dark:text-[#a3a9ff]')}>03 · FAQ</p>
+            <h2
+              id="calc-faq-heading"
+              className="mt-3 text-3xl font-bold leading-[1.08] tracking-[-0.03em] text-slate-950 dark:text-[#f4f4f5] sm:text-[2.15rem]"
+            >
+              Common questions,
+              <br className="hidden sm:block" /> answered plainly.
             </h2>
-            <p className="mt-2 text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-400 sm:text-[13px]">
+            <p className="mt-3.5 max-w-sm text-[15px] leading-relaxed text-slate-600 dark:text-[#a1a1aa]">
               How official band calculations, rounding thresholds, and raw scores work.
             </p>
-
-            <div className="mt-6 rounded-2xl border border-[#ded9ff] bg-linear-to-br from-[#f2f0ff]/80 to-[#f8f7ff] p-4 dark:border-violet-500/20 dark:from-violet-950/30 dark:to-indigo-950/20">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#5a63df]/10 text-[#5a63df] dark:text-violet-300">
-                  <Headphones className="h-4.5 w-4.5" />
-                </span>
-                <div>
-                  <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
-                    Need Personal Guidance?
-                  </h4>
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                    Get examiner-level rubric feedback.
-                  </p>
-                </div>
-              </div>
+            <div className="mt-7 border-t border-[#e4e2f0] pt-5 dark:border-white/[0.08]">
+              <p className="text-sm text-slate-600 dark:text-[#a1a1aa]">
+                Ready for real criterion feedback?
+              </p>
               <button
                 type="button"
                 onClick={handlePrimaryCta}
-                className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#5a63df] px-4 py-2 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-[#4a53cf] active:scale-[0.98]"
+                className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-[#5a63df] transition-colors duration-150 hover:text-[#464fc0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] dark:text-[#a3a9ff] dark:hover:text-white cursor-pointer"
               >
-                Start Practice Assessment
-                <ArrowRight className="h-3.5 w-3.5 stroke-[2.5]" />
+                <span>Start Practice Assessment</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          {/* Right Accordion Column */}
-          <div>
-            <Accordion type="single" collapsible defaultValue="item-0" className="w-full space-y-3">
-              {faqs.map((faq, index) => (
-                <AccordionItem
-                  key={faq.q}
-                  value={`item-${index}`}
-                  className={`${PANEL} border px-4 py-1 text-left transition-all duration-200 sm:px-5`}
-                >
-                  <AccordionTrigger className="group py-4 text-left hover:no-underline [&>svg]:hidden">
-                    <div className="flex w-full items-center justify-between gap-4">
-                      <span className="text-[14px] font-extrabold tracking-tight text-slate-900 group-hover:text-[#5a63df] dark:text-white dark:group-hover:text-violet-300 sm:text-[14.5px]">
+          <div className="border-t border-[#e4e2f0] dark:border-white/[0.08]">
+            {faqs.map((faq, index) => {
+              const isOpen = openIndex === index;
+              const panelId = `calc-faq-panel-${index}`;
+              const triggerId = `calc-faq-trigger-${index}`;
+              return (
+                <div key={faq.q} className="border-b border-[#e4e2f0] dark:border-white/[0.08]">
+                  <h3 className="m-0">
+                    <button
+                      id={triggerId}
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      onClick={() => setOpenIndex(isOpen ? null : index)}
+                      className="flex min-h-[56px] w-full items-center justify-between gap-6 py-5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#5a63df] cursor-pointer"
+                    >
+                      <span
+                        className={cn(
+                          'text-[15px] font-semibold tracking-[-0.015em] transition-colors duration-150 sm:text-base',
+                          isOpen
+                            ? 'text-[#5a63df] dark:text-[#a3a9ff]'
+                            : 'text-slate-900 hover:text-slate-950 dark:text-[#f4f4f5] dark:hover:text-white'
+                        )}
+                      >
                         {faq.q}
                       </span>
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#f4f3fb] text-slate-500 transition-colors group-hover:bg-[#5a63df]/10 group-hover:text-[#5a63df] dark:bg-white/5 dark:text-slate-400 dark:group-hover:bg-white/10 dark:group-hover:text-white">
-                        <Plus className="h-3.5 w-3.5 group-data-[state=open]:hidden" />
-                        <Minus className="hidden h-3.5 w-3.5 group-data-[state=open]:block" />
+                      <span
+                        className={cn(
+                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors duration-150',
+                          isOpen
+                            ? 'border-[#5a63df] bg-[#5a63df] text-white'
+                            : 'border-[#e4e2f0] text-slate-500 dark:border-white/15 dark:text-[#a1a1aa]'
+                        )}
+                        aria-hidden="true"
+                      >
+                        {isOpen ? (
+                          <Minus className="h-3.5 w-3.5 stroke-[2.2]" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5 stroke-[2.2]" />
+                        )}
                       </span>
+                    </button>
+                  </h3>
+                  <div
+                    id={panelId}
+                    role="region"
+                    aria-labelledby={triggerId}
+                    className={cn(
+                      'grid transition-[grid-template-rows,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
+                      isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                    )}
+                  >
+                    <div className="overflow-hidden">
+                      <p className="max-w-[64ch] pb-6 pr-10 text-[15px] leading-[1.68] text-slate-600 dark:text-[#a1a1aa]">
+                        {faq.a}
+                      </p>
                     </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-4 pt-1 text-xs font-medium leading-relaxed text-slate-600 dark:text-slate-400 sm:text-[13px]">
-                    {faq.a}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -278,133 +318,145 @@ function BandScoreCalculatorFaq({ faqs, handlePrimaryCta }) {
 }
 
 function BandScoreCalculatorCta({ handlePrimaryCta }) {
-  const learnerAvatars = [33, 47, 12, 32, 5];
-
-  const benefits = [
-    {
-      icon: Target,
-      title: 'Target Calibration',
-      desc: 'Calculate exact skill scores required.',
-    },
-    {
-      icon: LineChart,
-      title: 'Examiner-Grade Rubrics',
-      desc: 'Instant diagnostic feedback on 4 criteria.',
-    },
-    {
-      icon: Star,
-      title: 'Bridge Weak Skills',
-      desc: 'Raise your lowest component fastest.',
-    },
-  ];
-
   return (
-    <section className="mx-auto mt-16 max-w-7xl px-5 sm:px-6 lg:px-8">
-      <div className="relative isolate overflow-hidden rounded-3xl border border-[#ded9ff] bg-linear-to-br from-white via-[#f9f8ff] to-[#f2f0ff] p-6 shadow-sm dark:border-violet-500/25 dark:from-[#141319] dark:via-[#131218] dark:to-[#100f15] sm:p-8 lg:p-10">
-        <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
-          {/* Left Column */}
-          <div className="space-y-4">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-[#5e50ee] dark:border-violet-500/30 dark:bg-violet-950/50 dark:text-violet-200">
-              <Sparkles className="h-3.5 w-3.5 text-[#6256ef] dark:text-violet-300" />
-              Stop Estimating
-            </span>
+    <section className="border-t border-[#e2e5f1] bg-[#f2f4fa] py-12 dark:border-white/[0.07] dark:bg-[#0f0f12] md:py-16">
+      <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-[24px] border border-[#e0e3f2] bg-white px-6 py-8 dark:border-white/[0.07] dark:bg-[#141418] sm:px-9 sm:py-10 lg:px-12 lg:py-11">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-8 -top-8 h-48 w-48 opacity-45 dark:opacity-20"
+            style={{
+              backgroundImage: 'radial-gradient(#5a63df 1px, transparent 1px)',
+              backgroundSize: '18px 18px',
+            }}
+          />
 
-            <h2 className="text-balance text-[clamp(1.8rem,3.2vw,2.8rem)] font-black leading-tight tracking-tight text-slate-900 dark:text-white">
-              Know your score.{' '}
-              <span className="font-handwritten text-[#5a63df] dark:text-violet-300">
-                Now prepare with real feedback.
-              </span>
-            </h2>
+          <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.12fr_0.88fr] lg:gap-12">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#5a63df]/20 bg-[#f4f4fd] px-3 py-1 dark:border-[#a3a9ff]/25 dark:bg-[#5a63df]/[0.14]">
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-[#5a63df] dark:bg-[#a3a9ff]"
+                  aria-hidden="true"
+                />
+                <span className={cn(MICRO, 'text-[#5a63df] dark:text-[#a3a9ff]')}>
+                  Stop estimating
+                </span>
+              </div>
 
-            <p className="max-w-xl text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-300">
-              IELTS Ai Pro grades your writing and speaking on official examiner criteria (Task
-              Response, Coherence & Cohesion, Lexical Resource, Grammar) to pinpoint the exact skill
-              holding your band back.
-            </p>
+              <h2 className="mt-4 text-3xl font-bold leading-[1.08] tracking-[-0.03em] text-slate-950 dark:text-[#f4f4f5] sm:text-[2.25rem]">
+                Know your score.{' '}
+                <span className="text-[#5a63df] dark:text-[#a3a9ff]">
+                  Prepare with real feedback.
+                </span>
+              </h2>
 
-            {/* Benefit Row */}
-            <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-3">
-              {benefits.map((b) => {
-                const BIcon = b.icon;
-                return (
-                  <div key={b.title} className="flex items-start gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#5a63df]/10 text-[#5a63df] dark:text-violet-300">
-                      <BIcon className="h-3.5 w-3.5" />
+              <p className="mt-3.5 max-w-lg text-[15px] leading-relaxed text-slate-600 dark:text-[#a1a1aa]">
+                IELTS Ai Pro grades Writing and Speaking on all four IELTS criteria to pinpoint the
+                exact skill holding your band back.
+              </p>
+
+              <div className="mt-7 grid grid-cols-1 gap-4 border-t border-[#e9e8f5] pt-5 dark:border-white/[0.08] sm:grid-cols-3 sm:gap-5">
+                {CTA_STEPS.map(({ num, label, detail }) => (
+                  <div key={num} className="flex items-start gap-2.5 sm:flex-col sm:gap-1.5">
+                    <span
+                      className={cn(
+                        NUM,
+                        'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-[#e0e3f2] bg-[#f7f7fd] text-[10px] font-bold text-[#5a63df] dark:border-[#a3a9ff]/25 dark:bg-[#5a63df]/[0.14] dark:text-[#a3a9ff]'
+                      )}
+                    >
+                      {num}
                     </span>
                     <div>
-                      <h4 className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
-                        {b.title}
-                      </h4>
-                      <p className="mt-0.5 text-[11px] font-medium leading-tight text-slate-500 dark:text-slate-400">
-                        {b.desc}
+                      <h3 className="text-[13px] font-semibold leading-tight text-slate-900 dark:text-[#f4f4f5]">
+                        {label}
+                      </h3>
+                      <p className="mt-0.5 text-xs leading-snug text-slate-500 dark:text-[#a1a1aa]">
+                        {detail}
                       </p>
                     </div>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </div>
 
-          {/* Right Action Card */}
-          <div className="flex justify-center lg:justify-end">
-            <button
-              type="button"
-              onClick={handlePrimaryCta}
-              className="group relative w-full max-w-sm overflow-hidden rounded-2xl border border-[#ded9ff] bg-white text-left shadow-md transition-all duration-200 hover:-translate-y-1 hover:shadow-xl dark:border-violet-500/30 dark:bg-[#181722]"
-            >
-              {/* Card Header Banner */}
-              <div className="relative overflow-hidden bg-[#5a63df] p-5 text-white">
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-white">
-                  <Sparkles className="h-3 w-3" />
-                  Free Diagnostic Included
-                </span>
-
-                <h3 className="mt-2.5 text-lg font-black tracking-tight leading-tight">
-                  Test Your True IELTS Band
-                </h3>
-
-                <p className="mt-1 text-xs font-medium text-indigo-100 leading-relaxed">
-                  Real examiner rubrics for Writing & Speaking with instant score feedback.
-                </p>
-
-                <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-bold text-white/90">
-                  <span className="inline-flex items-center gap-1 rounded-md bg-white/15 px-2 py-0.5">
-                    <Check className="h-3 w-3" /> Band 0-9 Estimate
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-md bg-white/15 px-2 py-0.5">
-                    <Check className="h-3 w-3" /> No Credit Card
-                  </span>
-                </div>
-              </div>
-
-              {/* Card Footer with Avatars */}
-              <div className="flex items-center justify-between border-t border-[#e4e2f0] bg-[#fbfbfe] px-5 py-3.5 dark:border-white/10 dark:bg-[#141319]">
-                <div className="flex items-center gap-2">
-                  <div className="flex -space-x-2" aria-hidden="true">
-                    {learnerAvatars.slice(0, 3).map((avatar) => (
-                      <img
-                        key={avatar}
-                        src={`/hero-learners/avatar-${avatar}.webp`}
-                        alt="Learner"
-                        width="26"
-                        height="26"
-                        className="h-6 w-6 rounded-full border border-white object-cover dark:border-slate-800"
-                        loading="lazy"
-                        decoding="async"
+            <div className="flex justify-center lg:justify-end">
+              <button
+                type="button"
+                onClick={handlePrimaryCta}
+                className="group relative block w-full max-w-full overflow-hidden rounded-[20px] border border-[#3e47b8] bg-white text-left transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5a63df]/30 dark:border-[#a3a9ff]/25 dark:bg-[#111115] sm:max-w-[400px] cursor-pointer"
+              >
+                <span
+                  className="relative block overflow-hidden bg-[#464fc0] px-6 py-6 text-white dark:bg-[#434cb8]"
+                  style={{
+                    backgroundImage:
+                      'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
+                    backgroundSize: '28px 28px',
+                  }}
+                >
+                  <span className="relative z-10 flex items-center justify-between gap-4">
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="inline-flex items-center rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                          Free access
+                        </span>
+                        <span className={cn(NUM, 'text-[11px] font-medium text-white/75')}>
+                          ~2 min setup
+                        </span>
+                      </span>
+                      <b className="mt-3.5 block text-xl font-bold leading-tight tracking-[-0.025em] text-white">
+                        Test Your True Band
+                      </b>
+                      <span className="mt-1.5 block text-[13px] leading-relaxed text-white/85">
+                        Criterion-based Writing &amp; Speaking feedback plus Cambridge mocks.
+                      </span>
+                    </span>
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white transition-transform duration-200 group-hover:translate-x-1">
+                      <ArrowRight
+                        className="h-5 w-5 stroke-[2.2]"
+                        style={{ color: '#464fc0' }}
+                        aria-hidden="true"
                       />
-                    ))}
-                  </div>
-                  <span className="text-[11px] font-extrabold text-slate-700 dark:text-slate-200">
-                    Trusted by 10,000+
+                    </span>
                   </span>
-                </div>
 
-                <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#5a63df] dark:text-violet-300">
-                  Start Free
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                  <span className="relative z-10 mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/15 pt-3.5 text-[11px] font-semibold text-white/95">
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <Check
+                        className="h-3.5 w-3.5 stroke-[2.5] text-emerald-300"
+                        aria-hidden="true"
+                      />
+                      Band 0–9 estimate
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <Check
+                        className="h-3.5 w-3.5 stroke-[2.5] text-emerald-300"
+                        aria-hidden="true"
+                      />
+                      No card needed
+                    </span>
+                  </span>
                 </span>
-              </div>
-            </button>
+
+                <span className="flex items-center justify-between gap-3 border-t border-[#e9e8f5] bg-[#fbfbfe] px-5 py-3.5 dark:border-white/[0.07] dark:bg-[#111115]">
+                  <span className="flex items-center gap-1.5" aria-hidden="true">
+                    {SKILLS.map(({ code, Icon }) => (
+                      <span
+                        key={code}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#e0e3f2] bg-white text-[#5a63df] dark:border-white/10 dark:bg-white/[0.05] dark:text-[#a3a9ff]"
+                      >
+                        <Icon className="h-3.5 w-3.5 stroke-[2]" />
+                      </span>
+                    ))}
+                  </span>
+                  <span className="text-right text-[11px] font-semibold leading-tight text-slate-600 dark:text-[#d4d4d8]">
+                    All 4 IELTS skills
+                    <span className="block text-[10px] font-medium text-slate-400 dark:text-[#a1a1aa]">
+                      Reading · Listening · Writing · Speaking
+                    </span>
+                  </span>
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -414,13 +466,13 @@ function BandScoreCalculatorCta({ handlePrimaryCta }) {
 
 function BandScoreCalculatorTools({ handlePrimaryCta }) {
   return (
-    <main className="relative z-10 pb-14 pt-[76px] sm:pt-20">
+    <main className="relative z-10">
       <BandScoreCalculatorHero />
 
       {/* Tool 1: overall band */}
       <section
         id="overall-band-calculator"
-        className="mx-auto max-w-7xl px-5 pt-10 sm:px-6 lg:px-8"
+        className="mx-auto max-w-7xl px-5 py-12 sm:px-6 lg:px-8 lg:py-14"
       >
         <SectionHeading
           icon={Calculator}
@@ -433,15 +485,20 @@ function BandScoreCalculatorTools({ handlePrimaryCta }) {
       </section>
 
       {/* Tool 2: raw score converter */}
-      <section id="raw-score-converter" className="mx-auto max-w-7xl px-5 pt-14 sm:px-6 lg:px-8">
-        <SectionHeading
-          icon={Repeat}
-          index="02"
-          eyebrow="Raw score converter"
-          title="Convert correct answers to a band"
-          description="40 questions each, no penalty for wrong answers. Pick a section and set how many you got right."
-        />
-        <RawScoreConverter />
+      <section
+        id="raw-score-converter"
+        className="border-t border-[#e2e5f1] bg-[#f2f4fa] py-12 dark:border-white/[0.07] dark:bg-[#0f0f12] lg:py-14"
+      >
+        <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+          <SectionHeading
+            icon={Repeat}
+            index="02"
+            eyebrow="Raw score converter"
+            title="Convert correct answers to a band"
+            description="40 questions each, no penalty for wrong answers. Pick a section and set how many you got right."
+          />
+          <RawScoreConverter />
+        </div>
       </section>
 
       <BandScoreCalculatorFaq faqs={faqs} handlePrimaryCta={handlePrimaryCta} />
@@ -459,14 +516,8 @@ export default function BandScoreCalculator() {
     navigate(user && !authLoading ? createPageUrl('Dashboard') : createPageUrl('SignUp'));
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#fcfdff] text-foreground transition-colors duration-300 dark:bg-[#08080a]">
+    <div className="min-h-screen overflow-x-hidden bg-white text-foreground transition-colors duration-200 dark:bg-[#09090b]">
       <BandScoreCalculatorHead faqs={faqs} />
-
-      {/* Ambient decorative lighting */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-40 top-12 h-136 w-136 rounded-full bg-[#d8ddff]/50 blur-[130px] dark:bg-[#5a63df]/10" />
-        <div className="absolute -right-40 top-8 h-152 w-152 rounded-full bg-[#c9f3eb]/45 blur-[140px] dark:bg-[#5a63df]/8" />
-      </div>
 
       <PublicNavbar />
 

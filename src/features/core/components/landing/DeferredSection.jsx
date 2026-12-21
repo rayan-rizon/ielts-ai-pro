@@ -87,20 +87,17 @@ class SectionErrorBoundary extends Component {
   }
 }
 
-/**
- * Renders a below-the-fold section shortly before it scrolls into view.
- *
- * `reserve` is a set of responsive min-height classes matching the section's
- * real height at each breakpoint, so the page keeps its length while the
- * section is waiting and the content below does not jump when it arrives.
- */
-export default function DeferredSection({ id, className = '', reserve = '', wrap, children }) {
+function useSectionVisibility(eager) {
   const sectionRef = useRef(null);
   const [shouldRender, setShouldRender] = useState(
-    () => typeof window !== 'undefined' && !('IntersectionObserver' in window)
+    () => eager || (typeof window !== 'undefined' && !('IntersectionObserver' in window))
   );
 
   useEffect(() => {
+    if (eager) {
+      setShouldRender(true);
+      return undefined;
+    }
     const section = sectionRef.current;
     if (!section || shouldRender) return undefined;
 
@@ -115,8 +112,27 @@ export default function DeferredSection({ id, className = '', reserve = '', wrap
 
     observer.observe(section);
     return () => observer.disconnect();
-  }, [shouldRender]);
+  }, [eager, shouldRender]);
 
+  return { sectionRef, shouldRender };
+}
+
+/**
+ * Renders a below-the-fold section shortly before it scrolls into view.
+ *
+ * `reserve` is a set of responsive min-height classes matching the section's
+ * real height at each breakpoint, so the page keeps its length while the
+ * section is waiting and the content below does not jump when it arrives.
+ */
+export default function DeferredSection({
+  id,
+  className = '',
+  reserve = '',
+  wrap,
+  eager = false,
+  children,
+}) {
+  const { sectionRef, shouldRender } = useSectionVisibility(eager);
   const Wrap = wrap ?? React.Fragment;
 
   return (

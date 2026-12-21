@@ -68,18 +68,18 @@ export function LogoIcon({ className = 'w-8 h-8', variant = 'auto' }) {
         .logo-motion {
           transform-box: fill-box;
           transform-origin: center;
-          animation: logo-in 700ms cubic-bezier(.2,.8,.2,1) both, logo-float 4s ease-in-out 1.1s infinite;
+          animation: logo-in 700ms cubic-bezier(.2,.8,.2,1) var(--loader-elapsed, 0ms) both, logo-float 4s ease-in-out calc(1.1s + var(--loader-elapsed, 0ms)) infinite;
         }
         .purple-leg {
           transform-box: fill-box;
           transform-origin: center;
-          animation: leg-pulse 3.2s ease-in-out 1.1s infinite;
+          animation: leg-pulse 3.2s ease-in-out calc(1.1s + var(--loader-elapsed, 0ms)) infinite;
         }
         .upward-slash {
           transform-box: fill-box;
           transform-origin: left center;
           filter: url(#softGlow);
-          animation: slash-in 850ms cubic-bezier(.16,1,.3,1) 180ms both, slash-breathe 3.2s ease-in-out 1.2s infinite;
+          animation: slash-in 850ms cubic-bezier(.16,1,.3,1) calc(180ms + var(--loader-elapsed, 0ms)) both, slash-breathe 3.2s ease-in-out calc(1.2s + var(--loader-elapsed, 0ms)) infinite;
         }
         @keyframes logo-in {
           0% { opacity: 0; transform: translateY(4px) scale(.93); }

@@ -124,7 +124,7 @@ export default function GrowthDecisionPanel({ growth, currentSubscriptions, comp
         <div className="min-w-0 max-w-full overflow-hidden border-b lg:border-b-0 lg:border-r border-stone-200/80 p-3.5 sm:p-4 dark:border-white/[0.07]">
           <div className="flex items-center justify-between mb-2">
             <p className={cn(MICRO, 'text-stone-500 dark:text-stone-400')}>Account lifecycle</p>
-            <span className="text-[9px] font-medium text-stone-400 dark:text-stone-500 sm:hidden">
+            <span className="text-[9px] font-medium text-stone-500 dark:text-stone-400 sm:hidden">
               Swipe stages →
             </span>
           </div>
@@ -143,7 +143,7 @@ export default function GrowthDecisionPanel({ growth, currentSubscriptions, comp
                       <span
                         className={cn(
                           NUM,
-                          'text-[8px] font-bold text-stone-400 dark:text-stone-500'
+                          'text-[8px] font-bold text-stone-500 dark:text-stone-400'
                         )}
                       >
                         {rate}%

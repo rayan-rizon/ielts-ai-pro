@@ -574,7 +574,7 @@ const TableBuilder = ({
                 </div>
               ))}
           </div>
-          <p className="text-[10px] text-stone-400 dark:text-stone-500 mt-2.5" data-oid="p_rsbw7">
+          <p className="text-[10px] text-stone-500 dark:text-stone-400 mt-2.5" data-oid="p_rsbw7">
             * Blanks are numbered in order of creation. Ensure placeholders match these numbers.
           </p>
         </div>

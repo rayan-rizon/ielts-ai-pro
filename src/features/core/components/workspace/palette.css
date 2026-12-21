@@ -1,0 +1,183 @@
+/* Original Kalam glyphs for “Smarter with AI.” The FAQ uses the full face. */
+@font-face {
+  font-family: 'Kalam Headline';
+  src: url('./media/kalam-headline.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+/* This stylesheet stays loaded during client navigation. Limit it to the preview. */
+html:has(main > .workspace-v2) {
+  scroll-behavior: auto;
+}
+/* Eliminate expensive full-screen backdrop-blur layers over the smooth-scrolled content. */
+html:has(main > .workspace-v2) nav [class*='backdrop-blur'],
+main:has(> .workspace-v2) [class*='backdrop-blur'] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html:has(main > .workspace-v2) nav > div > div {
+  background-color: rgba(250, 251, 254, 0.96);
+  transition-property: height, padding, border-radius, border-color;
+}
+html.dark:has(main > .workspace-v2) nav > div > div {
+  background-color: rgba(9, 9, 11, 0.94);
+}
+
+main:has(> .workspace-v2) {
+  /* Single cool-slate-indigo tonal ramp — light mode */
+  --canvas: #fafbfe;
+  --surface-band: #f2f4fa;
+  --surface-hero: #f5f6fc;
+  --surface-accent-tint: #eef0fa;
+  --band-rule: #e2e5f1;
+  --band-grid: rgba(74, 83, 209, 0.045);
+  --band-dot: rgba(74, 83, 209, 0.12);
+  --headline: #0f172a;
+  --script: #4a53d1;
+  --hero-border: #e0e3f2;
+  --comparison-label: #465470;
+
+  /* Hero: calm tinted plane with whisper-light architectural grid */
+  & [data-hero-root] {
+    background-color: var(--surface-hero);
+    background-image:
+      linear-gradient(to right, var(--band-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--band-grid) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-position: top center;
+    border-bottom: 1px solid var(--band-rule);
+
+    & > [aria-hidden] {
+      display: none;
+    }
+    & h1 {
+      color: var(--headline);
+    }
+    & .font-handwritten {
+      font-family: 'Kalam Headline', Kalam, sans-serif;
+      color: var(--script);
+    }
+    & .font-handwritten svg {
+      color: #8e9aff;
+    }
+    & [data-motion-entry='eyebrow'] {
+      background: #ffffff;
+      border-color: var(--hero-border);
+      box-shadow: none;
+      backdrop-filter: none;
+      & span:last-child {
+        color: var(--script);
+      }
+    }
+    & [data-motion-entry='actions'] button:first-child {
+      background: #4852ca;
+      box-shadow: none;
+      &:hover {
+        background: #4650c5;
+      }
+    }
+    & [data-motion-entry='hero-visual'] {
+      animation-duration: 300ms;
+      animation-delay: 0ms;
+    }
+    & [data-motion-entry='hero-visual'] > div {
+      background: #ffffff;
+      border-color: var(--hero-border);
+      outline: 6px solid rgba(255, 255, 255, 0.7);
+      box-shadow: none;
+      will-change: transform;
+    }
+  }
+
+  /* Lower sections: full-bleed alternating flat bands with crisp single hairlines */
+  & :is(#comparison, #pricing, #faq, #cta) {
+    scroll-margin-top: 0;
+  }
+  & #comparison {
+    background-color: var(--surface-band);
+    border-block: 1px solid var(--band-rule);
+  }
+  & #pricing {
+    background-color: var(--surface-accent-tint);
+    border-bottom: 1px solid var(--band-rule);
+  }
+  & #faq {
+    background-color: var(--canvas);
+    border-bottom: 1px solid var(--band-rule);
+  }
+  & #cta {
+    background-color: var(--surface-band);
+  }
+  & :is(#comparison, #pricing, #faq, #cta) > section {
+    background: transparent;
+    padding-block: clamp(44px, 5vw, 76px);
+  }
+  & :is(#comparison, #pricing, #faq, #cta) > section > .pointer-events-none {
+    display: none;
+  }
+
+  & #comparison :is(thead tr, thead th:nth-child(2), button[aria-pressed='false']) {
+    color: var(--comparison-label);
+  }
+  /* Flatten legacy heavy drop-shadows in lower landing bands to match Learner Panel hairlines */
+  & #comparison [class*='shadow-'],
+  & #faq [class*='shadow-'],
+  & #cta [class*='shadow-'] {
+    box-shadow: none !important;
+  }
+  & #faq [data-state] {
+    border-radius: 16px;
+  }
+  & #faq .group {
+    background: var(--band-card-bg, #ffffff);
+    border-color: var(--band-rule);
+    border-radius: 16px;
+  }
+  & #cta button {
+    box-shadow: none;
+    border-radius: 18px;
+    border-color: var(--band-rule);
+    & > span:first-child {
+      background: #464fc0;
+      & > .pointer-events-none {
+        display: none;
+      }
+      & .relative :is(span, div) {
+        color: #ffffff;
+      }
+      & .inline-flex {
+        background: #3943ae;
+        backdrop-filter: none;
+        font-size: 11px;
+      }
+    }
+  }
+}
+
+/* Obsidian neutral-graphite tonal ramp — dark mode */
+html.dark main:has(> .workspace-v2) {
+  --canvas: #09090b;
+  --surface-band: #0f0f12;
+  --surface-hero: #0b0b0e;
+  --surface-accent-tint: #111115;
+  --band-rule: rgba(255, 255, 255, 0.07);
+  --band-grid: rgba(163, 169, 255, 0.045);
+  --band-dot: rgba(163, 169, 255, 0.11);
+  --headline: #f4f4f5;
+  --script: #a3a9ff;
+  --hero-border: rgba(255, 255, 255, 0.1);
+  --band-card-bg: #141418;
+  --comparison-label: #a1a1aa;
+
+  & [data-hero-root] {
+    & [data-motion-entry='eyebrow'] {
+      background: #141418;
+      border-color: var(--hero-border);
+    }
+    & [data-motion-entry='hero-visual'] > div {
+      background: #141418;
+      border-color: var(--hero-border);
+      outline-color: rgba(255, 255, 255, 0.04);
+    }
+  }
+}

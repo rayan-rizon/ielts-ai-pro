@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { matchesPaymentSearch } from './paymentHistory';
+import { formatMoney } from './billing/billingFormat';
 import CustomerBillingSheet from './billing/CustomerBillingSheet';
 import RefundLedgerPanel from './billing/RefundLedgerPanel';
 import NagadOrdersPanel from './billing/NagadOrdersPanel';
@@ -216,7 +217,7 @@ export default function PaymentManagement() {
           description="Monitor subscriptions, resolve failed renewals, and manage payments"
           tip="Approving a manual payment upgrades the learner's plan. Review opens the learner's payments, AI usage since purchase, and refund options."
         >
-          <div className="relative w-full sm:w-56">
+          <div className="relative w-full sm:w-72">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
             <Input
               aria-label="Search payments"
@@ -339,7 +340,7 @@ export default function PaymentManagement() {
                     <span
                       className={cn(NUM, 'text-sm font-bold text-stone-900 dark:text-stone-50')}
                     >
-                      {request.currency} {request.amount}
+                      {formatMoney(request.amount, request.currency)}
                     </span>
                     <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400')}>
                       {request.tier} · {request.interval}
@@ -434,7 +435,7 @@ export default function PaymentManagement() {
                     </td>
                     <td className="px-4 py-3">
                       <p className={cn(NUM, 'text-sm font-bold text-stone-900 dark:text-stone-50')}>
-                        {request.currency} {request.amount}
+                        {formatMoney(request.amount, request.currency)}
                       </p>
                       <p className={cn(MICRO, 'text-stone-500 dark:text-stone-400 mt-0.5')}>
                         {request.tier} · {request.interval}

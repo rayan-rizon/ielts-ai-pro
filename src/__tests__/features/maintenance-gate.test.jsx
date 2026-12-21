@@ -11,7 +11,7 @@ vi.mock('@/components/shared/MaintenanceScreen', () => ({
   default: ({ config }) => <h1>{config.title}</h1>,
 }));
 vi.mock('@/components/ui/PremiumLoading', () => ({
-  default: ({ message }) => <div role="status">{message}</div>,
+  default: ({ message = 'Loading' }) => <div role="status">{message}</div>,
 }));
 
 function mount(path = '/') {
@@ -104,7 +104,9 @@ describe('site-wide maintenance enforcement', () => {
     state.auth.settingsLoading = true;
     state.auth.maintenance = normalizeMaintenance(false);
     mount();
-    expect(screen.getByRole('status')).toHaveTextContent('Checking site availability');
+    // Same wording as every other full-page loader, so the hand-off to the
+    // session check does not read as a second loading screen.
+    expect(screen.getByRole('status')).toHaveTextContent(/^Loading$/);
     expect(screen.queryByText('Public landing')).toBeNull();
   });
 

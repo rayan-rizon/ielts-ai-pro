@@ -104,7 +104,7 @@ export default function MaintenancePanel({ value, saving, onSave }) {
               <div className="flex items-center gap-2">
                 <span className={cn(PILL_BASE, pillTone(status.tone))}>{status.label}</span>
                 {saved.enabled && saved.allow_admins && (
-                  <span className={cn(MICRO, 'text-stone-400 dark:text-stone-500')}>
+                  <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400')}>
                     Admins exempt
                   </span>
                 )}
@@ -257,7 +257,7 @@ export default function MaintenancePanel({ value, saving, onSave }) {
               <MaintenanceScreen config={draft} />
             </div>
           </div>
-          <p className="mt-3 text-[10px] font-medium leading-snug text-stone-400 dark:text-stone-500">
+          <p className="mt-3 text-[10px] font-medium leading-snug text-stone-500 dark:text-stone-400">
             Rendered with the same component the maintenance page uses, so the preview cannot drift
             from production.
           </p>

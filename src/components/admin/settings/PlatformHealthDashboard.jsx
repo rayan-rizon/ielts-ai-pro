@@ -749,6 +749,7 @@ const ProblemPanel = ({ service, index, incidentCount = 0, incidentSummary, onRe
               MICRO,
               'text-stone-500 dark:text-stone-400 truncate max-w-full block min-w-0'
             )}
+            title={evidenceFor(service)}
           >
             Evidence {evidenceFor(service)}
           </span>
@@ -854,12 +855,18 @@ const ServiceRow = ({ service, incidentSummary }) => {
         <div className="min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className={cn('w-2 h-2 rounded-full shrink-0', signal.dot)} />
-            <p className="text-xs font-extrabold tracking-tight text-stone-900 dark:text-stone-50 truncate">
+            <p
+              title={service.label}
+              className="text-xs font-extrabold tracking-tight text-stone-900 dark:text-stone-50 truncate"
+            >
               {service.label}
             </p>
           </div>
           <div className="flex items-center gap-2 mt-1 ml-4">
-            <p className={cn(MICRO, 'text-stone-500 dark:text-stone-400 truncate')}>
+            <p
+              title={providerFor(service)}
+              className={cn(MICRO, 'text-stone-500 dark:text-stone-400 truncate')}
+            >
               {providerFor(service)}
             </p>
             {service.status !== 'operational' && (
@@ -875,7 +882,10 @@ const ServiceRow = ({ service, incidentSummary }) => {
             )}
           </div>
         </div>
-        <p className="hidden sm:block min-w-0 text-[11px] font-medium text-stone-600 dark:text-stone-300 truncate">
+        <p
+          title={service.impact}
+          className="hidden sm:block min-w-0 text-[11px] font-medium text-stone-600 dark:text-stone-300 truncate"
+        >
           {service.impact}
         </p>
         <div className="flex items-center justify-end gap-2.5 sm:gap-3 shrink-0">

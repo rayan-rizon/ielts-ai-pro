@@ -75,7 +75,7 @@ export const ThemedDateTimePicker = ({
           type="button"
           className={cn(
             'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-stone-300 bg-white px-3 text-xs font-medium text-stone-800 transition-colors hover:border-stone-400 dark:border-white/15 dark:bg-[#131315] dark:text-stone-100 dark:hover:border-white/30',
-            !value && 'text-stone-400 dark:text-stone-500 font-normal',
+            !value && 'text-stone-500 dark:text-stone-400 font-normal',
             className
           )}
         >

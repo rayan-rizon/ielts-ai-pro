@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { ADMIN_TAB_SKELETONS } from '@/features/admin/adminTabs';
 import { m, AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import {
@@ -101,6 +102,19 @@ const pageIdsKey = (enabled, rows) => (enabled ? rows.map((row) => row.id).join(
 // The full-page skeleton is for the first load only; a filter that matches
 // nothing must keep the toolbar on screen.
 const showsFirstLoad = (loading, rows, filtered) => loading && rows.length === 0 && !filtered;
+
+const TestSearchInput = ({ testType, value, onChange }) => (
+  <div className="relative flex-1 w-full">
+    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-500 dark:text-stone-400" />
+    <Input
+      aria-label={`Search ${testType} tests`}
+      placeholder={`Search ${testType} tests…`}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={cn(FIELD_INPUT, 'pl-8 w-full')}
+    />
+  </div>
+);
 
 const TestManagement = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -297,7 +311,7 @@ const TestManagement = () => {
     searchQuery || statusFilter !== 'all' || tierFilter !== 'all' || cambridgeFilter !== 'all';
 
   if (showsFirstLoad(loading, passages, hasActiveFilters)) {
-    return <AdminPageSkeleton kpis={4} panels={0} rows={6} />;
+    return <AdminPageSkeleton {...ADMIN_TAB_SKELETONS.tests} />;
   }
 
   return (
@@ -503,15 +517,11 @@ const TestManagement = () => {
           <m.div variants={FADE_UP} className={cn(PANEL, 'overflow-hidden')}>
             {/* Toolbar */}
             <div className="flex flex-col xl:flex-row gap-2.5 items-center p-3 border-b border-stone-100 dark:border-white/6">
-              <div className="relative flex-1 w-full">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-500 dark:text-stone-400" />
-                <Input
-                  placeholder={`Search ${selectedTestType} tests…`}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className={cn(FIELD_INPUT, 'pl-8 w-full')}
-                />
-              </div>
+              <TestSearchInput
+                testType={selectedTestType}
+                value={searchQuery}
+                onChange={setSearchQuery}
+              />
 
               <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto">
                 <Select value={statusFilter} onValueChange={setStatusFilter}>

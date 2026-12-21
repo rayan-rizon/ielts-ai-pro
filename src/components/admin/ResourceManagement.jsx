@@ -104,11 +104,11 @@ const CONTENT_TYPE_STYLE = {
       'text-blue-600 dark:text-blue-400 border-blue-300/50 dark:border-blue-800/60 bg-blue-500/6',
   },
   blog: {
-    active: 'border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+    active: 'border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
     icon: 'text-emerald-500 dark:text-emerald-400',
     iconBg: 'bg-emerald-500/10 border-emerald-300/50 dark:border-emerald-800/60',
     badge:
-      'text-emerald-600 dark:text-emerald-400 border-emerald-300/50 dark:border-emerald-800/60 bg-emerald-500/6',
+      'text-emerald-700 dark:text-emerald-400 border-emerald-300/50 dark:border-emerald-800/60 bg-emerald-500/6',
   },
   vocabulary: {
     active: 'border-violet-500 bg-violet-500/10 text-violet-600 dark:text-violet-400',
@@ -725,7 +725,7 @@ const ResourceManagement = () => {
                       setEditingResource(null);
                       setShowBlogEditor(true);
                     }}
-                    className="cursor-pointer font-medium py-2 rounded-lg text-xs text-emerald-600 dark:text-emerald-400"
+                    className="cursor-pointer font-medium py-2 rounded-lg text-xs text-emerald-700 dark:text-emerald-400"
                     data-oid="item-blog"
                   >
                     <BookOpen className="w-4 h-4 mr-2" data-oid="icon-blog" />
@@ -1033,7 +1033,7 @@ const ResourceManagement = () => {
             variants={FADE_UP}
             className={cn(
               PANEL,
-              'flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 p-2'
+              'flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 p-2 transition-shadow duration-150 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-[#5a63df]/60'
             )}
             data-oid="a_eoz4w"
           >
@@ -1048,7 +1048,8 @@ const ResourceManagement = () => {
                   setSearchQuery(e.target.value);
                   setPagination((p) => ({ ...p, page: 1 }));
                 }}
-                placeholder="Search by title, description, or URL..."
+                aria-label="Search resources"
+                placeholder="Search by title, description, or URL…"
                 className="h-8 pl-8 border-none bg-transparent focus-visible:ring-0 text-xs font-semibold placeholder:text-stone-500 dark:text-stone-400 shadow-none w-full"
                 data-oid="-7jwxl2"
               />
@@ -1179,6 +1180,7 @@ const ResourceManagement = () => {
                     <TableRow className="hover:bg-transparent" data-oid="1oauzid">
                       <TableHead className="w-10 py-3 px-4" data-oid="osgwj6q">
                         <Checkbox
+                          aria-label="Select all resources on this page"
                           checked={resources.length > 0 && selectedIds.length === resources.length}
                           onCheckedChange={handleSelectAll}
                           className="border-slate-300 dark:border-slate-700"
@@ -1385,6 +1387,7 @@ const ResourceManagement = () => {
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <Checkbox
+                                  aria-label={`Select ${resource.title}`}
                                   checked={selectedIds.includes(resource.id)}
                                   onCheckedChange={(checked) =>
                                     handleSelectOne(resource.id, checked)
@@ -1420,7 +1423,8 @@ const ResourceManagement = () => {
                                   )}
                                   <div className="min-w-0" data-oid="hu9g-26">
                                     <p
-                                      className="font-extrabold text-xs text-stone-900 dark:text-stone-50 truncate max-w-[220px]"
+                                      className="font-extrabold text-xs text-stone-900 dark:text-stone-50 truncate max-w-[220px] xl:max-w-[360px]"
+                                      title={resource.title}
                                       data-oid="eg-a6ai"
                                     >
                                       {resource.title}
@@ -1432,7 +1436,7 @@ const ResourceManagement = () => {
                                       onClick={(e) => e.stopPropagation()}
                                       className={cn(
                                         MICRO,
-                                        'font-mono normal-case tracking-normal text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 truncate block max-w-[220px]'
+                                        'font-mono normal-case tracking-normal text-stone-500 dark:text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 truncate block max-w-[220px] xl:max-w-[360px]'
                                       )}
                                       data-oid="r78phhx"
                                     >

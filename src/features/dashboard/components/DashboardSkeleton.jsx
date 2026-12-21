@@ -1,5 +1,5 @@
 import React from 'react';
-import { PANEL } from './primitives';
+import { PANEL } from './panelStyles';
 import { cn } from '@/lib/cn';
 
 const Block = ({ className }) => (

@@ -45,6 +45,38 @@ const loadSystemSettingService = (() => {
   };
 })();
 
+// A cold workspace visit can start the same public read before React loads.
+// Consume it once. Explicit refreshes and signed-in sessions always use the SDK.
+async function readSiteSettings(force) {
+  const pending = force ? null : window.__workspaceSettings;
+  delete window.__workspaceSettings;
+  if (pending && !hasLocalAuthSession()) {
+    const settings = await pending;
+    if (settings) return settings;
+  }
+  const service = await loadSystemSettingService();
+  return service.getAll();
+}
+
+function deferPublicAuth(start, availability) {
+  const idle = () => scheduleIdle(start, { timeout: 2500, fallbackDelay: 1200 });
+  if (window.location.hash) return idle();
+  // Idle callbacks can fire while the settings request is still in flight.
+  let cancelled = false;
+  let cancel;
+  availability.then(() => {
+    if (cancelled) return;
+    const timer = window.setTimeout(() => {
+      cancel = idle();
+    }, 1200);
+    cancel = () => window.clearTimeout(timer);
+  });
+  return () => {
+    cancelled = true;
+    cancel?.();
+  };
+}
+
 const fallbackAuthContext = Object.freeze({
   user: null,
   userProfile: null,
@@ -275,6 +307,9 @@ export const AuthProvider = ({ children }) => {
   const [settingsLoading, setSettingsLoading] = useState(true);
   const isFetchingProfile = React.useRef(false);
   const isMountedRef = useRef(true);
+  // The last profile the database confirmed in this page's session. Never the
+  // localStorage copy, which is client-controlled.
+  const verifiedProfileRef = useRef(null);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -308,8 +343,7 @@ export const AuthProvider = ({ children }) => {
     }
     const request = (async () => {
       try {
-        const SystemSetting = await loadSystemSettingService();
-        const settings = await SystemSetting.getAll();
+        const settings = await readSiteSettings(force);
         if (settings && typeof settings === 'object') {
           latestSettingsRef.current = settings;
           settingsFetchedAtRef.current = Date.now();
@@ -368,6 +402,7 @@ export const AuthProvider = ({ children }) => {
 
     const applyProfileState = (profile) => {
       if (!isMounted) return;
+      verifiedProfileRef.current = profile ?? null;
       applyUserProfileState({
         profile,
         setUserProfile,
@@ -437,6 +472,7 @@ export const AuthProvider = ({ children }) => {
     const handleAnonymousSession = () => {
       // No session found — always mark as complete so the UI can unblock
       // (regardless of whether getSession() returned an error or just null)
+      verifiedProfileRef.current = null;
       setUser(null);
       setUserProfile(null);
       setIsAdmin(false);
@@ -482,6 +518,7 @@ export const AuthProvider = ({ children }) => {
 
     const handleSignedOutEvent = () => {
       console.warn('Explicit SIGNED_OUT event received. Clearing user session.');
+      verifiedProfileRef.current = null;
       setUser(null);
       setUserProfile(null);
       setIsAdmin(false);
@@ -505,7 +542,11 @@ export const AuthProvider = ({ children }) => {
     };
 
     const handleSignInEvent = (sessionUser, User) => {
-      setAdminCheckComplete(false);
+      // Supabase re-emits SIGNED_IN whenever the tab regains focus. For an
+      // account already verified here, re-check the role in the background:
+      // reopening the gate would unmount the page and lose unsaved work.
+      const isRecheck = isProfileMatchingUser(verifiedProfileRef.current, sessionUser.id);
+      if (!isRecheck) setAdminCheckComplete(false);
       // Immediately fetch profile and admin status
       (async () => {
         if (!isMounted || isFetchingProfile.current) return;
@@ -525,7 +566,10 @@ export const AuthProvider = ({ children }) => {
         } catch (error) {
           console.error('Error reinforcing user profile:', error);
           if (!isMounted) return;
-          setIsAdmin(false);
+          // A failed re-check proves nothing about the role (a laptop waking
+          // up offline lands here), so keep the last verified answer. The
+          // database still authorises every admin request on its own.
+          if (!isRecheck) setIsAdmin(false);
           setAdminCheckComplete(true);
           setAuthCheckComplete(true); // Still complete even on error
         } finally {
@@ -588,10 +632,12 @@ export const AuthProvider = ({ children }) => {
 
     // Maintenance must be checked before public routes render, even when auth
     // initialization is deferred for an anonymous landing-page visitor.
-    refreshGlobalSettings({ force: false });
+    const availability = refreshGlobalSettings({ force: false });
 
     const isAnonymousLanding =
-      typeof window !== 'undefined' && window.location.pathname === '/' && !hasLocalSession;
+      typeof window !== 'undefined' &&
+      ['/', '/v2', '/v2/'].includes(window.location.pathname) &&
+      !hasLocalSession;
 
     let cancelDeferred;
     if (isAnonymousLanding) {
@@ -610,7 +656,7 @@ export const AuthProvider = ({ children }) => {
         initializeAuth();
       };
 
-      cancelDeferred = scheduleIdle(startDeferred, { timeout: 2500, fallbackDelay: 1200 });
+      cancelDeferred = deferPublicAuth(startDeferred, availability);
     } else {
       initializeAuth();
     }
@@ -861,6 +907,7 @@ export const AuthProvider = ({ children }) => {
       // Always clear local state
       resetProductIdentity();
       clearAdminAccess();
+      verifiedProfileRef.current = null;
       setUser(null);
       setUserProfile(null);
       setIsAdmin(false);

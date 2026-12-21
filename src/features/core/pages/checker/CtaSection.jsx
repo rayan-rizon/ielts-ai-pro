@@ -1,83 +1,109 @@
 import React from 'react';
-import { ArrowRight, BarChart3, Sparkles } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { MICRO, NUM } from '@/features/dashboard/components/primitives';
 
 export default function CtaSection() {
   return (
-    <section className="px-5 pb-10 sm:pb-12 sm:px-6 lg:px-8">
-      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[32px] bg-linear-to-r/srgb from-violet-600 via-indigo-600 to-blue-500 px-6 py-9 text-white shadow-[0_24px_70px_rgba(79,70,229,.28)] sm:px-10 sm:py-11 lg:px-14">
-        <div className="pointer-events-none absolute -left-28 -top-32 h-80 w-80 rounded-full bg-fuchsia-400/25 blur-3xl" />
-        <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-cyan-300/25 blur-3xl" />
-        <Sparkles className="pointer-events-none absolute right-[38%] top-8 h-6 w-6 text-white/60" />
-        <Sparkles className="pointer-events-none absolute right-[30%] bottom-10 h-4 w-4 text-indigo-100/70" />
-        <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1fr_360px]">
-          <div className="max-w-2xl">
-            <span className="text-xs font-black uppercase tracking-[.18em] text-indigo-100">
-              Ready to improve your IELTS writing?
-            </span>
-            <h2 className="mt-3 text-3xl font-black leading-tight tracking-tight sm:text-4xl">
-              Get your next Academic IELTS writing report.
+    <section className="border-t border-[#e2e5f1] bg-[#f2f4fa] px-5 py-12 dark:border-white/[0.07] dark:bg-[#0f0f12] sm:px-6 md:py-16 lg:px-8">
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[24px] border border-[#e0e3f2] bg-white px-6 py-8 dark:border-white/[0.07] dark:bg-[#141418] sm:px-9 sm:py-10 lg:px-12 lg:py-11">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-8 -top-8 h-48 w-48 opacity-45 dark:opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(#5a63df 1px, transparent 1px)',
+            backgroundSize: '18px 18px',
+          }}
+        />
+
+        <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.12fr_0.88fr] lg:gap-12">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#5a63df]/20 bg-[#f4f4fd] px-3 py-1 dark:border-[#a3a9ff]/25 dark:bg-[#5a63df]/[0.14]">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-[#5a63df] dark:bg-[#a3a9ff]"
+                aria-hidden="true"
+              />
+              <span className={cn(MICRO, 'text-[#5a63df] dark:text-[#a3a9ff]')}>
+                Ready to improve your writing?
+              </span>
+            </div>
+
+            <h2 className="mt-4 text-3xl font-bold leading-[1.08] tracking-[-0.03em] text-slate-950 dark:text-[#f4f4f5] sm:text-[2.25rem]">
+              Get your next Academic{' '}
+              <span className="text-[#5a63df] dark:text-[#a3a9ff]">IELTS writing report.</span>
             </h2>
-            <p className="mt-4 max-w-xl text-sm leading-7 text-indigo-50 sm:text-base">
+
+            <p className="mt-3.5 max-w-lg text-[15px] leading-relaxed text-slate-600 dark:text-[#a1a1aa]">
               Analyze a Task 1 report or Task 2 essay, review all four IELTS writing criteria, and
               use practical feedback to improve your next draft.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <a
                 href="#checker"
-                className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-sm font-extrabold text-indigo-700 shadow-lg shadow-indigo-950/15 transition hover:-translate-y-0.5 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-indigo-600"
+                className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#5a63df] px-6 text-sm font-semibold text-white transition-[transform,background-color] duration-150 hover:-translate-y-0.5 hover:bg-[#4952ce] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] focus-visible:ring-offset-2"
               >
-                Analyze my writing <ArrowRight className="h-4 w-4" />
+                <span>Analyze my writing</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
               <a
                 href="#what-you-receive"
-                className="inline-flex h-12 items-center gap-2 rounded-xl border border-white/35 bg-white/10 px-6 text-sm font-extrabold text-white backdrop-blur transition hover:-translate-y-0.5 hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-indigo-600"
+                className="inline-flex min-h-[46px] items-center rounded-xl border border-[#e0e3f2] bg-white px-5 text-sm font-semibold text-slate-700 transition-colors duration-150 hover:border-[#5a63df]/40 hover:text-slate-950 dark:border-white/[0.10] dark:bg-[#1b1b21] dark:text-[#d4d4d8] dark:hover:text-white"
               >
-                See what you receive <BarChart3 className="h-4 w-4" />
+                See what you receive
               </a>
             </div>
-            <p className="mt-4 text-xs font-semibold text-indigo-100">
-              Your first 3 Academic IELTS writing feedback reports are free.
-            </p>
           </div>
 
-          <CtaIllustration />
+          {/* Right crisp flat indigo summary card */}
+          <div className="flex justify-center lg:justify-end">
+            <a
+              href="#checker"
+              className="group block w-full max-w-[380px] overflow-hidden rounded-[20px] border border-[#3e47b8] bg-white text-left transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#5a63df]/30 dark:border-[#a3a9ff]/25 dark:bg-[#111115]"
+            >
+              <span
+                className="block bg-[#464fc0] px-6 py-6 text-white dark:bg-[#434cb8]"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)',
+                  backgroundSize: '28px 28px',
+                }}
+              >
+                <span className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center rounded-full border border-white/20 bg-white/12 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                    Free access
+                  </span>
+                  <span className={cn(NUM, 'text-[11px] font-medium text-white/80')}>
+                    3 free reports
+                  </span>
+                </span>
+                <b className="mt-4 block text-xl font-bold leading-tight tracking-[-0.025em] text-white">
+                  Check Your Essay Now
+                </b>
+                <span className="mt-1.5 block text-[13px] leading-relaxed text-white/85">
+                  Task Achievement, Coherence, Lexical Resource &amp; Grammar.
+                </span>
+                <span className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/15 pt-3.5 text-[11px] font-semibold text-white/95">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Check
+                      className="h-3.5 w-3.5 stroke-[2.5] text-emerald-300"
+                      aria-hidden="true"
+                    />
+                    Band 0–9 estimate
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Check
+                      className="h-3.5 w-3.5 stroke-[2.5] text-emerald-300"
+                      aria-hidden="true"
+                    />
+                    Academic Task 1 &amp; 2
+                  </span>
+                </span>
+              </span>
+            </a>
+          </div>
         </div>
       </div>
     </section>
-  );
-}
-
-/** Decorative score-card illustration — purely cosmetic. */
-function CtaIllustration() {
-  return (
-    <div className="relative mx-auto hidden h-48 w-full max-w-[350px] lg:block" aria-hidden="true">
-      <div className="absolute right-36 top-0 h-44 w-24 rotate-[-5deg] rounded-[22px] border-[5px] border-white/70 bg-white p-2 shadow-2xl shadow-indigo-950/25">
-        <div className="h-full rounded-[15px] bg-linear-to-b/srgb from-indigo-50 to-white p-2 text-indigo-700">
-          <div className="text-[8px] font-black tracking-wide text-rose-500">IELTS</div>
-          <div className="mt-4 text-center text-3xl font-black">7.5</div>
-          <div className="mt-2 h-1.5 rounded-full bg-indigo-100">
-            <div className="h-full w-4/5 rounded-full bg-indigo-500" />
-          </div>
-          <div className="mt-4 flex items-end gap-1">
-            <span className="h-5 w-2 rounded-t bg-indigo-200" />
-            <span className="h-8 w-2 rounded-t bg-indigo-400" />
-            <span className="h-11 w-2 rounded-t bg-indigo-600" />
-            <span className="h-7 w-2 rounded-t bg-violet-400" />
-          </div>
-        </div>
-      </div>
-      <div className="absolute bottom-2 right-8 grid h-24 w-24 place-items-center rounded-full border-8 border-white/80 bg-[#17245c] shadow-2xl shadow-indigo-950/30">
-        <div className="text-center">
-          <div className="mx-auto mb-1 flex justify-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-cyan-300" />
-            <span className="h-2 w-2 rounded-full bg-cyan-300" />
-          </div>
-          <span className="text-[10px] font-black tracking-[.2em] text-white">AI</span>
-        </div>
-      </div>
-      <div className="absolute bottom-0 left-3 h-20 w-20 rotate-[-14deg] rounded-2xl border border-white/40 bg-white/15 p-3 backdrop-blur-sm">
-        <BarChart3 className="h-full w-full text-white/80" />
-      </div>
-    </div>
   );
 }

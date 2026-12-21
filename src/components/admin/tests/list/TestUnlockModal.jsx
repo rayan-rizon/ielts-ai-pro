@@ -155,7 +155,7 @@ export default function TestUnlockModal({ isOpen, onClose, onConfirm, isLoading 
               'inline-flex items-center justify-center gap-1.5 rounded-lg h-8 px-4 text-xs font-bold transition-all duration-150 ease-smooth-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] focus-visible:ring-offset-1 dark:focus-visible:ring-offset-[#131315] disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 w-full sm:w-auto min-w-[130px]',
               isConfirmed
                 ? 'bg-[#5a63df] hover:bg-[#4d56d1] text-white shadow-xs'
-                : 'bg-stone-200 dark:bg-white/10 text-stone-400 dark:text-stone-500'
+                : 'bg-stone-200 dark:bg-white/10 text-stone-500 dark:text-stone-400'
             )}
           >
             {busy ? (

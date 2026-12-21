@@ -91,7 +91,7 @@ export default function TestEditorHeader({
       <div className="flex flex-wrap items-center gap-2 min-w-0 border-t border-[#e4e2f0] dark:border-white/[0.07] pt-2.5">
         {/* Access Pill */}
         <div className="flex items-center gap-1.5 px-2.5 h-8 rounded-md border border-stone-200/80 dark:border-white/[0.07] bg-stone-50 dark:bg-white/3 shrink-0">
-          <span className={cn(MICRO, 'text-stone-400 dark:text-stone-500')}>Access</span>
+          <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400')}>Access</span>
           <Select
             value={metadata.access_tier || 'free'}
             onValueChange={(v) => updateMeta('access_tier', v)}
@@ -116,7 +116,7 @@ export default function TestEditorHeader({
           <div className="flex items-center gap-2 px-2.5 h-8 rounded-md border border-stone-200/80 dark:border-white/[0.07] bg-stone-50 dark:bg-white/3 shrink-0">
             <label
               htmlFor="active-switch"
-              className={cn(MICRO, 'text-stone-400 dark:text-stone-500 cursor-pointer')}
+              className={cn(MICRO, 'text-stone-500 dark:text-stone-400 cursor-pointer')}
             >
               Active
             </label>

@@ -387,7 +387,7 @@ const TestTable = ({
                       </span>
                       <div className="inline-flex items-center gap-1.5 mt-0.5 text-[10px] leading-tight">
                         {totalQuestions === 0 ? (
-                          <span className="text-stone-400 dark:text-stone-500 font-medium">
+                          <span className="text-stone-500 dark:text-stone-400 font-medium">
                             Empty
                           </span>
                         ) : answerCount === totalQuestions ? (
@@ -400,7 +400,7 @@ const TestTable = ({
                             {answerCount}/{totalQuestions} ans
                           </span>
                         ) : (
-                          <span className="font-medium text-stone-400 dark:text-stone-500">
+                          <span className="font-medium text-stone-500 dark:text-stone-400">
                             No answers
                           </span>
                         )}

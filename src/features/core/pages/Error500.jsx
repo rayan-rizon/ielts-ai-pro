@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import '@/components/shared/statusMotion.css';
 import { Button } from '@/components/ui/button';
 import DocumentHead from '@/components/shared/DocumentHead';
 import { Home, RefreshCcw, AlertOctagon } from 'lucide-react';
@@ -48,13 +48,7 @@ const Error500 = () => {
             className="container max-w-3xl mx-auto flex flex-col items-center text-center"
             data-oid="8.av:f5"
           >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, ease: 'easeOut' }}
-              className="mb-8 relative"
-              data-oid="ads::wu"
-            >
+            <div className="error-scale mb-8 relative" data-oid="ads::wu">
               {/* Glitchy 500 Text Effect */}
               <h1
                 className="text-[9rem] md:text-[12rem] font-black leading-none tracking-tighter select-none relative z-10 bg-clip-text text-transparent bg-linear-to-b/srgb from-foreground to-foreground/50"
@@ -62,46 +56,21 @@ const Error500 = () => {
               >
                 500
               </h1>
-              <motion.div
-                className="absolute top-0 left-0 w-full h-full text-[9rem] md:text-[12rem] font-black leading-none tracking-tighter text-red-500/20 blur-sm select-none"
-                animate={{
-                  x: [-2, 2, -1, 3, -2],
-                  opacity: [0.5, 0.3, 0.6, 0.2, 0.5],
-                }}
-                transition={{
-                  duration: 2.5,
-                  repeat: Infinity,
-                  ease: 'linear',
-                }}
+              <div
+                className="error-red absolute top-0 left-0 w-full h-full text-[9rem] md:text-[12rem] font-black leading-none tracking-tighter text-red-500/20 blur-sm select-none"
                 data-oid="9ui_8zw"
               >
                 500
-              </motion.div>
-              <motion.div
-                className="absolute top-0 left-0 w-full h-full text-[9rem] md:text-[12rem] font-black leading-none tracking-tighter text-orange-500/20 blur-sm select-none"
-                animate={{
-                  x: [2, -2, 1, -3, 2],
-                  opacity: [0.3, 0.5, 0.2, 0.6, 0.3],
-                }}
-                transition={{
-                  duration: 3,
-                  repeat: Infinity,
-                  ease: 'linear',
-                  delay: 0.2,
-                }}
+              </div>
+              <div
+                className="error-orange absolute top-0 left-0 w-full h-full text-[9rem] md:text-[12rem] font-black leading-none tracking-tighter text-orange-500/20 blur-sm select-none"
                 data-oid="pfteogr"
               >
                 500
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4, duration: 0.5 }}
-              className="space-y-6"
-              data-oid="gf2rzwg"
-            >
+            <div className="error-copy space-y-6" data-oid="gf2rzwg">
               <h2 className="text-3xl md:text-4xl font-bold tracking-tight" data-oid="k-xdqbo">
                 Internal Server Error
               </h2>
@@ -138,21 +107,18 @@ const Error500 = () => {
                   Try Again
                 </Button>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
 
         {/* Decorative footer element */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1, duration: 1 }}
-          className="w-full flex justify-center items-center gap-2 text-muted-foreground/60 text-sm py-8 relative z-10"
+        <div
+          className="error-footer w-full flex justify-center items-center gap-2 text-muted-foreground/60 text-sm py-8 relative z-10"
           data-oid="db.4os9"
         >
           <AlertOctagon className="w-4 h-4" data-oid="bc5d5hj" />
           <span data-oid="x08b1o8">Our team has been notified of this issue</span>
-        </motion.div>
+        </div>
       </div>
     </>
   );

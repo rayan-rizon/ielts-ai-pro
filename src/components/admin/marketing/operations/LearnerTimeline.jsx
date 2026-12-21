@@ -95,7 +95,7 @@ function LearnerChannelSelect({ channel, onChange }) {
         ))}
       </select>
       <ChevronDown
-        className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-stone-400 dark:text-stone-500"
+        className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-stone-500 dark:text-stone-400"
         aria-hidden="true"
       />
     </div>

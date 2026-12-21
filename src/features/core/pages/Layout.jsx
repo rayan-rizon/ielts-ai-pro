@@ -93,7 +93,7 @@ const LayoutSkeleton = () => (
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-const ADMIN_PAGES = ['AdminPanel', 'AdminLogin'];
+const ADMIN_PAGES = ['AdminPanel', 'AdminUserDetails', 'AdminLogin'];
 const TEST_PAGES = [
   'ReadingTest',
   'WritingTask',
@@ -122,6 +122,11 @@ function isLearnerChromeReady({ user, userProfile, adminCheckComplete, isAdmin }
   // learner-only promotions hidden while that check is pending, and use the
   // resolved profile as a second fail-closed guard for admin accounts.
   return userProfile.role !== 'admin';
+}
+
+/** True for admins as well: they see this dashboard, so its Quick tour button must work. */
+function showsLearnerDashboard({ isAdminView, userProfile, adminCheckComplete }) {
+  return !isAdminView && Boolean(userProfile) && adminCheckComplete;
 }
 
 function shouldShowAnnouncementBanner({
@@ -282,6 +287,7 @@ function MainContentArea({
           <SidebarTrigger
             className="h-11 w-11 rounded-lg text-foreground/80 transition duration-150 hover:bg-primary/5 hover:text-primary active:scale-[0.96]"
             aria-label="Open menu"
+            data-tour="menu-button"
             data-oid="u0ntjik"
           />
           <LogoIcon className="h-6 w-6" />
@@ -445,7 +451,9 @@ export default function Layout({ children, currentPageName }) {
             >
               {children}
             </MainContentArea>
-            {!isAdminView && learnerChromeReady && <ProductTour user={user} />}
+            {showsLearnerDashboard({ isAdminView, userProfile, adminCheckComplete }) && (
+              <ProductTour user={user} />
+            )}
           </div>
         </SidebarProvider>
       </div>

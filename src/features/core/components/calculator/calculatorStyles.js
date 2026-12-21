@@ -1,16 +1,16 @@
 // Shared surface tokens for the band score calculator page aligned with
-// the Learner Panel Design System (hairline rules, zero heavy drop shadows, high density).
+// the Learner Panel Design System + Obsidian dark mode palette.
 
 export const panelClass =
-  'overflow-hidden rounded-2xl border border-[#e4e2f0] bg-white shadow-2xs dark:border-white/[0.07] dark:bg-[#141319]';
+  'overflow-hidden rounded-2xl border border-[#e0e3f2] bg-white dark:border-white/[0.08] dark:bg-[#141418]';
 
 export const railLabelClass =
-  'block text-[10px] font-black uppercase tracking-[0.14em] text-[#8b93ad] dark:text-slate-400';
+  'block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-[#a1a1aa]';
 
 export const segmentBaseClass =
-  'h-8.5 rounded-xl px-3.5 text-xs font-bold transition-all duration-150';
+  'min-h-[38px] rounded-lg px-3.5 text-xs font-semibold transition-colors duration-150';
 
-export const segmentActiveClass = 'bg-[#5a63df] text-white shadow-xs font-black';
+export const segmentActiveClass = 'bg-[#5a63df] text-white font-semibold';
 
 export const segmentIdleClass =
-  'bg-[#f4f3fb] text-slate-600 hover:bg-[#eae8f7] hover:text-[#5a63df] dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white';
+  'text-slate-600 hover:bg-white hover:text-slate-950 dark:text-[#a1a1aa] dark:hover:bg-white/[0.06] dark:hover:text-white';

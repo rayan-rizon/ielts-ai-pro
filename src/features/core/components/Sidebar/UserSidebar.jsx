@@ -144,8 +144,8 @@ const UserSidebarHeader = ({ institution }) => {
   );
 };
 
-const NavigationSection = ({ label, items, currentPath, className }) => (
-  <SidebarGroup className={cn('p-0', className)}>
+const NavigationSection = ({ label, items, currentPath, className, tourKey }) => (
+  <SidebarGroup data-tour={tourKey} className={cn('p-0', className)}>
     <SidebarGroupLabel className="h-6 px-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500 mb-0.5">
       {label}
     </SidebarGroupLabel>
@@ -161,7 +161,12 @@ const NavigationSection = ({ label, items, currentPath, className }) => (
 
 const LearnerNavigation = ({ currentPath }) => {
   const testItems = [
-    { title: 'Mock Tests', url: createPageUrl('MockTests'), icon: ClipboardCheck },
+    {
+      title: 'Mock Tests',
+      url: createPageUrl('MockTests'),
+      icon: ClipboardCheck,
+      tourKey: 'mock-tests',
+    },
     { title: 'Cambridge Tests', url: createPageUrl('CambridgeTests'), icon: GraduationCap },
   ];
 
@@ -180,6 +185,7 @@ const LearnerNavigation = ({ currentPath }) => {
       />
       <NavigationSection
         label="Learning tools"
+        tourKey="learning-tools"
         items={learningToolsItems}
         currentPath={currentPath}
         className="pt-2"

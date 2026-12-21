@@ -154,7 +154,8 @@ export default function Dashboard() {
         {isLoading ? (
           <m.div
             key="dashboard-skeleton"
-            initial={{ opacity: 0 }}
+            // No fade-in: this takes over from the identical route placeholder.
+            initial={false}
             animate={{ opacity: 1 }}
             // mode="wait" holds the real dashboard back until this exit
             // finishes, so the skeleton leaves instantly: once data is here,

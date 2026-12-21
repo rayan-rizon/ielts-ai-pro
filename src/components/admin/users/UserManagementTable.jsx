@@ -30,7 +30,7 @@ const COLUMNS = [
 const CountryCell = ({ country }) => {
   const code = normalizeCountryCode(country);
   if (code === 'unknown') {
-    return <span className={cn(MICRO, 'text-stone-400 dark:text-stone-500 font-normal')}>—</span>;
+    return <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400 font-normal')}>—</span>;
   }
 
   const name = countryName(code);

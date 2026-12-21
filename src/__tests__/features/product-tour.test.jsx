@@ -1,199 +1,262 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ProductTour from '@/features/dashboard/components/ProductTour';
-import { buildProductTourSteps } from '@/features/dashboard/lib/productTourSteps';
+import { placeTourCard } from '@/features/dashboard/lib/productTourPlacement';
+import { buildProductTourSteps, getTourFirstTest } from '@/features/dashboard/lib/productTourSteps';
 import {
   completeProductTour,
   hasQueuedProductTour,
   queueFirstRunProductTour,
   queueProductTour,
   readProductTourSession,
-  writeProductTourSession,
+  requestProductTour,
 } from '@/features/dashboard/lib/productTourStorage';
 
-function LocationProbe() {
-  const location = useLocation();
-  return <output aria-label="current route">{location.pathname}</output>;
-}
+const SAM = { id: 'learner-1', full_name: 'sam Learner', weak_area: 'listening' };
 
-function TourHarness({ user }) {
+function Page({ user, loaded }) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
   return (
     <>
-      <div data-tour="dashboard-stats">Dashboard stats</div>
-      <div data-tour="skill-launcher">Skill launcher</div>
-      <div data-tour="dashboard-next-up">Next up</div>
-      <div data-tour="grammar-lab">Grammar Lab</div>
-      <div data-tour="practice-lab">Practice Lab</div>
-      <div data-tour="analytics">Analytics</div>
-      <div data-tour="learning-path">Learning path</div>
+      <div id="root">
+        <output aria-label="current route">{pathname}</output>
+        <button type="button" onClick={() => navigate('/dashboard')}>
+          Open dashboard
+        </button>
+        <button type="button" onClick={() => navigate('/reading')}>
+          Leave
+        </button>
+        {loaded && pathname === '/dashboard' && <div data-tour="dashboard-stats">Stats</div>}
+      </div>
       <ProductTour user={user} />
-      <LocationProbe />
     </>
   );
 }
 
-function renderTour(user = { id: 'learner-1', full_name: 'Sam Learner' }, route = '/dashboard') {
-  return render(
+function renderTour({ user = SAM, route = '/dashboard', loaded = true } = {}) {
+  const tree = (isLoaded) => (
     <MemoryRouter initialEntries={[route]}>
-      <TourHarness user={user} />
+      <Page user={user} loaded={isLoaded} />
     </MemoryRouter>
   );
+  const view = render(tree(loaded));
+  return { ...view, finishLoading: () => view.rerender(tree(true)) };
 }
 
-describe('new learner product tour', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-    window.sessionStorage.clear();
+const click = (name) => fireEvent.click(screen.getByRole('button', { name, hidden: true }));
+const route = () => screen.getByLabelText('current route').textContent;
+const heading = () => screen.getByRole('dialog').querySelector('h2').textContent;
+const wait = (ms) => act(() => vi.advanceTimersByTime(ms));
+
+function setScreenWidth(width) {
+  window.innerWidth = width;
+  window.matchMedia = vi.fn(() => ({
+    matches: width < 768,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  }));
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  localStorage.clear();
+  sessionStorage.clear();
+  setScreenWidth(1280);
+});
+afterEach(() => vi.useRealTimers());
+
+describe('when the tour opens', () => {
+  it('queues only for a student finishing onboarding for the first time', () => {
+    expect(queueFirstRunProductTour({ id: 'new', onboarding_completed: false })).toBe(true);
+    expect(queueFirstRunProductTour({ id: 'returning', onboarding_completed: true })).toBe(false);
+    expect(hasQueuedProductTour('new')).toBe(true);
+    expect(hasQueuedProductTour('returning')).toBe(false);
   });
 
-  it('queues the tour per user after onboarding', () => {
-    queueProductTour('learner-1');
-
-    expect(hasQueuedProductTour('learner-1')).toBe(true);
-    expect(hasQueuedProductTour('learner-2')).toBe(false);
-  });
-
-  it('automatically queues only for a learner completing onboarding for the first time', () => {
-    expect(queueFirstRunProductTour({ id: 'new-learner', onboarding_completed: false })).toBe(true);
-    expect(queueFirstRunProductTour({ id: 'returning-learner', onboarding_completed: true })).toBe(
-      false
-    );
-
-    expect(hasQueuedProductTour('new-learner')).toBe(true);
-    expect(hasQueuedProductTour('returning-learner')).toBe(false);
-  });
-
-  it('never requeues an automatic tour after it was dismissed or completed', () => {
+  it('never queues again after it was skipped or completed', () => {
     completeProductTour('learner-1');
     queueProductTour('learner-1');
-
     expect(hasQueuedProductTour('learner-1')).toBe(false);
   });
 
-  it('opens each post-dashboard page while pointing only at its sidebar row', () => {
-    const steps = buildProductTourSteps({ id: 'learner-1' }).slice(3);
+  it('waits for the dashboard to finish loading', () => {
+    queueProductTour('learner-1');
+    const { finishLoading } = renderTour({ loaded: false });
+    wait(5000);
+    expect(screen.queryByRole('dialog')).toBeNull();
 
-    expect(steps.map(({ id, route, target }) => ({ id, route, target }))).toEqual([
-      { id: 'grammar-lab', route: '/grammar', target: '[data-tour="grammar-lab"]' },
-      { id: 'practice-lab', route: '/practice-lab', target: '[data-tour="practice-lab"]' },
-      { id: 'analytics', route: '/analytics', target: '[data-tour="analytics"]' },
-      { id: 'learning-path', route: '/upgrade', target: '[data-tour="learning-path"]' },
-    ]);
-    expect(steps.every((step) => step.body.length < 100)).toBe(true);
+    finishLoading();
+    wait(300);
+    expect(heading()).toBe('Welcome, Sam');
   });
 
-  it('opens by default on the first dashboard load after onboarding', () => {
+  it('waits for another open dialog to close first', () => {
     queueProductTour('learner-1');
+    const other = document.createElement('div');
+    other.setAttribute('role', 'dialog');
+    document.body.append(other);
     renderTour();
+    wait(1000);
+    expect(screen.queryByText('Welcome, Sam')).toBeNull();
 
-    expect(
-      screen.getByRole('heading', { name: 'Your workspace is ready, Sam' })
-    ).toBeInTheDocument();
-    expect(screen.getAllByAltText('IELTS AI Pro Logo')[0]).toBeInTheDocument();
-    expect(
-      screen.getByText(/Take a quick 1-minute tour to explore your dashboard/i)
-    ).toBeInTheDocument();
-    expect(screen.getByRole('dialog')).not.toHaveStyle({ opacity: '0' });
-    fireEvent.click(screen.getByRole('button', { name: 'I’ll explore on my own' }));
+    other.remove();
+    wait(300);
+    expect(heading()).toBe('Welcome, Sam');
+  });
 
+  it('stays queued when the student visits another page first, such as pricing', () => {
+    queueProductTour('learner-1');
+    renderTour({ route: '/pricing' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(hasQueuedProductTour('learner-1')).toBe(true);
+
+    click('Open dashboard');
+    wait(300);
+    expect(heading()).toBe('Welcome, Sam');
+  });
+
+  it('can be replayed from the Quick tour button', () => {
+    completeProductTour('learner-1');
+    renderTour();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    act(() => requestProductTour());
+    expect(heading()).toBe('Welcome, Sam');
+  });
+});
+
+describe('moving through the tour', () => {
+  beforeEach(() => queueProductTour('learner-1'));
+
+  it('stays on the dashboard and ends with the skill the student finds hardest', () => {
+    renderTour();
+    click('Show me around');
+    const seen = [];
+    while (screen.queryByRole('button', { name: 'Next' })) {
+      seen.push(heading());
+      expect(route()).toBe('/dashboard');
+      click('Next');
+    }
+    expect(seen).toHaveLength(5);
+    expect(heading()).toBe('Now try a test');
+
+    click('Go to Listening');
+    expect(route()).toBe('/listening');
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(hasQueuedProductTour('learner-1')).toBe(false);
   });
 
-  it('does not resume when the learner leaves the guided flow for an unrelated task', () => {
-    queueProductTour('learner-1');
-    writeProductTourSession('learner-1', { phase: 'welcome', index: 0 });
+  it('continues at the same step after a refresh', () => {
+    const first = renderTour();
+    click('Show me around');
+    click('Next');
+    const reached = heading();
+    first.unmount();
 
-    renderTour(undefined, '/reading-test');
+    renderTour();
+    expect(heading()).toBe(reached);
+    expect(screen.getByRole('dialog')).toHaveTextContent('Step 2 of 5');
+  });
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(hasQueuedProductTour('learner-1')).toBe(false);
+  it('ends when the student leaves the dashboard part-way', () => {
+    renderTour();
+    click('Show me around');
+    click('Leave');
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(readProductTourSession('learner-1')).toBeNull();
+    click('Open dashboard');
+    wait(1000);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('closes the tour when the top right cross button is clicked in the welcome dialog', () => {
-    queueProductTour('learner-1');
+  it('supports the arrow keys and Escape', () => {
     renderTour();
-
-    const closeButton = screen.getByRole('button', { name: 'Close tour' });
-    expect(closeButton).toBeInTheDocument();
-    fireEvent.click(closeButton);
-
-    expect(hasQueuedProductTour('learner-1')).toBe(false);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    click('Show me around');
+    fireEvent.keyDown(document, { key: 'ArrowRight' });
+    expect(screen.getByRole('dialog')).toHaveTextContent('Step 2 of 5');
+    fireEvent.keyDown(document, { key: 'ArrowLeft' });
+    expect(screen.getByRole('dialog')).toHaveTextContent('Step 1 of 5');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    wait(1000);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('formats uncapitalized learner names without rogue spacing before the comma', () => {
-    queueProductTour('learner-alex');
-    renderTour({ id: 'learner-alex', full_name: 'alex' });
-
-    expect(
-      screen.getByRole('heading', { name: 'Your workspace is ready, Alex' })
-    ).toBeInTheDocument();
-  });
-
-  it('shows three dashboard moments before opening the four sidebar destinations', () => {
-    queueProductTour('learner-1');
+  it('keeps Tab inside the dialog in both directions', () => {
     renderTour();
-
-    fireEvent.click(screen.getByRole('button', { name: /Show me around/ }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Dashboard · 1 of 3');
-    expect(screen.getByRole('heading', { name: 'Your progress at a glance' })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Dashboard · 2 of 3');
-    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    expect(screen.getByRole('dialog')).toHaveTextContent('Dashboard · 3 of 3');
-
-    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    expect(screen.getByLabelText('current route')).toHaveTextContent('/grammar');
-    expect(screen.getByRole('heading', { name: 'Grammar Lab' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    expect(screen.getByLabelText('current route')).toHaveTextContent('/practice-lab');
-    expect(screen.getByRole('heading', { name: 'Practice Lab' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    expect(screen.getByLabelText('current route')).toHaveTextContent('/analytics');
-    expect(screen.getByRole('heading', { name: 'Analytics' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    expect(screen.getByLabelText('current route')).toHaveTextContent('/upgrade');
-    expect(screen.getByRole('heading', { name: 'Preview your Study plan' })).toBeInTheDocument();
+    const buttons = [...screen.getByRole('dialog').querySelectorAll('button')];
+    buttons.at(-1).focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(buttons[0]).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(buttons.at(-1)).toHaveFocus();
+    document.activeElement.blur();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(buttons[0]).toHaveFocus();
   });
 
-  it('opens the real Learning Path for paid learners', () => {
-    queueProductTour('learner-1');
-    renderTour({ id: 'learner-1', subscription_tier: 'pro' });
-    fireEvent.click(screen.getByRole('button', { name: /Show me around/ }));
+  it('makes the page behind it unusable only while open', () => {
+    const { container } = renderTour();
+    const page = container.querySelector('#root');
+    expect(page).toHaveAttribute('inert');
+    click('Skip for now');
+    expect(page).not.toHaveAttribute('inert');
+  });
+});
 
-    for (let index = 0; index < 6; index += 1) {
-      fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    }
+describe('tour content', () => {
+  const ids = (user, options) => buildProductTourSteps(user, options).map((step) => step.id);
 
-    expect(screen.getByLabelText('current route')).toHaveTextContent('/learning-path');
-    expect(
-      screen.getByRole('heading', { name: 'Follow one adaptive study plan' })
-    ).toBeInTheDocument();
+  it('leaves the locked panel out for free students', () => {
+    expect(ids(SAM)).toEqual([
+      'first-test',
+      'progress',
+      'mock-tests',
+      'learning-tools',
+      'study-plan',
+    ]);
+    expect(ids({ ...SAM, subscription_tier: 'pro' })).toContain('next-up');
   });
 
-  it('resumes the active step after the shared layout remounts on navigation', () => {
-    queueProductTour('learner-1');
-    const firstRender = renderTour();
+  it('points at the menu button on phones, where the sidebar is closed', () => {
+    expect(ids(SAM, { isMobile: true })).toEqual(['first-test', 'progress', 'menu']);
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: /Show me around/ }));
-    for (let index = 0; index < 3; index += 1) {
-      fireEvent.click(screen.getByRole('button', { name: /Next/ }));
-    }
+  it('falls back to Reading when no single skill was chosen', () => {
+    expect(getTourFirstTest({ weak_area: 'all' })).toMatchObject({
+      label: 'Reading',
+      isChosen: false,
+    });
+    expect(getTourFirstTest(null).label).toBe('Reading');
+  });
+});
 
-    expect(screen.getByLabelText('current route')).toHaveTextContent('/grammar');
-    firstRender.unmount();
+describe('card placement', () => {
+  const card = { width: 330, height: 220 };
+  const box = (left, top, width, height) => ({
+    left,
+    top,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+  });
+  const overlaps = (a, b) =>
+    a.left < b.right && a.left + card.width > b.left && a.top < b.bottom && a.top + 220 > b.top;
 
-    render(
-      <MemoryRouter initialEntries={['/grammar']}>
-        <TourHarness user={{ id: 'learner-1', full_name: 'Sam Learner' }} />
-      </MemoryRouter>
-    );
-
-    expect(screen.getByRole('heading', { name: 'Grammar Lab' })).toBeInTheDocument();
-    expect(screen.getByRole('dialog')).toHaveTextContent('Step 4 of 7');
+  it.each([
+    ['sidebar row', box(12, 408, 231, 34), { width: 1280, height: 800 }],
+    ['stat band', box(276, 123, 984, 76), { width: 1280, height: 800 }],
+    ['right-hand panel', box(1023, 226, 237, 349), { width: 1280, height: 800 }],
+    ['phone panel', box(12, 60, 366, 263), { width: 390, height: 780 }],
+  ])('does not cover the %s', (_, target, viewport) => {
+    const place = placeTourCard(target, card, viewport);
+    expect(overlaps(place, target)).toBe(false);
+    expect(place.top).toBeGreaterThanOrEqual(12);
+    expect(place.top + card.height).toBeLessThanOrEqual(viewport.height - 12);
   });
 });

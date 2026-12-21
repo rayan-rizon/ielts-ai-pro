@@ -18,7 +18,7 @@ const StatBand = React.memo(({ stats, weeklyProgress, user }) => {
     // half-empty row; at `lg` the grid is exactly 5-wide so it reverts to 1.
     <div
       data-tour="dashboard-stats"
-      className="grid grid-cols-2 gap-1.5 [&>*:last-child]:col-span-2 lg:grid-cols-5 lg:[&>*:last-child]:col-span-1"
+      className="grid scroll-mt-4 grid-cols-2 gap-1.5 [&>*:last-child]:col-span-2 lg:grid-cols-5 lg:[&>*:last-child]:col-span-1"
     >
       {tiles.map(({ key, href, ...tile }) => {
         const content = (

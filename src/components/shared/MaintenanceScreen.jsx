@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import '@/components/shared/statusMotion.css';
 import { ArrowUpRight, Clock, Mail, ShieldCheck, Wrench } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { DEFAULT_MAINTENANCE, normalizeMaintenance } from '@/lib/communications';
@@ -59,22 +59,17 @@ const MaintenanceScreen = ({ config }) => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 dark:bg-[#070913]">
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.23, 1, 0.32, 1] }}
+      <div
         className={cn(
+          'maintenance-enter',
           'w-full max-w-md rounded-2xl border border-[#e4e2f0] bg-white p-7 text-center',
           'dark:border-white/10 dark:bg-[#131315] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)]'
         )}
       >
         <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[#5a63df]/9 dark:bg-[#5a63df]/18">
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-          >
+          <div className="maintenance-spin">
             <Wrench className="h-6 w-6 text-[#5a63df] dark:text-[#afb5ff]" strokeWidth={2} />
-          </motion.div>
+          </div>
         </div>
 
         <h1 className="mt-5 text-xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
@@ -132,7 +127,7 @@ const MaintenanceScreen = ({ config }) => {
         >
           Try again
         </button>
-      </motion.div>
+      </div>
     </div>
   );
 };

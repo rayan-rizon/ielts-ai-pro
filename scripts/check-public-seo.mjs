@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { transformSync } from 'esbuild';
 import {
   institutionLanding,
   institutionFaqs,
@@ -77,7 +78,21 @@ const llms = renderLlmsTxt([validationArticle]);
 const feed = renderFeed([validationArticle]);
 const robots = readFileSync(path.join(root, 'public/robots.txt'), 'utf8');
 const routeConfig = JSON.parse(readFileSync(path.join(root, 'cloudflare/routes.json'), 'utf8'));
-const appSource = readFileSync(path.join(root, 'src/App.jsx'), 'utf8');
+// Match Vite's production branch before checking direct requests. A development
+// preview must never require a public rewrite or satisfy a required public route.
+const { code: appSource } = transformSync(readFileSync(path.join(root, 'src/App.jsx'), 'utf8'), {
+  loader: 'jsx',
+  define: {
+    'import.meta.env.MODE': '"production"',
+    'import.meta.env.DEV': 'false',
+    'import.meta.env.PROD': 'true',
+  },
+  minifySyntax: true,
+});
+const appRoutes = Array.from(
+  appSource.matchAll(/\bpath:\s*['"]([^'"]+)['"]/g),
+  (match) => match[1]
+);
 const indexHtml = readFileSync(path.join(root, 'index.html'), 'utf8');
 const faviconSvg = readFileSync(path.join(root, 'public/favicon.svg'), 'utf8');
 const notFoundPath = path.join(root, 'public/404.html');
@@ -155,7 +170,7 @@ const generatedSeoPages = {
 };
 
 for (const route of Object.keys(generatedSeoPages)) {
-  if (!appSource.includes(`path: '${route}'`)) fail(`the public React route ${route} is missing`);
+  if (!appRoutes.includes(route)) fail(`the public React route ${route} is missing`);
 }
 
 // Every URL the sitemap advertises must be served by a page that names itself as
@@ -298,7 +313,6 @@ for (const source of catchAllSources) {
   }
 }
 
-const appRoutes = Array.from(appSource.matchAll(/\bpath:\s*'([^']+)'/g), (match) => match[1]);
 for (const route of appRoutes) {
   if (route === '/' || route === '*') continue;
   if (!rewrites.has(route) && !redirects.has(route)) {

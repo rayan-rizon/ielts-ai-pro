@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ADMIN_TAB_SKELETONS } from '@/features/admin/adminTabs';
 import { useLatestRequest } from '@/hooks/admin/useLatestRequest';
 import { m } from 'framer-motion';
 import {
@@ -172,7 +173,7 @@ export default function MarketingHub() {
   );
 
   const ready = [...COMMON_KEYS, ...TAB_KEYS[tab]].every((key) => loaded.current.has(key));
-  if (!initialized) return <AdminPageSkeleton kpis={5} panels={2} />;
+  if (!initialized) return <AdminPageSkeleton {...ADMIN_TAB_SKELETONS.marketing} />;
 
   return (
     <m.div

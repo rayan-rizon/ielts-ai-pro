@@ -577,7 +577,7 @@ export default function CustomerBillingSheet({ userId, open, onOpenChange, onCha
                   {userId && (
                     <>
                       <span className="text-stone-300 dark:text-stone-600">·</span>
-                      <span className={cn(NUM, 'text-[10px] text-stone-400 dark:text-stone-500')}>
+                      <span className={cn(NUM, 'text-[10px] text-stone-500 dark:text-stone-400')}>
                         ID: {userId.slice(0, 8)}…
                       </span>
                       <CopyButton value={userId} label="Copy User ID" />

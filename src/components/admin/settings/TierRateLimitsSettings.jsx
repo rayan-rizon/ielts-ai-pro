@@ -189,7 +189,7 @@ const SectionTitle = ({ icon: Icon, title, hint }) => (
       {title}
     </span>
     {hint ? (
-      <span className="text-[11px] text-stone-400 dark:text-stone-500 truncate">{hint}</span>
+      <span className="text-[11px] text-stone-500 dark:text-stone-400 truncate">{hint}</span>
     ) : null}
   </div>
 );
@@ -435,7 +435,7 @@ const TierBody = ({
             <span
               className={cn(
                 MICRO,
-                'text-stone-400 dark:text-stone-500 flex items-center gap-1 normal-case tracking-normal text-[10px]'
+                'text-stone-500 dark:text-stone-400 flex items-center gap-1 normal-case tracking-normal text-[10px]'
               )}
             >
               <Check className="w-3 h-3 text-[rgb(var(--signal-ok))]" />
@@ -445,7 +445,7 @@ const TierBody = ({
             <span
               className={cn(
                 MICRO,
-                'text-stone-400 dark:text-stone-500 normal-case tracking-normal text-[10px]'
+                'text-stone-500 dark:text-stone-400 normal-case tracking-normal text-[10px]'
               )}
             >
               Not saved

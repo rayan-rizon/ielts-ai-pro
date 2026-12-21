@@ -1274,7 +1274,7 @@ const ListeningTestEditor = ({ initialData, onSave, onCancel, theme }) => {
                     variant="ghost"
                     size="icon"
                     onClick={toggleSidebar}
-                    className={`h-9 w-9 shrink-0 rounded-xl border transition-all ${showSidebar ? 'bg-stone-50 dark:bg-white/8 border-stone-200 dark:border-white/15 text-stone-700 dark:text-stone-200' : 'bg-white dark:bg-[#18181b] border-stone-200 dark:border-white/10 text-stone-400 dark:text-stone-500 hover:text-stone-600 dark:hover:text-stone-300'}`}
+                    className={`h-9 w-9 shrink-0 rounded-xl border transition-all ${showSidebar ? 'bg-stone-50 dark:bg-white/8 border-stone-200 dark:border-white/15 text-stone-700 dark:text-stone-200' : 'bg-white dark:bg-[#18181b] border-stone-200 dark:border-white/10 text-stone-500 dark:text-stone-400 hover:text-stone-600 dark:hover:text-stone-300'}`}
                     title={showSidebar ? 'Hide Settings' : 'Show Settings'}
                   >
                     <LayoutGrid className="w-4 h-4" />

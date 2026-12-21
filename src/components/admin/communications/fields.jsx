@@ -27,7 +27,7 @@ export const Field = ({ label, hint, children, className, htmlFor }) => (
     {label && <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>}
     {children}
     {hint && (
-      <p className="mt-1 text-[10px] font-medium leading-snug text-stone-400 dark:text-stone-500">
+      <p className="mt-1 text-[10px] font-medium leading-snug text-stone-500 dark:text-stone-400">
         {hint}
       </p>
     )}

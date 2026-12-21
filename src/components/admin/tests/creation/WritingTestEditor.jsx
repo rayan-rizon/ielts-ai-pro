@@ -202,7 +202,7 @@ const SampleAnswerEditor = ({ value, onChange, placeholder }) => {
       <div
         className={cn(
           MICRO,
-          'px-3 py-1.5 border-t border-stone-200/80 dark:border-white/[0.07] bg-stone-50 dark:bg-white/2 text-stone-400 dark:text-stone-500 normal-case tracking-normal font-medium'
+          'px-3 py-1.5 border-t border-stone-200/80 dark:border-white/[0.07] bg-stone-50 dark:bg-white/2 text-stone-500 dark:text-stone-400 normal-case tracking-normal font-medium'
         )}
       >
         Tip: Paste formatted text directly — bold, headings, and paragraphs are preserved
@@ -320,7 +320,7 @@ const InstructionEditor = ({ value, onChange, placeholder }) => {
     <div className="border border-stone-200/80 dark:border-white/[0.07] rounded-lg bg-white dark:bg-[#131315] overflow-hidden">
       <div className="flex items-center justify-between px-2 py-1.5 border-b border-stone-200/80 dark:border-white/[0.07] bg-stone-50 dark:bg-white/2">
         <div className="flex items-center gap-1">
-          <div className={cn(MICRO, 'text-stone-400 dark:text-stone-500 mr-2')}>Instructions</div>
+          <div className={cn(MICRO, 'text-stone-500 dark:text-stone-400 mr-2')}>Instructions</div>
           {!isPreview && (
             <div className="flex items-center border-l border-stone-200 dark:border-white/10 pl-2 gap-1">
               <button
@@ -752,7 +752,7 @@ const WritingTestEditor = ({ initialData, onSave, onCancel, theme }) => {
         </AdminButton>
         {/* Format Pill */}
         <div className="flex items-center gap-1.5 px-2.5 h-7 rounded-md border border-stone-200/80 dark:border-white/[0.07] bg-stone-50 dark:bg-white/3 shrink-0">
-          <span className={cn(MICRO, 'text-stone-400 dark:text-stone-500')}>Format</span>
+          <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400')}>Format</span>
           <ReadingEditorSelect
             label="Test format"
             value={meta.test_format}

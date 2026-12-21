@@ -77,7 +77,7 @@ export const ThemedDatePicker = ({ value, onChange, placeholder = 'Select date' 
           <span
             className={cn(
               'truncate text-[11px]',
-              !value && 'text-stone-400 dark:text-stone-500 font-normal'
+              !value && 'text-stone-500 dark:text-stone-400 font-normal'
             )}
           >
             {dateObj ? format(dateObj, 'MMM d, yyyy') : placeholder}
@@ -177,6 +177,7 @@ const SearchFilterInput = ({ value, onChange, onClear }) => (
   <div className="relative w-full sm:min-w-[200px] sm:flex-1">
     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-stone-500 dark:text-stone-400 pointer-events-none" />
     <Input
+      aria-label="Search users"
       placeholder="Search name or email…"
       value={value}
       onChange={(event) => onChange(event.target.value)}

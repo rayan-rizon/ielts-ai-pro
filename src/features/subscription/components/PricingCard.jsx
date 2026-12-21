@@ -97,7 +97,7 @@ function PriceDisplay({ plan, displayPrice, priceNote, isPricingLoading }) {
   }
 
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 lg:min-h-[82px]">
       <div className="flex items-baseline gap-1">
         <RollingPrice
           value={`${symbol}${displayPrice}`}

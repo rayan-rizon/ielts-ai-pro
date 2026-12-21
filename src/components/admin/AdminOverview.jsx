@@ -1,8 +1,9 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { cn } from '@/lib/cn';
 import { AnalyticsService } from '@/features/admin/services/AnalyticsService';
 import { AdminOverviewSections } from './overview/AdminOverviewSections';
-import { MICRO, PANEL, AdminPageSkeleton } from './ui/primitives';
+import { ADMIN_TAB_SKELETONS } from '@/features/admin/adminTabs';
+import { AdminLoadError } from './ui/AdminLoadError';
+import { AdminPageSkeleton, refreshing } from './ui/primitives';
 
 const BANGLADESH_UTC_OFFSET_HOURS = 6;
 
@@ -16,33 +17,6 @@ const normalizeHourlyActivity = (data) =>
           : (entry.hour + BANGLADESH_UTC_OFFSET_HOURS) % 24,
     }))
     .sort((left, right) => left.hour - right.hour);
-
-// Shape-matched skeleton instead of a spinner: the Suspense boundary one
-// level up (AdminPanel's tab-switch fallback) already shows PremiumLoading
-// while this chunk downloads, so by the time we get here the page shell is
-// visible and swapping to a *different* full-screen loader for the data
-// fetch is what used to read as a flash. This renders in the page's own
-// flow, sized like the real Overview content, and fades in the same way
-// the real content will (see `.animate-panel-in` in index.css).
-const LoadingState = () => <AdminPageSkeleton kpis={6} panels={2} />;
-
-const ErrorState = ({ error, onRetry }) => (
-  <div className={cn(PANEL, 'p-6 max-w-md')}>
-    <p className="text-sm font-extrabold text-stone-900 dark:text-stone-50">
-      Could not load the overview
-    </p>
-    <p className="text-xs text-stone-500 mt-1">{error}</p>
-    <button
-      onClick={onRetry}
-      className={cn(
-        MICRO,
-        'mt-3 rounded-md border border-stone-300 dark:border-white/15 px-2.5 py-1.5 text-stone-700 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-white/5 active:scale-[0.97] transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]'
-      )}
-    >
-      Retry
-    </button>
-  </div>
-);
 
 const AdminOverview = () => {
   const [days, setDays] = useState(7);
@@ -95,26 +69,27 @@ const AdminOverview = () => {
     [hourly, maxHourly]
   );
 
-  const handleDaysChange = useCallback((nextDays) => {
-    setData(null);
-    setDays(nextDays);
-  }, []);
+  if (error) {
+    return <AdminLoadError title="Could not load the overview" message={error} onRetry={load} />;
+  }
+  if (!data) return <AdminPageSkeleton {...ADMIN_TAB_SKELETONS.overview} />;
 
-  if (loading && !data) return <LoadingState />;
-  if (error) return <ErrorState error={error} onRetry={load} />;
-
+  // While another window loads, the previous figures stay on screen, dimmed.
+  // Their labels come from `data.windowDays`, so they never claim the new window.
   return (
     <div className="animate-panel-in">
-      <AdminOverviewSections
-        data={data || {}}
-        days={days}
-        dateLabel={dateLabel}
-        greeting={greeting}
-        onDaysChange={handleDaysChange}
-        hourly={hourly}
-        maxHourly={maxHourly}
-        peakHour={peakHour}
-      />
+      <div aria-busy={loading} className={refreshing(loading)}>
+        <AdminOverviewSections
+          data={data}
+          days={days}
+          dateLabel={dateLabel}
+          greeting={greeting}
+          onDaysChange={setDays}
+          hourly={hourly}
+          maxHourly={maxHourly}
+          peakHour={peakHour}
+        />
+      </div>
     </div>
   );
 };

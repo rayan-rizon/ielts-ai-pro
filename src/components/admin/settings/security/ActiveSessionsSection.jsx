@@ -16,7 +16,7 @@ import { authMethodsLabel, browserSessionLabel, formatDate } from './securitySes
 function SessionRow({ session, isCurrent, isSigningOut, onSignOut }) {
   return (
     <div className="flex items-center gap-3 px-4 py-3">
-      <Laptop className="h-4 w-4 shrink-0 text-stone-400 dark:text-stone-500" />
+      <Laptop className="h-4 w-4 shrink-0 text-stone-500 dark:text-stone-400" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-1.5">
           <p className="text-xs font-extrabold text-stone-900 dark:text-stone-50">

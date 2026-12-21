@@ -487,7 +487,7 @@ export default function BroadcastsPanel() {
                       >
                         {meta.label}
                       </span>
-                      <span className={cn(MICRO, 'ml-auto text-stone-400 dark:text-stone-500')}>
+                      <span className={cn(MICRO, 'ml-auto text-stone-500 dark:text-stone-400')}>
                         {meta.hint}
                       </span>
                     </div>
@@ -496,7 +496,7 @@ export default function BroadcastsPanel() {
               </div>
             </div>
 
-            <p className="mt-4 text-[10px] font-medium leading-snug text-stone-400 dark:text-stone-500">
+            <p className="mt-4 text-[10px] font-medium leading-snug text-stone-500 dark:text-stone-400">
               Goes to {(AUDIENCE_LABEL[form.target_audience] || 'Everyone').toLowerCase()},
               {form.starts_at ? ` starting ${relativeTime(form.starts_at)},` : ' immediately,'} and
               stays visible for {form.expires_in_days || 0} day

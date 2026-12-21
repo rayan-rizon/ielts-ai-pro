@@ -90,7 +90,7 @@ export default function DashboardGrid({
         <m.div
           variants={FADE_UP}
           data-tour="dashboard-next-up"
-          className="col-span-12 md:col-span-5 lg:col-span-3"
+          className="col-span-12 scroll-mt-4 md:col-span-5 lg:col-span-3"
         >
           <PaidFeatureGate
             hasAccess={canUseAdvancedInsights}

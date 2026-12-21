@@ -1,7 +1,38 @@
-import React from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/cn';
 import { LogoIcon } from '@/components/shared/Logo';
+
+/*
+ * Opening a page can pass through several waits (site check, session check,
+ * page code), each owned by a different component with its own loader. These
+ * let a loader that takes over from another continue the same animation, so the
+ * visitor sees one loading screen instead of several that each restart.
+ */
+const HANDOFF_MS = 250;
+let mounted = 0;
+let startedAt = 0;
+let lastSeenAt = -Infinity;
+
+function useLoaderElapsed() {
+  const [{ start, elapsed }] = useState(() => {
+    const now = performance.now();
+    const continuing = mounted > 0 || now - lastSeenAt < HANDOFF_MS;
+    const begin = continuing ? startedAt : now;
+    return { start: begin, elapsed: Math.round(now - begin) };
+  });
+
+  useLayoutEffect(() => {
+    mounted += 1;
+    startedAt = start;
+    return () => {
+      mounted -= 1;
+      lastSeenAt = performance.now();
+    };
+  }, [start]);
+
+  return elapsed ? `-${elapsed}ms` : '0ms';
+}
 
 /**
  * Global route-transition / initial-load fallback — the first thing a user
@@ -31,8 +62,11 @@ import { LogoIcon } from '@/components/shared/Logo';
  * app that animates its layout.
  */
 const PremiumLoading = ({ message = 'Loading', fullScreen = true, className }) => {
+  const elapsed = useLoaderElapsed();
   const content = (
     <div
+      data-loader=""
+      style={{ '--loader-elapsed': elapsed, animationDelay: elapsed }}
       className={cn(
         'animate-panel-in relative flex flex-col items-center justify-center bg-[#f8f8fb] dark:bg-[#08080a]',
         fullScreen ? 'fixed inset-0 z-100 h-full w-full' : 'min-h-screen w-full flex-1 py-12',
@@ -53,7 +87,7 @@ const PremiumLoading = ({ message = 'Loading', fullScreen = true, className }) =
           <span className="absolute inset-0 rounded-full border-2 border-[#5a63df]/15" />
           <span
             className="absolute inset-0 rounded-full border-2 border-transparent border-t-[#5a63df] animate-spin"
-            style={{ animationDuration: '900ms' }}
+            style={{ animationDuration: '900ms', animationDelay: elapsed }}
           />
           <LogoIcon className="h-9 w-9" />
         </div>

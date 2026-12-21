@@ -89,7 +89,11 @@ function RewardTierRow({ tier, onToggleActive, onEditTier, onDeleteTier }) {
           <span className={cn(MICRO, 'text-stone-500 dark:text-stone-400')}>
             {isLive ? 'Live' : 'Paused'}
           </span>
-          <Switch checked={isLive} onCheckedChange={() => onToggleActive(tier)} />
+          <Switch
+            aria-label={`Rewards at ${tier.referrals_required} ${tier.referrals_required === 1 ? 'referral' : 'referrals'}`}
+            checked={isLive}
+            onCheckedChange={() => onToggleActive(tier)}
+          />
         </div>
         <div className="flex items-center gap-1 rounded-lg border border-stone-200 bg-stone-50 p-0.5 dark:border-white/8 dark:bg-white/4">
           <button

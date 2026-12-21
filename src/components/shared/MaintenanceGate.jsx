@@ -38,7 +38,7 @@ export default function MaintenanceGate({ children }) {
   // Hold the route while checking fresh settings and bypass eligibility;
   // rendering it first briefly exposes the site during maintenance.
   if (settingsLoading || (active && (!authCheckComplete || (user && !adminCheckComplete))))
-    return <PremiumLoading message="Checking site availability..." fullScreen />;
+    return <PremiumLoading fullScreen />;
   if (!active) return content;
   if (canBypassMaintenance(maintenance, { isAdmin, email: user?.email })) return content;
 

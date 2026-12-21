@@ -1,21 +1,18 @@
 import { m } from 'framer-motion';
 import { Plus } from 'lucide-react';
-import { cn } from '@/lib/cn';
-import { PANEL, AdminButton, AdminPageHeader, STAGGER_CONTAINER, FADE_UP } from './ui/primitives';
+import { ADMIN_TAB_SKELETONS } from '@/features/admin/adminTabs';
+import {
+  AdminButton,
+  AdminPageHeader,
+  AdminPageSkeleton,
+  STAGGER_CONTAINER,
+  FADE_UP,
+} from './ui/primitives';
 import { useReferralManagement } from './referral/useReferralManagement';
 import { ReferralKpis } from './referral/ReferralKpis';
 import { RewardTiersList } from './referral/RewardTiersList';
 import { TopAdvocatesTable } from './referral/TopAdvocatesTable';
 import { RewardTierModals } from './referral/RewardTierModals';
-
-function ReferralLoadingSkeleton() {
-  return (
-    <div className="space-y-3">
-      <div className={cn(PANEL, 'h-24 animate-pulse')} />
-      <div className={cn(PANEL, 'h-64 animate-pulse')} />
-    </div>
-  );
-}
 
 export default function ReferralManagement() {
   const {
@@ -40,7 +37,7 @@ export default function ReferralManagement() {
   } = useReferralManagement();
 
   if (loading) {
-    return <ReferralLoadingSkeleton />;
+    return <AdminPageSkeleton {...ADMIN_TAB_SKELETONS.referrals} />;
   }
 
   return (

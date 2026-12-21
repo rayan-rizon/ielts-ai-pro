@@ -222,13 +222,17 @@ export default function Onboarding() {
     }
   };
 
+  // Waits for the first dashboard visit, whichever way the student gets there.
+  const queueTour = () => {
+    if (!firstRunTourUserRef.current) return;
+    queueFirstRunProductTour(firstRunTourUserRef.current);
+    firstRunTourUserRef.current = null;
+  };
+
   const finishOnboarding = () => {
     void recordOnboardingOffer('continued_free');
     trackAuthenticatedAppEvent('onboarding_free_continue', {}, user);
-    if (firstRunTourUserRef.current) {
-      queueFirstRunProductTour(firstRunTourUserRef.current);
-      firstRunTourUserRef.current = null;
-    }
+    queueTour();
     navigate(createPageUrl('Dashboard'));
   };
 
@@ -243,6 +247,7 @@ export default function Onboarding() {
 
   const openSubscriptionPlans = (tier = 'pro', interval = 'monthly') => {
     void recordOnboardingOffer('plan_clicked', tier);
+    queueTour();
     const selection = { plan_tier: tier, billing_interval: interval };
     trackAuthenticatedAppEvent('onboarding_plan_selected', selection, user);
     const params = new URLSearchParams({

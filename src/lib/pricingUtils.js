@@ -1,3 +1,4 @@
+import { resolveSignupCountry } from './geo';
 // Every price is decided in supabase/functions/_shared/planPricing.ts, which
 // create-checkout-session also imports, so the card and the Stripe charge
 // cannot drift apart. These wrappers keep the page's existing call signatures.
@@ -201,50 +202,56 @@ export const getPlanPriceAndMeta = ({
   return { plan, displayPrice, chargeAmount, currency, tier };
 };
 
-export const detectLocation = async () => {
-  const params = new URLSearchParams(window.location.search);
-  const countryParam = params.get('country');
+function pricingCountry(value) {
+  const code = value?.trim().toUpperCase();
+  if (code === 'BANGLADESH' || code === 'BGD') return 'BD';
+  return /^[A-Z]{2}$/.test(code || '') ? code : null;
+}
 
-  if (countryParam) {
-    localStorage.setItem('user_country', countryParam.toUpperCase());
-    return countryParam.toUpperCase();
+function rememberCountry(country) {
+  try {
+    if (country) localStorage.setItem('user_country', country);
+  } catch {
+    // A private browsing session can still display local prices.
   }
+  return country;
+}
 
-  let userCountry = localStorage.getItem('user_country');
-
-  // ALWAYS check timezone for BD users, but allow override if user intentionally set something else in localStorage
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  if (!userCountry && (tz === 'Asia/Dhaka' || tz === 'Asia/Chittagong')) {
-    userCountry = 'BD';
-    localStorage.setItem('user_country', 'BD');
+function storedCountry() {
+  try {
+    return pricingCountry(localStorage.getItem('user_country'));
+  } catch {
+    return null;
   }
+}
 
-  if (!userCountry) {
+async function fallbackCountry() {
+  for (const endpoint of ['https://ipapi.co/json/', 'https://api.country.is']) {
     try {
-      const response = await fetch('https://ipapi.co/json/');
-      if (response.ok) {
-        const data = await response.json();
-        if (data.country_code) {
-          userCountry = data.country_code;
-          localStorage.setItem('user_country', userCountry);
-        }
-      }
+      const response = await fetch(endpoint, { signal: AbortSignal.timeout(2500) });
+      if (!response.ok) continue;
+      const data = await response.json();
+      const country = pricingCountry(data.country_code || data.country);
+      if (country) return country;
     } catch {
-      try {
-        const response = await fetch('https://api.country.is');
-        if (response.ok) {
-          const data = await response.json();
-          if (data.country) {
-            userCountry = data.country;
-            localStorage.setItem('user_country', userCountry);
-          }
-        }
-      } catch (e2) {
-        console.error('[detectLocation] All methods failed', e2);
-      }
+      // Try the remaining provider if the browser blocks the lookup.
     }
   }
-  return userCountry;
+  return null;
+}
+
+export const detectLocation = async () => {
+  const override = pricingCountry(new URLSearchParams(window.location.search).get('country'));
+  if (override) return rememberCountry(override);
+  const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (['Asia/Dhaka', 'Asia/Dacca', 'Asia/Chittagong'].includes(timezone))
+    return rememberCountry('BD');
+
+  const stored = storedCountry();
+  if (stored === 'BD') return stored;
+  const edge = await resolveSignupCountry();
+  if (edge === 'BD') return rememberCountry('BD');
+  return stored || rememberCountry(edge || (await fallbackCountry()));
 };
 
 export const getUserCurrencyInfo = (countryCode) => {
@@ -258,6 +265,10 @@ export const getUserCurrencyInfo = (countryCode) => {
  * a row without a valid price falls back to the global price.
  */
 export const getPriceData = (planTier, defaultPrice, defaultOldPrice, settings, userCountry) => {
+  // The free tier has no positive price for the checkout resolver to select.
+  if (planTier === 'free' && userCountry === 'BD') {
+    return { price: 0, oldPrice: null, currency: 'BDT', symbol: '৳' };
+  }
   const book = resolvePriceBook(settings?.pricing_tiers, planTier, userCountry, {
     price: defaultPrice,
     originalPrice: defaultOldPrice,

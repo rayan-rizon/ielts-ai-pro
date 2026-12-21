@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 740" preserveAspectRatio="none" fill="none">
+  <defs>
+    <path id="curve" d="M120 760C530 830 665 715 795 440S1090 0 1560 50"/>
+    <g id="fan">
+      <use href="#curve"/>
+      <use href="#curve" y="14"/>
+      <use href="#curve" y="28"/>
+      <use href="#curve" y="42"/>
+      <use href="#curve" y="56"/>
+      <use href="#curve" y="70"/>
+    </g>
+    <linearGradient id="line">
+      <stop stop-color="#b8c2ff" stop-opacity="0"/>
+      <stop offset=".48" stop-color="#9facff" stop-opacity=".20"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".18"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#line)" stroke-width="1.4">
+    <use href="#fan" y="-100"/>
+    <use href="#fan" y="-16"/>
+    <use href="#fan" y="68"/>
+    <use href="#fan" y="152"/>
+  </g>
+</svg>
