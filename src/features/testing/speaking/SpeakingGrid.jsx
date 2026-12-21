@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { AnimatePresence, m } from 'framer-motion';
+import { LibraryViewFade } from '@/features/testing/shared/components/LibraryViewFade';
 import { Mic } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import SpeakingCardView from './SpeakingCardView';
@@ -234,16 +234,9 @@ export function SpeakingTestsGrid({
   const grouped = isVolumes ? groupTestsByVolume(filteredTests) : [];
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <>
       {isVolumes ? (
-        <m.div
-          key={'speaking-volumes-' + activeTab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, transition: { duration: 0.12, ease: 'easeOut' } }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className={GRID_CLASS}
-        >
+        <LibraryViewFade viewKey={'speaking-volumes-' + activeTab} className={GRID_CLASS}>
           {grouped.map((group) => (
             <SpeakingCardListView
               key={group.id}
@@ -255,16 +248,9 @@ export function SpeakingTestsGrid({
             />
           ))}
           {filteredTests.length === 0 && <SpeakingEmptyState searchQuery={searchQuery} />}
-        </m.div>
+        </LibraryViewFade>
       ) : (
-        <m.div
-          key={'speaking-grid-' + activeTab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, transition: { duration: 0.12, ease: 'easeOut' } }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className={GRID_CLASS}
-        >
+        <LibraryViewFade viewKey={'speaking-grid-' + activeTab} className={GRID_CLASS}>
           {filteredTests.map((test) => {
             const latestSession = sessions.find((s) => s.passage_id === test.id);
             return (
@@ -282,8 +268,8 @@ export function SpeakingTestsGrid({
             );
           })}
           {filteredTests.length === 0 && <SpeakingEmptyState searchQuery={searchQuery} />}
-        </m.div>
+        </LibraryViewFade>
       )}
-    </AnimatePresence>
+    </>
   );
 }

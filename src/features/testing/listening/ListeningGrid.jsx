@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence, m } from 'framer-motion';
+import { LibraryViewFade } from '@/features/testing/shared/components/LibraryViewFade';
 import { Headphones } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MemoizedTestCard } from './TestCard';
@@ -124,16 +124,9 @@ export function ListeningTestsGrid(props) {
   const grouped = isVolumes ? groupTestsByVolume(filteredTests) : [];
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <>
       {isVolumes ? (
-        <m.div
-          key={'listening-volumes-' + activeTab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, transition: { duration: 0.12, ease: 'easeOut' } }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className={GRID_CLASS}
-        >
+        <LibraryViewFade viewKey={'listening-volumes-' + activeTab} className={GRID_CLASS}>
           {grouped.map((group) => (
             <ListeningCardListView
               key={group.id}
@@ -146,16 +139,9 @@ export function ListeningTestsGrid(props) {
             />
           ))}
           {filteredTests.length === 0 && <ListeningEmptyState searchQuery={searchQuery} />}
-        </m.div>
+        </LibraryViewFade>
       ) : (
-        <m.div
-          key={'listening-grid-' + activeTab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, transition: { duration: 0.12, ease: 'easeOut' } }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className={GRID_CLASS}
-        >
+        <LibraryViewFade viewKey={'listening-grid-' + activeTab} className={GRID_CLASS}>
           {filteredTests.map((test) => {
             const testSession = sessions.find((s) => s.passage_id === test.id);
             const session = testSession && !testSession.is_completed ? testSession : undefined;
@@ -178,9 +164,9 @@ export function ListeningTestsGrid(props) {
             );
           })}
           {filteredTests.length === 0 && <ListeningEmptyState searchQuery={searchQuery} />}
-        </m.div>
+        </LibraryViewFade>
       )}
-    </AnimatePresence>
+    </>
   );
 }
 

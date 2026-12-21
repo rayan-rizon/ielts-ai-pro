@@ -6,7 +6,8 @@ import { officialFirstNewest } from '../shared/utils/libraryOrder';
 
 const TAB_MATCHERS = {
   all: () => true,
-  inprogress: (latestSession) => {
+  // Matches the page's tab id, like the Reading, Listening and Writing filters.
+  'in-progress': (latestSession) => {
     return resolveSpeakingAttemptState(latestSession).isResuming;
   },
   cambridge: (latestSession, test) => !!test.is_official_cambridge,

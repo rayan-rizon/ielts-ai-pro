@@ -19,6 +19,10 @@ function catalogueQuery(testType, columns, options) {
   );
 }
 
+// Free papers are few; one batch covers the order the quota's limit is cut from.
+const FREE_ORDER_CAP = CATALOGUE_BATCH;
+
+/** The newest `freeLimit` free papers' ids, newest first. */
 async function newestFreeIds(testType, freeLimit) {
   const ids = new Set();
 
@@ -32,7 +36,17 @@ async function newestFreeIds(testType, freeLimit) {
     if (data.length < end - offset) break;
   }
 
-  return ids;
+  return [...ids];
+}
+
+/**
+ * Marks the first `freeLimit` papers of `freeOrder` as free starters and every
+ * other paper as not. A negative limit (no allowance) leaves papers unmarked.
+ */
+export function tagFreeStarters(papers, freeOrder, freeLimit) {
+  if (!(freeLimit >= 0) || !Array.isArray(papers)) return papers;
+  const starters = new Set((freeOrder ?? []).slice(0, freeLimit));
+  return papers.map((paper) => ({ ...paper, free_starter: starters.has(paper.id) }));
 }
 
 async function fetchStarterPage(testType, offset, end, freeLimit) {
@@ -63,14 +77,17 @@ async function fetchCataloguePage(testType, { page, pageSize, starterOnly, freeL
   const end = offset + pageSize;
   if (starterOnly) return fetchStarterPage(testType, offset, end, freeLimit);
 
-  const [result, starterIds] = await Promise.all([
+  // The free papers' order comes back with every page, so the library can tag
+  // free starters once the quota arrives instead of waiting for it first.
+  const [result, freeOrder] = await Promise.all([
     catalogueQuery(testType, CATALOGUE_COLUMNS, { count: 'exact' }).range(offset, end - 1),
-    freeLimit >= 0 ? newestFreeIds(testType, freeLimit) : null,
+    newestFreeIds(testType, freeLimit >= 0 ? freeLimit : FREE_ORDER_CAP),
   ]);
   if (result.error) throw result.error;
   const tests = result.data ?? [];
-  const data = starterIds
-    ? tests.map((test) => ({ ...test, free_starter: starterIds.has(test.id) }))
-    : tests;
-  return { data, totalCount: result.count ?? 0 };
+  return {
+    data: tagFreeStarters(tests, freeOrder, freeLimit),
+    totalCount: result.count ?? 0,
+    freeOrder,
+  };
 }

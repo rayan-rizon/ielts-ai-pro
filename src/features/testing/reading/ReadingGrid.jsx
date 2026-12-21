@@ -1,5 +1,5 @@
 import React from 'react';
-import { AnimatePresence, m } from 'framer-motion';
+import { LibraryViewFade } from '@/features/testing/shared/components/LibraryViewFade';
 import { BookOpen } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { MemoizedTestCard } from './ReadingTestCard';
@@ -169,16 +169,9 @@ export function TestsGrid({
   const groups = isList ? groupTestsByVolume(filteredTests) : [];
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <>
       {isList ? (
-        <m.div
-          key={'reading-list-' + activeTab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, transition: { duration: 0.12, ease: 'easeOut' } }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className={LIST_CLASS}
-        >
+        <LibraryViewFade viewKey={'reading-list-' + activeTab} className={LIST_CLASS}>
           {groups.map((group) => (
             <ReadingCardListView
               key={group.key}
@@ -191,16 +184,9 @@ export function TestsGrid({
             />
           ))}
           {groups.length === 0 && <EmptyState searchQuery={searchQuery} />}
-        </m.div>
+        </LibraryViewFade>
       ) : (
-        <m.div
-          key={'reading-grid-' + activeTab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, transition: { duration: 0.12, ease: 'easeOut' } }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className={GRID_CLASS}
-        >
+        <LibraryViewFade viewKey={'reading-grid-' + activeTab} className={GRID_CLASS}>
           {filteredTests.map((test) => {
             const { session, completedSession } = resolveTestSessions(
               sessions.find((s) => s.passage_id === test.id)
@@ -222,8 +208,8 @@ export function TestsGrid({
             );
           })}
           {filteredTests.length === 0 && <EmptyState searchQuery={searchQuery} />}
-        </m.div>
+        </LibraryViewFade>
       )}
-    </AnimatePresence>
+    </>
   );
 }

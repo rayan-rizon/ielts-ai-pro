@@ -96,12 +96,58 @@ describe('Learner latest-session cards', () => {
     expect(computeReadingAccessLock(passages[1], { subscription_tier: 'pro' })).toBe(false);
   });
 
+  it.each([
+    ['reading', fetchReadingData],
+    ['listening', fetchListeningData],
+  ])('%s asks for attempts without waiting for the taken counts', async (_type, fetch) => {
+    let finishCounts;
+    const sessions = rpc.getMockImplementation();
+    rpc.mockImplementation((name, args) =>
+      name === 'get_test_taken_counts'
+        ? new Promise((resolve) => (finishCounts = () => resolve({ data: [] })))
+        : sessions(name, args)
+    );
+    const loading = fetch({ id: 'learner' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(rpc).toHaveBeenCalledWith('get_learner_latest_sessions', expect.anything());
+    finishCounts();
+    await loading;
+  });
+
+  it.each([
+    ['reading', fetchReadingData],
+    ['listening', fetchListeningData],
+  ])('%s asks for the attempts of a later page by its papers', async (type, fetch) => {
+    const first = await fetch({ id: 'learner' });
+    rpc.mockClear();
+    await fetch({ id: 'learner' }, { page: 2, existingData: first });
+    expect(rpc).toHaveBeenCalledWith('get_learner_latest_sessions', {
+      p_user_id: 'learner',
+      p_test_type: type,
+      p_passage_ids: ['passage'],
+    });
+  });
+
+  it.each([
+    ['reading', fetchReadingData],
+    ['listening', fetchListeningData],
+  ])('%s returns the free papers in order so tags can follow the quota', async (_type, fetch) => {
+    const query = from();
+    query.range
+      .mockResolvedValueOnce({ data: [{ id: 'older', access_tier: 'free' }], count: 1 })
+      .mockResolvedValueOnce({ data: [{ id: 'recent' }, { id: 'older' }] });
+    const result = await fetch({ id: 'learner' });
+    expect(result.freeOrder).toEqual(['recent', 'older']);
+    expect(result.passages[0].free_starter).toBeUndefined();
+  });
+
   it('surfaces other catalogue errors without dropping the starter-set requirement', async () => {
     const query = from();
     const error = { code: '42501', message: 'permission denied for library_passages' };
     query.range.mockResolvedValueOnce({ error });
     await expect(fetchReadingData({ id: 'learner' })).rejects.toEqual(error);
-    expect(query.select).toHaveBeenCalledTimes(1);
+    // The page and the free papers' order, read together; nothing is retried.
+    expect(query.select).toHaveBeenCalledTimes(2);
   });
 
   it('surfaces failed session reads rather than incorrectly showing all tests as unattempted', async () => {

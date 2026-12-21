@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { AnimatePresence, m } from 'framer-motion';
+import { LibraryViewFade } from '@/features/testing/shared/components/LibraryViewFade';
 import { PenTool } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import WritingCardView from './WritingCardView';
@@ -225,16 +225,9 @@ export function WritingTestsGrid(props) {
   const grouped = isVolumes ? groupTestsByVolume(filteredTests) : [];
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <>
       {isVolumes ? (
-        <m.div
-          key={'writing-volumes-' + activeTab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, transition: { duration: 0.12, ease: 'easeOut' } }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className={GRID_CLASS}
-        >
+        <LibraryViewFade viewKey={'writing-volumes-' + activeTab} className={GRID_CLASS}>
           {grouped.map((group) => (
             <WritingCardListView
               key={group.id}
@@ -245,16 +238,9 @@ export function WritingTestsGrid(props) {
             />
           ))}
           {filteredTests.length === 0 && <WritingEmptyState searchQuery={searchQuery} />}
-        </m.div>
+        </LibraryViewFade>
       ) : (
-        <m.div
-          key={'writing-grid-' + activeTab}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, transition: { duration: 0.12, ease: 'easeOut' } }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className={GRID_CLASS}
-        >
+        <LibraryViewFade viewKey={'writing-grid-' + activeTab} className={GRID_CLASS}>
           {filteredTests.map((test) => {
             const testId = String(test.id);
             const latestSession = pickLatestSessionForTest(sessions, testId);
@@ -273,8 +259,8 @@ export function WritingTestsGrid(props) {
             );
           })}
           {filteredTests.length === 0 && <WritingEmptyState searchQuery={searchQuery} />}
-        </m.div>
+        </LibraryViewFade>
       )}
-    </AnimatePresence>
+    </>
   );
 }

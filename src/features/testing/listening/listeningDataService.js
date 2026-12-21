@@ -124,13 +124,26 @@ export async function fetchListeningData(
   user,
   { page = 1, pageSize = 32, existingData = null, starterOnly = false, freeLimit = -1 } = {}
 ) {
-  const [{ data: testsData, totalCount }, takenCountsData] = await Promise.all([
-    fetchObjectiveCatalogue('listening', { page, pageSize, starterOnly, freeLimit, user }),
-    fetchTakenCounts(),
-  ]);
-
-  const passageIds = testsData.map((t) => t.id);
-  const rawSessions = await fetchUserSessions(user, passageIds);
+  // Attempts need the page's papers, but not the taken counts: they start as
+  // soon as the catalogue arrives, while the counts may still be loading.
+  const catalogue = fetchObjectiveCatalogue('listening', {
+    page,
+    pageSize,
+    starterOnly,
+    freeLimit,
+    user,
+  });
+  const [{ data: testsData, totalCount, freeOrder }, takenCountsData, rawSessions] =
+    await Promise.all([
+      catalogue,
+      fetchTakenCounts(),
+      catalogue.then(({ data }) =>
+        fetchUserSessions(
+          user,
+          data.map((t) => t.id)
+        )
+      ),
+    ]);
   const sessionsByPassage = buildSessionsByPassage(rawSessions);
 
   const prior = existingData || {};
@@ -151,6 +164,7 @@ export async function fetchListeningData(
     durations: durs,
     currentUser: user,
     totalCount,
+    freeOrder: freeOrder ?? prior.freeOrder ?? [],
     currentPage: page,
     hasMore: allPassages.length < totalCount,
   };
