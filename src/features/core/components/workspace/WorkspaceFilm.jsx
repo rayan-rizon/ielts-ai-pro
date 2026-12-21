@@ -10,18 +10,31 @@ import mobileDarkFilm from './media/tour-dark-small.mp4';
 import mobileLightPoster from './media/tour-light-small.webp';
 import mobileDarkPoster from './media/tour-dark-small.webp';
 
+import lightStill from './media/tour-light-still.webp';
+import darkStill from './media/tour-dark-still.webp';
+import mobileLightStill from './media/tour-light-small-still.webp';
+import mobileDarkStill from './media/tour-dark-small-still.webp';
+
 // Pick a rendition once per page visit. Rotating a phone must not restart the download.
 const compact = window.matchMedia('(max-width: 600px)').matches;
+// Posters match frame zero so playback never resets an already completed exercise.
+// The standalone still shows the full answer when the film won't play.
 const renditions = compact
-  ? { light: [mobileLightFilm, mobileLightPoster], dark: [mobileDarkFilm, mobileDarkPoster] }
-  : { light: [lightFilm, lightPoster], dark: [darkFilm, darkPoster] };
+  ? {
+      light: { film: mobileLightFilm, poster: mobileLightPoster, still: mobileLightStill },
+      dark: { film: mobileDarkFilm, poster: mobileDarkPoster, still: mobileDarkStill },
+    }
+  : {
+      light: { film: lightFilm, poster: lightPoster, still: lightStill },
+      dark: { film: darkFilm, poster: darkPoster, still: darkStill },
+    };
 function theme() {
   return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
 // Start the first frame in parallel with the site availability check.
-preload(renditions[theme()][1], { as: 'image', fetchPriority: 'high' });
-
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+const initial = renditions[theme()];
+preload(reduced.matches ? initial.still : initial.poster, { as: 'image', fetchPriority: 'high' });
 const label =
   'Sample IELTS practice with vocabulary, listening review, writing feedback and a speaking study plan';
 
@@ -69,7 +82,7 @@ export default function WorkspaceFilm() {
   const mode = useSyncExternalStore(subscribe, preferences);
   const video = useRef(null);
   const position = useRef(0);
-  const [film, poster] = renditions[mode.split('-')[0]];
+  const { film, poster, still } = renditions[mode.split('-')[0]];
   const size = 'block h-full w-full object-contain';
 
   useEffect(() => {
@@ -80,7 +93,7 @@ export default function WorkspaceFilm() {
     return (
       <img
         className={size}
-        src={poster}
+        src={still}
         alt="Reading practice with a saved word and an explanation from the AI Reading Assistant"
       />
     );

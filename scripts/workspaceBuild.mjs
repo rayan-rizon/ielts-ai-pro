@@ -35,10 +35,9 @@ function workspaceHints(html, output, env) {
     return '/' + name;
   }
   const posters = Object.fromEntries(
-    ['light', 'dark', 'light-small', 'dark-small'].map((key) => [
-      key,
-      asset(new RegExp('/tour-' + key + '-[\\w-]{8}\\.webp$')),
-    ])
+    ['light', 'dark', 'light-small', 'dark-small']
+      .flatMap((key) => [key, key + '-still'])
+      .map((key) => [key, asset(new RegExp('/tour-' + key + '-[\\w-]{8}\\.webp$'))])
   );
   const config = JSON.stringify({
     url: env.VITE_SUPABASE_URL,

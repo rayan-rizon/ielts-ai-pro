@@ -8,11 +8,12 @@ export function startWorkspace({ url, anonKey, posters }) {
 
   function preloadPoster() {
     const suffix = matchMedia('(max-width: 600px)').matches ? '-small' : '';
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches ? '-still' : '';
     const poster = document.createElement('link');
     poster.rel = 'preload';
     poster.as = 'image';
     poster.fetchPriority = 'high';
-    poster.href = posters[selectedTheme() + suffix];
+    poster.href = posters[selectedTheme() + suffix + still];
     document.head.append(poster);
   }
 

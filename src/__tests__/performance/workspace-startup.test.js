@@ -39,12 +39,22 @@ describe('workspace startup', () => {
   });
 
   it('preloads just the current mobile theme', () => {
-    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.stubGlobal('matchMedia', (query) => ({ matches: query.includes('max-width') }));
     localStorage.setItem('vite-ui-theme', 'dark');
     startWorkspace({ posters: { 'dark-small': '/compact.webp' } });
     const links = document.querySelectorAll('link[rel="preload"]');
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute('href')).toBe('/compact.webp');
     links[0].remove();
+  });
+
+  it('preloads the completed exercise instead of frame zero for reduced motion', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    startWorkspace({
+      posters: { 'light-small': '/frame.webp', 'light-small-still': '/answer.webp' },
+    });
+    const links = document.querySelectorAll('link[rel="preload"]');
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute('href')).toBe('/answer.webp');
   });
 });
