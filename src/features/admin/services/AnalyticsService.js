@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { readAdminRpc } from './adminReadRpc';
-import { withReportHelpCost } from './reportHelpCost';
+import { addReportHelpCost, readReportHelpCost } from './reportHelpCost';
 import { addSpeakingTurnCost, readSpeakingTurnCost } from './speakingTurnCost';
 
 const getActiveUsers = async (days) => {
@@ -16,11 +16,16 @@ const getActiveUsers = async (days) => {
 const getOverviewSnapshot = async (days) => {
   // Mark these reads as GET requests. Besides documenting their idempotency,
   // this enables Supabase's built-in retry support for transient fetch errors.
-  const [overviewResult, activeUsersResult, actionResult] = await Promise.all([
-    readAdminRpc(supabase, 'get_admin_overview_with_signup_sources', { p_days: days }),
-    getActiveUsers(days),
-    readAdminRpc(supabase, 'get_admin_overview_actions'),
-  ]);
+  // One round trip. The two cost reads only add to the overview's AI cost and
+  // never reject, so they run alongside it instead of after it.
+  const [overviewResult, activeUsersResult, actionResult, reportHelpCost, speakingTurnCost] =
+    await Promise.all([
+      readAdminRpc(supabase, 'get_admin_overview_with_signup_sources', { p_days: days }),
+      getActiveUsers(days),
+      readAdminRpc(supabase, 'get_admin_overview_actions'),
+      readReportHelpCost(days),
+      readSpeakingTurnCost(days),
+    ]);
 
   const activeUsers = activeUsersResult || {
     value: overviewResult?.kpis?.active?.value ?? overviewResult?.kpis?.active?.wau ?? 0,
@@ -28,12 +33,8 @@ const getOverviewSnapshot = async (days) => {
     comparisonBasis: 'legacy_latest_only',
   };
 
-  const [kpisWithReportHelp, speakingTurnCost] = await Promise.all([
-    withReportHelpCost(overviewResult?.kpis, days),
-    readSpeakingTurnCost(days),
-  ]);
   const overview = addSpeakingTurnCost(
-    { ...overviewResult, kpis: kpisWithReportHelp },
+    { ...overviewResult, kpis: addReportHelpCost(overviewResult?.kpis, reportHelpCost) },
     speakingTurnCost
   );
 

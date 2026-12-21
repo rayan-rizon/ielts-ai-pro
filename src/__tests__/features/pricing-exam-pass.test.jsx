@@ -8,7 +8,7 @@ import { getSignupOffer, getAppliedPromo } from '@/features/subscription/service
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const pricingState = vi.hoisted(() => ({ user: null }));
+const pricingState = vi.hoisted(() => ({ user: null, refetchUser: () => Promise.resolve() }));
 
 vi.mock('@/features/subscription/hooks/usePricing', () => ({
   usePricing: (plans) => ({
@@ -16,7 +16,8 @@ vi.mock('@/features/subscription/hooks/usePricing', () => ({
     plans,
     detectedCountry: 'US',
     isLoading: false,
-    refetchUser: vi.fn(),
+    // useQuery's refetch keeps one identity across renders; so does this.
+    refetchUser: pricingState.refetchUser,
   }),
 }));
 vi.mock('@/features/marketing/services/MarketingDelivery', () => ({
@@ -203,5 +204,39 @@ describe('payment offer validation', () => {
     await waitFor(() => expect(getAppliedPromo).toHaveBeenCalled());
     await waitFor(() => expect(within(proCard()).getByText('$9.99')).toBeInTheDocument());
     expect(screen.queryByText('Manual Payment Portal')).not.toBeInTheDocument();
+  });
+});
+
+describe('signup offer lookup on the pricing page', () => {
+  afterEach(() => {
+    pricingState.user = null;
+    vi.mocked(getSignupOffer).mockClear();
+  });
+
+  it('asks for the offer once when the same learner profile is refreshed', async () => {
+    pricingState.user = learner(null);
+    const { rerender } = render(<Pricing />);
+    await waitFor(() => expect(getSignupOffer).toHaveBeenCalledTimes(1));
+
+    // usePricing refetches the profile on mount: same learner, new object.
+    pricingState.user = { ...learner(null) };
+    rerender(<Pricing />);
+    pricingState.user = { ...learner(null) };
+    rerender(<Pricing />);
+
+    await Promise.resolve();
+    expect(getSignupOffer).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks again when the applied promo changes', async () => {
+    pricingState.user = learner(null);
+    const { rerender } = render(<Pricing />);
+    await waitFor(() => expect(getSignupOffer).toHaveBeenCalledTimes(1));
+
+    pricingState.user = { ...learner(null), promo_discount: { code: 'OLD' } };
+    rerender(<Pricing />);
+    pricingState.user = { ...learner(null) };
+    rerender(<Pricing />);
+    await waitFor(() => expect(getSignupOffer).toHaveBeenCalledTimes(2));
   });
 });

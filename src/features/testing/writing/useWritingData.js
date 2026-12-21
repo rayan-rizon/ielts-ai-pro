@@ -1,12 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchWritingData } from './writingDataService';
 
 function getUserDataId(userData) {
   return userData ? userData.id : undefined;
-}
-
-function getCurrentUserDataId(writingData) {
-  return writingData && writingData.currentUser ? writingData.currentUser.id : undefined;
 }
 
 function getNextPage(writingData) {
@@ -56,12 +52,21 @@ export function useWritingData(userData, authLoading) {
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
+  // The learner the list was last requested for. Auth hands out a new profile
+  // object for the same learner while the first load is still running; keying
+  // on the id, not on the loaded data, keeps that from starting a second load.
+  const requestedFor = useRef(null);
+
   // Initial load — waits for auth
+  const userId = getUserDataId(userData);
   useEffect(() => {
     if (authLoading) return;
-    if (getCurrentUserDataId(writingData) === getUserDataId(userData)) return;
+    if (requestedFor.current === (userId ?? null)) return;
+    requestedFor.current = userId ?? null;
     loadInitialData(userData, writingData, setWritingData, setIsLoading);
-  }, [userData, authLoading, writingData]);
+    // userData and writingData are read for this learner's first load only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, authLoading]);
 
   const handleLoadMore = useCallback(() => {
     const hasMore = writingData ? writingData.hasMore : false;

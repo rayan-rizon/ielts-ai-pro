@@ -29,6 +29,7 @@ vi.mock('react-svg-worldmap', () => ({
 
 const { AdminOverviewSections } = await import('@/components/admin/overview/AdminOverviewSections');
 const { TooltipProvider } = await import('@/components/ui/tooltip');
+const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 
 const market = (country, signups) => ({
   country,
@@ -41,18 +42,22 @@ const market = (country, signups) => ({
 
 const renderOverview = (data) =>
   render(
-    <TooltipProvider>
-      <AdminOverviewSections
-        data={data}
-        days={90}
-        dateLabel="Sep 8"
-        greeting="Morning"
-        onDaysChange={() => {}}
-        hourly={[]}
-        maxHourly={0}
-        peakHour={null}
-      />
-    </TooltipProvider>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <TooltipProvider>
+        <AdminOverviewSections
+          data={data}
+          days={90}
+          dateLabel="Sep 8"
+          greeting="Morning"
+          onDaysChange={() => {}}
+          hourly={[]}
+          maxHourly={0}
+          peakHour={null}
+        />
+      </TooltipProvider>
+    </QueryClientProvider>
   );
 
 describe('signup market map', () => {

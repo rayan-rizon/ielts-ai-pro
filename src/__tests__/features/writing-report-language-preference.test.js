@@ -10,6 +10,10 @@ function fakeClient({ authId = 'auth-1', settings = null, updateResult } = {}) {
   const client = {
     auth: {
       getUser: async () => ({ data: { user: authId ? { id: authId } : null }, error: null }),
+      getSession: async () => ({
+        data: { session: authId ? { user: { id: authId } } : null },
+        error: null,
+      }),
     },
     from(table) {
       expect(table).toBe('users');

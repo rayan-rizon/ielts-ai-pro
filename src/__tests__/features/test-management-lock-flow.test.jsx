@@ -25,6 +25,8 @@ vi.mock('@/hooks/admin/useTestManagement', () => ({
     loading: false,
     counts: { active: 1, draft: 0, archived: 0, sessions: 0 },
     fetchAllData: mocks.fetch,
+    // List rows leave out the passage body; opening reads the whole test.
+    loadFullTest: async (test) => ({ ...test, content: 'Full passage' }),
     archiveTests: mocks.archive,
     restoreTests: mocks.restore,
     deleteArchivedTests: mocks.removeForever,
@@ -114,12 +116,14 @@ describe('Lock authorization across management flow', () => {
     open();
     await unlock();
     fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save edited test' }));
+    // The editor opens once the whole test has been read.
+    fireEvent.click(await screen.findByRole('button', { name: 'Save edited test' }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
     expect(screen.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
+    const leave = await screen.findByRole('button', { name: 'Leave editor' });
     const editorProps = mocks.editor.mock.calls.at(-1)[0];
-    fireEvent.click(screen.getByRole('button', { name: 'Leave editor' }));
+    fireEvent.click(leave);
     expect(screen.getByRole('button', { name: 'Edit', exact: true })).toBeEnabled();
     await act(async () => {
       await editorProps.onSave({ passage });
@@ -153,6 +157,8 @@ describe('Lock authorization across management flow', () => {
     });
     try {
       fireEvent.click(screen.getByRole('button', { name: 'Edit', exact: true }));
+      // The editor opens once the whole test has been read.
+      await act(async () => {});
       act(() => vi.advanceTimersByTime(31 * 60 * 1000));
       fireEvent.click(screen.getByRole('button', { name: 'Save edited test' }));
     } finally {

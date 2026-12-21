@@ -418,14 +418,17 @@ export default function Pricing() {
 
   // Apply an offer code that arrived on a link — a recovery email for a
   // signed-in learner, or an ad that promised a discount to an anonymous
-  // visitor.
+  // visitor. Runs per learner and applied promo, not per profile object: the
+  // profile is refetched on mount, and each copy asked for the offer again.
+  const userId = user?.id;
+  const appliedPromoCode = user?.promo_discount?.code;
   useEffect(() => {
     captureUrlPromoCode();
 
     const code = getPendingPromoCode();
-    if (!user) return;
+    if (!userId) return;
 
-    if (user.promo_discount?.code && (!code || code === user.promo_discount.code)) {
+    if (appliedPromoCode && (!code || code === appliedPromoCode)) {
       clearPendingPromoCode();
       return;
     }
@@ -463,7 +466,7 @@ export default function Pricing() {
     return () => {
       cancelled = true;
     };
-  }, [refetchUser, user]);
+  }, [refetchUser, userId, appliedPromoCode]);
 
   const handleOpenPortal = async () => {
     if (!user?.stripe_subscription_id) {

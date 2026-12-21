@@ -14,6 +14,7 @@ import { clearAdminAccess } from '@/features/auth/utils/adminAccess';
 import { normalizeAnnouncement, normalizeMaintenance } from '@/lib/communications';
 import { reportServiceRecovered, trackServiceError } from '@/lib/serviceOutage';
 import { scheduleIdle } from '@/lib/scheduleIdle';
+import { queryClient, queryKeys } from '@/lib/queryClient';
 
 const AuthContext = createContext();
 
@@ -99,9 +100,11 @@ const fallbackAuthContext = Object.freeze({
  * `system_settings` drives maintenance mode and the site-wide banner, so a
  * value that only refreshes on a hard reload means an admin flipping the switch
  * has no effect on anyone already sitting on a page. Re-read it periodically
- * and whenever the tab regains focus. The query is three rows.
+ * and whenever the tab regains focus. The query is three rows, but every open
+ * tab of every visitor runs it: at 30 s it was the most-called query on the
+ * database. Focus already refreshes it, so a quiet tab can wait three minutes.
  */
-const GLOBAL_SETTINGS_POLL_MS = 30_000;
+const GLOBAL_SETTINGS_POLL_MS = 3 * 60_000;
 const GLOBAL_SETTINGS_REFRESH_GAP_MS = 5_000;
 const settingsAreEqual = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 
@@ -282,6 +285,9 @@ const applyUserProfileState = ({ profile, setUserProfile, setIsAdmin, setAdminCh
   setUserProfile(profile);
   if (profile) {
     setCachedProfile(profile);
+    // This profile was just read from the server. Pages that read it through
+    // React Query (Settings, Pricing) start from it instead of reading it again.
+    queryClient.setQueryData(queryKeys.user.me(), profile);
     setIsAdmin(profile.role === 'admin');
     pushUserIdentity(profile);
     clearStoredReferralCode(profile);

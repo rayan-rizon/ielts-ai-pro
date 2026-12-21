@@ -23,23 +23,42 @@ function mergeTestMeta(existingQCounts, existingDurs, testsData) {
   return { qCounts, durs };
 }
 
+// The cards read a handful of progress fields from a session. The full answers
+// and content_data hold every transcript and feedback, and the list fetches
+// every attempt for every test on the page, so only those fields are selected
+// (see SESSION_COLUMNS) and put back in the shape the cards read.
+const definedOnly = (fields) =>
+  Object.fromEntries(Object.entries(fields).filter(([, value]) => value != null));
+
+function toCardSession(s, passageId) {
+  const v2State = definedOnly({
+    status: s.v2_status,
+    resumeExpiresAt: s.v2_resume_expires_at,
+    expiresAt: s.v2_expires_at,
+    questionCount: s.v2_question_count,
+  });
+  return {
+    id: s.id,
+    passage_id: passageId,
+    is_completed: s.is_completed,
+    score: s.score,
+    answers: definedOnly({ currentQuestionIndex: s.current_question_index }),
+    content_data: definedOnly({
+      currentPart: s.current_part,
+      speakingVersion: s.speaking_version,
+      speakingV2State: Object.keys(v2State).length ? v2State : undefined,
+    }),
+    test_type: 'speaking',
+    created_at: s.created_at,
+  };
+}
+
 function deduplicateSessions(sessionsData) {
   const byPassage = {};
   // sessionsData is already sorted by created_at desc
   sessionsData.forEach((s) => {
-    const passageId = s.passage_id || s.content_data?.passage_id || s.content_data?.id;
-    if (passageId && !byPassage[passageId]) {
-      byPassage[passageId] = {
-        id: s.id,
-        passage_id: passageId,
-        is_completed: s.is_completed,
-        score: s.score,
-        answers: s.answers || {},
-        content_data: s.content_data || {},
-        test_type: 'speaking',
-        created_at: s.created_at,
-      };
-    }
+    const passageId = s.passage_id || s.content_passage_id || s.content_id;
+    if (passageId && !byPassage[passageId]) byPassage[passageId] = toCardSession(s, passageId);
   });
   return byPassage;
 }
@@ -84,11 +103,29 @@ function queryPassages(offset, pageSize) {
     .range(offset, offset + pageSize - 1);
 }
 
+const SESSION_COLUMNS = [
+  'id',
+  'passage_id',
+  'is_completed',
+  'score',
+  'created_at',
+  'completed_at',
+  'content_passage_id:content_data->>passage_id',
+  'content_id:content_data->>id',
+  'current_part:content_data->currentPart',
+  'speaking_version:content_data->>speakingVersion',
+  'v2_status:content_data->speakingV2State->>status',
+  'v2_resume_expires_at:content_data->speakingV2State->>resumeExpiresAt',
+  'v2_expires_at:content_data->speakingV2State->>expiresAt',
+  'v2_question_count:content_data->speakingV2State->questionCount',
+  'current_question_index:answers->currentQuestionIndex',
+].join(', ');
+
 async function fetchUserSessions(user, passageIds) {
   if (!user || passageIds.length === 0) return [];
   const { data, error } = await supabase
     .from('test_sessions')
-    .select('id, passage_id, is_completed, score, answers, content_data, created_at, completed_at')
+    .select(SESSION_COLUMNS)
     .eq('user_id', user.id)
     .eq('test_type', 'speaking')
     .in('passage_id', passageIds)
@@ -111,18 +148,16 @@ function mergeAllPassages(existingData, testsData) {
 export async function fetchSpeakingData(user, page = 1, pageSize = 32, existingData = null) {
   const offset = (page - 1) * pageSize;
 
-  const {
-    data: testsData,
-    count: totalCount,
-    error: passageError,
-  } = await fetchPassages(user, offset, pageSize);
+  // Taken counts do not depend on the page of passages: ask for both at once.
+  const [passagesResult, takenCountsResult] = await Promise.all([
+    fetchPassages(user, offset, pageSize),
+    supabase.rpc('get_test_taken_counts', { type_filter: 'speaking' }),
+  ]);
+  const { data: testsData, count: totalCount, error: passageError } = passagesResult;
   if (passageError) {
     console.error('Error fetching passages:', passageError);
   }
 
-  const takenCountsResult = await supabase.rpc('get_test_taken_counts', {
-    type_filter: 'speaking',
-  });
   const passageIds = testsData ? testsData.map((t) => t.id) : [];
   const sessionsData = await fetchUserSessions(user, passageIds);
   const sessionsByPassage = deduplicateSessions(sessionsData);

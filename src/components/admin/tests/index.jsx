@@ -116,6 +116,31 @@ const TestSearchInput = ({ testType, value, onChange }) => (
   </div>
 );
 
+// List rows leave out the passage body; editors and the preview get the whole
+// test, read when it is opened. A failed read has already told the admin.
+function fullTestOpeners({
+  loadFullTest,
+  whenUnlocked,
+  editorSession,
+  setEditingTest,
+  setPreviewTest,
+}) {
+  const openFullTest = async (test, open) => {
+    const fullTest = await loadFullTest(test);
+    if (fullTest) open(fullTest);
+  };
+  return {
+    openEditor: (test) =>
+      whenUnlocked(() =>
+        openFullTest(test, (fullTest) => {
+          editorSession.current = true;
+          setEditingTest(fullTest);
+        })
+      ),
+    openPreview: (test) => openFullTest(test, setPreviewTest),
+  };
+}
+
 const TestManagement = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedTestType, setSelectedTestType] = useState(
@@ -155,6 +180,7 @@ const TestManagement = () => {
     loading,
     counts,
     fetchAllData,
+    loadFullTest,
     archiveTests,
     restoreTests,
     deleteArchivedTests,
@@ -261,11 +287,8 @@ const TestManagement = () => {
     setIsCreatingTest(true);
   };
 
-  const openEditor = (test) =>
-    whenUnlocked(() => {
-      editorSession.current = true;
-      setEditingTest(test);
-    });
+  const opener = { loadFullTest, whenUnlocked, editorSession, setEditingTest, setPreviewTest };
+  const { openEditor, openPreview } = fullTestOpeners(opener);
 
   const handleTestTypeChange = (type) => {
     setSelectedIds([]);
@@ -612,7 +635,7 @@ const TestManagement = () => {
                   changesLocked={!changeLock.unlocked}
                   archiveView={isArchiveView}
                   archiveDetails={archiveDetails}
-                  onPreview={setPreviewTest}
+                  onPreview={openPreview}
                   onEdit={openEditor}
                   onArchive={(test) => handleArchive([test])}
                   onRestore={(test) => handleRestore([test])}
