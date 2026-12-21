@@ -164,17 +164,18 @@ export default function CookieConsent() {
         </div>
       )}
 
-      <div className="flex flex-col items-stretch justify-between gap-3 rounded-2xl border border-[#e0e3f2] bg-white px-4 py-3 dark:border-white/[0.09] dark:bg-[#141418] sm:flex-row sm:items-center sm:rounded-full sm:py-2 sm:pl-3 sm:pr-2">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-col items-stretch justify-between gap-2.5 rounded-2xl border border-[#e0e3f2] bg-white p-3 dark:border-white/[0.09] dark:bg-[#141418] sm:flex-row sm:items-center sm:rounded-full sm:py-2 sm:pl-3 sm:pr-2">
+        <div className="flex items-center gap-2.5 pr-1">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f3f3fc] text-[#5a63df] dark:bg-[#5a63df]/20 dark:text-[#a9b1ff]">
             <Cookie className="h-4 w-4" aria-hidden="true" />
           </span>
-          <p className="text-xs font-medium text-slate-700 dark:text-slate-200">
+          <p className="text-xs font-medium leading-snug text-slate-700 dark:text-slate-200">
             We use cookies to power and improve your prep.
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-1.5">
+        {/* Phones: one full-width row, Reject and Accept equal width. */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:justify-end">
           <button
             type="button"
             onClick={() => setShowDetails((v) => !v)}
@@ -185,7 +186,7 @@ export default function CookieConsent() {
           <button
             type="button"
             onClick={() => saveConsent({ functional: true, analytics: false, marketing: false })}
-            className="min-h-[44px] rounded-full border border-[#e0e3f2] px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] dark:border-white/15 dark:text-slate-200 dark:hover:border-white/25 sm:min-h-[38px] cursor-pointer"
+            className="min-h-[44px] flex-1 rounded-full border border-[#e0e3f2] px-3.5 sm:flex-none text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] dark:border-white/15 dark:text-slate-200 dark:hover:border-white/25 sm:min-h-[38px] cursor-pointer"
           >
             Reject
           </button>
@@ -196,7 +197,7 @@ export default function CookieConsent() {
                 showDetails ? preferences : { functional: true, analytics: true, marketing: true }
               )
             }
-            className="min-h-[44px] rounded-full bg-[#5a63df] px-4 text-xs font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#464fc0] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#13141f] sm:min-h-[38px] cursor-pointer"
+            className="min-h-[44px] flex-1 rounded-full bg-[#5a63df] px-4 sm:flex-none text-xs font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-[#464fc0] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#13141f] sm:min-h-[38px] cursor-pointer"
           >
             {showDetails ? 'Save' : 'Accept'}
           </button>
