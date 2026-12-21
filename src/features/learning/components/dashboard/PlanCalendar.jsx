@@ -14,7 +14,7 @@ const shortDate = (dateKey) =>
 
 // A day with sessions is a tile; a rest day sinks into a quiet well.
 const COLUMN =
-  'flex flex-col rounded-xl @min-[460px]/week:min-h-[150px] @min-[860px]/week:min-h-[200px] border border-[#ebeaf7] bg-[#fbfbfe] transition-colors duration-150 dark:border-white/[0.07] dark:bg-white/[0.04]';
+  'flex flex-col rounded-xl @min-[540px]/week:min-h-[150px] @min-[860px]/week:min-h-[200px] border border-[#ebeaf7] bg-[#fbfbfe] transition-colors duration-150 dark:border-white/[0.07] dark:bg-white/[0.04]';
 const HATCH = 'border-transparent bg-[#f4f3fb] dark:border-transparent dark:bg-white/[0.025]';
 
 function TaskBlock({ task, selected, draggable, onSelect, onDragStart, onDragEnd }) {
@@ -30,7 +30,7 @@ function TaskBlock({ task, selected, draggable, onSelect, onDragStart, onDragEnd
       onClick={() => onSelect(task)}
       aria-pressed={selected}
       className={cn(
-        'group relative flex w-full min-w-0 flex-col gap-2 rounded-lg border border-[#e4e2f0] bg-white p-2.5 text-left shadow-[0_1px_2px_rgb(30_27_75/0.04)] transition-[transform,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] dark:border-white/[0.07] dark:bg-white/[0.07] dark:shadow-none [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-px [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[0_4px_12px_rgb(30_27_75/0.09)] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[0.1] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:shadow-none',
+        'group relative flex w-full min-w-0 flex-col gap-2 rounded-lg border border-[#e4e2f0] bg-white p-2.5 text-left select-none touch-manipulation shadow-[0_1px_2px_rgb(30_27_75/0.04)] transition-[transform,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] dark:border-white/[0.07] dark:bg-white/[0.07] dark:shadow-none [@media(hover:hover)_and_(pointer:fine)]:hover:-translate-y-px [@media(hover:hover)_and_(pointer:fine)]:hover:shadow-[0_4px_12px_rgb(30_27_75/0.09)] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[0.1] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:shadow-none',
         selected && 'ring-1 ring-[#5a63df] dark:ring-[#8f97ff]',
         draggable && 'cursor-grab',
         done && 'bg-transparent opacity-60 shadow-none dark:bg-transparent'
@@ -68,13 +68,13 @@ function TaskBlock({ task, selected, draggable, onSelect, onDragStart, onDragEnd
       <span
         className={cn(
           NUM,
-          'mt-auto flex items-center gap-1 whitespace-nowrap text-[10px]',
+          'mt-auto flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[10px]',
           SECONDARY_TEXT
         )}
       >
-        <Clock className="h-2.5 w-2.5" strokeWidth={2.25} aria-hidden="true" />
-        {formatMinutes(taskMinutes(task))}
-        {task.is_optional ? ' · optional' : ''}
+        <Clock className="h-2.5 w-2.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+        <span>{formatMinutes(taskMinutes(task))}</span>
+        {task.is_optional && <span className="opacity-80">· optional</span>}
       </span>
     </button>
   );
@@ -100,10 +100,10 @@ function PlanDay({ day, today, selectedKey, canReschedule, drag, onSelect, onDro
       className={cn(
         COLUMN,
         !day.tasks.length && HATCH,
-        // On phones each day is an agenda row: the date on the left, its
-        // sessions beside it; a day without sessions is one short line.
-        '@max-[459px]/week:flex-row',
-        !day.tasks.length && '@max-[459px]/week:items-center',
+        // On phones and narrow containers each day is an agenda row: date on the left,
+        // full-width sessions beside it; a day without sessions is one short line.
+        '@max-[539px]/week:flex-row',
+        !day.tasks.length && '@max-[539px]/week:items-center',
         isToday && 'border-[#d5d8fb] bg-white dark:border-[#8f97ff]/30 dark:bg-white/[0.06]',
         over &&
           'border-[#5a63df] bg-[#5a63df]/[0.12] dark:border-[#8f97ff] dark:bg-[#8f97ff]/[0.16]'
@@ -111,9 +111,9 @@ function PlanDay({ day, today, selectedKey, canReschedule, drag, onSelect, onDro
     >
       <header
         className={cn(
-          'flex w-14 shrink-0 flex-col items-start gap-0.5 px-2.5 py-2.5 @min-[460px]/week:w-auto @min-[460px]/week:justify-between @min-[460px]/week:gap-1 @min-[460px]/week:pb-1.5',
+          'flex w-16 shrink-0 flex-col items-start gap-0.5 px-2.5 py-2.5 @min-[540px]/week:w-auto @min-[540px]/week:justify-between @min-[540px]/week:gap-1 @min-[540px]/week:pb-1.5',
           !day.tasks.length &&
-            '@max-[459px]/week:w-auto @max-[459px]/week:flex-row @max-[459px]/week:items-center @max-[459px]/week:gap-2'
+            '@max-[539px]/week:w-auto @max-[539px]/week:flex-row @max-[539px]/week:items-center @max-[539px]/week:gap-2'
         )}
       >
         <span className={cn('text-[10px] font-bold uppercase tracking-[0.08em]', SECONDARY_TEXT)}>
@@ -131,9 +131,9 @@ function PlanDay({ day, today, selectedKey, canReschedule, drag, onSelect, onDro
       </header>
       <div
         className={cn(
-          'flex flex-1 flex-col gap-1.5 px-2 pb-2',
+          'flex min-w-0 flex-1 flex-col gap-1.5 px-2 pb-2 @max-[539px]/week:pt-2 @max-[539px]/week:pl-0',
           !day.tasks.length &&
-            '@max-[459px]/week:items-end @max-[459px]/week:pb-0 @max-[459px]/week:pr-3'
+            '@max-[539px]/week:items-end @max-[539px]/week:py-2 @max-[539px]/week:pr-3'
         )}
       >
         {day.tasks.map((task) => (
@@ -157,7 +157,7 @@ function PlanDay({ day, today, selectedKey, canReschedule, drag, onSelect, onDro
         {!day.tasks.length && (
           <p
             className={cn(
-              'm-auto px-1 py-3 text-center text-[11px] @max-[459px]/week:mr-0 @max-[459px]/week:py-0',
+              'm-auto px-1 py-3 text-center text-[11px] @max-[539px]/week:mr-0 @max-[539px]/week:py-0',
               day.isExamDay ? 'font-semibold text-[#5a63df] dark:text-[#afb5ff]' : SECONDARY_TEXT
             )}
           >
@@ -182,7 +182,7 @@ function HistoryDay({ day }) {
           'border-[rgb(var(--signal-fault)/0.4)] bg-[rgb(var(--signal-fault)/0.06)] dark:bg-[rgb(var(--signal-fault)/0.08)]'
       )}
     >
-      <header className="flex items-center justify-between px-2.5 pb-1.5 pt-2.5 @min-[460px]/week:flex-col @min-[460px]/week:items-start @min-[460px]/week:gap-1">
+      <header className="flex items-center justify-between px-2.5 pb-1.5 pt-2.5 @min-[540px]/week:flex-col @min-[540px]/week:items-start @min-[540px]/week:gap-1">
         <span className={cn('text-[10px] font-bold uppercase tracking-[0.08em]', SECONDARY_TEXT)}>
           {weekday(new Date(`${day.dateKey}T12:00:00`))}
         </span>
@@ -224,7 +224,7 @@ function HistoryDay({ day }) {
 }
 
 const NAV_BUTTON =
-  'flex h-8 w-8 items-center justify-center rounded-lg border border-[#e4e2f0] bg-white text-slate-700 transition-[transform,border-color,color] duration-150 hover:border-[#5a63df] hover:text-[#5a63df] active:scale-[0.95] disabled:pointer-events-none disabled:opacity-40 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-[#8f97ff] dark:hover:text-[#afb5ff]';
+  'flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-[#e4e2f0] bg-white text-slate-700 select-none touch-manipulation transition-[transform,border-color,color] duration-150 hover:border-[#5a63df] hover:text-[#5a63df] active:scale-[0.95] disabled:pointer-events-none disabled:opacity-40 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:border-[#8f97ff] dark:hover:text-[#afb5ff]';
 
 const WEEK = 7;
 const chunk = (items, size) =>
@@ -275,8 +275,28 @@ const monthName = (monthKey) =>
     year: 'numeric',
   });
 
+const WEEKDAYS = [
+  ['Mon', 'M'],
+  ['Tue', 'T'],
+  ['Wed', 'W'],
+  ['Thu', 'T'],
+  ['Fri', 'F'],
+  ['Sat', 'S'],
+  ['Sun', 'S'],
+];
+
 const CELL_BASE =
-  'relative flex min-h-[64px] flex-col gap-1.5 rounded-xl p-1.5 transition-colors duration-150 sm:min-h-[96px]';
+  'relative flex min-h-[48px] flex-col rounded-xl transition-colors duration-150 sm:min-h-[100px] sm:gap-1.5 sm:p-2';
+
+const fullDayLabel = (dateKey, todayKey) => {
+  const date = new Date(`${dateKey}T12:00:00`);
+  const label = date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+  return dateKey === todayKey ? `Today · ${label}` : label;
+};
 
 function MonthChip({ task, selected, onSelect }) {
   const done = Boolean(task.is_completed);
@@ -290,25 +310,26 @@ function MonthChip({ task, selected, onSelect }) {
       aria-pressed={selected}
       title={getFriendlyTaskTitle(task)}
       className={cn(
-        'group/chip grid min-w-0 gap-0.5 rounded-md px-1.5 py-1 text-left transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] max-sm:h-1.5 max-sm:gap-0 max-sm:overflow-hidden max-sm:rounded-full max-sm:border-0 max-sm:p-0',
+        'group/chip hidden w-full min-w-0 gap-0.5 rounded-lg border px-1.5 py-1 text-left select-none touch-manipulation transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] sm:grid',
         selected
-          ? 'bg-[#5a63df]/[0.1] ring-1 ring-[#5a63df] dark:bg-[#8f97ff]/[0.2] dark:ring-[#8f97ff] max-sm:bg-[#5a63df]'
-          : 'bg-[#eceaf8] hover:bg-[#e2e0f4] dark:bg-white/[0.08] dark:hover:bg-white/[0.12] max-sm:bg-slate-400',
-        done && 'opacity-60'
+          ? 'border-[#5a63df]/40 bg-[#5a63df]/[0.1] ring-1 ring-[#5a63df] dark:border-[#8f97ff]/40 dark:bg-[#8f97ff]/[0.18] dark:ring-[#8f97ff]'
+          : 'border-[#ebeaf7] bg-[#f7f6fc] dark:border-white/[0.06] dark:bg-white/[0.06] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[#d5d8fb] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[#efeeff] dark:[@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[0.11]',
+        done && 'opacity-55'
       )}
     >
       <span
         className={cn(
-          'line-clamp-2 text-[11px] font-semibold leading-tight text-slate-800 dark:text-slate-100 max-sm:sr-only',
+          'line-clamp-2 text-[11px] font-semibold leading-tight text-slate-800 dark:text-slate-100',
           done && 'line-through'
         )}
       >
         {getFriendlyTaskTitle(task)}
       </span>
-      <span
-        className={cn(NUM, 'flex items-center gap-1 text-[10px] max-sm:hidden', SECONDARY_TEXT)}
-      >
-        <Icon className="h-2.5 w-2.5" aria-hidden="true" />
+      <span className={cn(NUM, 'flex items-center gap-1 text-[10px]', SECONDARY_TEXT)}>
+        <Icon
+          className="h-2.5 w-2.5 shrink-0 text-[#5a63df] dark:text-[#afb5ff]"
+          aria-hidden="true"
+        />
         {minutes ? `${minutes}m` : ''}
         {done && (
           <Check
@@ -322,9 +343,44 @@ function MonthChip({ task, selected, onSelect }) {
   );
 }
 
-function MonthCell({ cell, selectedKey, onSelect }) {
+function MobileCellDots({ cell }) {
+  const missed = cell.status === 'missed';
+  const practised = cell.status === 'practised';
+  const dots = cell.tasks.slice(0, 3);
+  const extra = cell.tasks.length - dots.length;
+
+  return (
+    <span
+      className="mt-0.5 flex h-2 items-center justify-center gap-1 sm:hidden"
+      aria-hidden="true"
+    >
+      {missed && <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--signal-fault))]" />}
+      {practised && <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--signal-ok))]" />}
+      {!missed && !practised && cell.isExamDay && (
+        <span className="h-1.5 w-1.5 rotate-45 rounded-[1px] bg-[#5a63df] dark:bg-[#8f97ff]" />
+      )}
+      {dots.map((task) => (
+        <span
+          key={taskKey(task)}
+          className={cn(
+            'h-1.5 w-1.5 rounded-full',
+            task.is_completed ? 'bg-[rgb(var(--signal-ok))]' : 'bg-[#5a63df] dark:bg-[#8f97ff]'
+          )}
+        />
+      ))}
+      {extra > 0 && <span className="text-[8px] font-bold leading-none text-[#5a63df]">+</span>}
+    </span>
+  );
+}
+
+function MonthCell({ cell, selectedKey, isMobileActive, onSelect, onActivateDay }) {
   if (!cell.dateKey) {
-    return <div aria-hidden="true" className="rounded-xl bg-[#f4f3fb]/50 dark:bg-white/[0.015]" />;
+    return (
+      <div
+        aria-hidden="true"
+        className="rounded-xl bg-[#f4f3fb]/45 dark:bg-white/[0.015] max-sm:bg-transparent"
+      />
+    );
   }
   const missed = cell.status === 'missed';
   const practised = cell.status === 'practised';
@@ -334,21 +390,56 @@ function MonthCell({ cell, selectedKey, onSelect }) {
     <div
       className={cn(
         CELL_BASE,
+        // Desktop container styling
         past
-          ? 'bg-[#f7f6fc] dark:bg-white/[0.02]'
-          : 'border border-[#e4e2f0] bg-white dark:border-white/[0.07] dark:bg-white/[0.03]',
-        cell.isToday && 'border-transparent bg-[#5a63df]/[0.1] dark:bg-[#8f97ff]/[0.12]',
-        missed && 'bg-[rgb(var(--signal-fault)/0.07)]',
-        cell.isExamDay && 'border-0 bg-[#5a63df]/[0.08] dark:bg-[#8f97ff]/[0.1]'
+          ? 'sm:bg-[#f7f6fc] sm:dark:bg-white/[0.02]'
+          : 'sm:border sm:border-[#e4e2f0] sm:bg-white sm:dark:border-white/[0.07] sm:dark:bg-white/[0.03]',
+        cell.isToday &&
+          'sm:border-[#c8cdfb] sm:bg-[#5a63df]/[0.06] sm:dark:border-[#8f97ff]/35 sm:dark:bg-[#8f97ff]/[0.1]',
+        missed && 'sm:border-transparent sm:bg-[rgb(var(--signal-fault)/0.07)]',
+        cell.isExamDay && 'sm:border-[#5a63df]/25 sm:bg-[#5a63df]/[0.08] sm:dark:bg-[#8f97ff]/[0.1]'
       )}
     >
-      <div className="flex items-start justify-between gap-1">
+      {/* Mobile: full-cell accessible tap target selecting the day's agenda */}
+      <button
+        type="button"
+        onClick={() => onActivateDay(cell.dateKey)}
+        aria-pressed={isMobileActive}
+        aria-label={`${fullDayLabel(cell.dateKey, cell.todayKey)}${cell.tasks.length ? `, ${cell.tasks.length} session${cell.tasks.length === 1 ? '' : 's'}` : ''}${missed ? ', skipped' : practised ? ', practised' : cell.isExamDay ? ', exam day' : ''}`}
+        className={cn(
+          'flex min-h-[48px] w-full flex-col items-center justify-center rounded-xl py-1 select-none touch-manipulation transition-[transform,background-color] duration-150 active:scale-[0.94] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5a63df] sm:hidden',
+          isMobileActive &&
+            !cell.isToday &&
+            'bg-[#5a63df]/[0.1] ring-1 ring-[#5a63df]/60 dark:bg-[#8f97ff]/[0.18] dark:ring-[#8f97ff]/70',
+          isMobileActive && cell.isToday && 'bg-[#5a63df]/[0.08] dark:bg-[#8f97ff]/[0.12]'
+        )}
+      >
         <span
           className={cn(
             NUM,
-            'flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[13px] font-semibold leading-none',
+            'flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-semibold leading-none',
             cell.isToday
-              ? 'bg-[#5a63df] text-white shadow-xs'
+              ? 'bg-[#5a63df] text-white'
+              : isMobileActive
+                ? 'font-bold text-[#4a52c9] dark:text-[#c7ccff]'
+                : past
+                  ? 'text-slate-400 dark:text-slate-500'
+                  : 'text-slate-900 dark:text-slate-100'
+          )}
+        >
+          {cell.day}
+        </span>
+        <MobileCellDots cell={cell} />
+      </button>
+
+      {/* Desktop: classic spacious day header + session chips */}
+      <div className="hidden items-center justify-between gap-1 sm:flex">
+        <span
+          className={cn(
+            NUM,
+            'flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[12.5px] font-semibold leading-none',
+            cell.isToday
+              ? 'bg-[#5a63df] text-white'
               : past
                 ? 'text-slate-400 dark:text-slate-500'
                 : 'text-slate-800 dark:text-slate-100'
@@ -357,7 +448,7 @@ function MonthCell({ cell, selectedKey, onSelect }) {
           {cell.day}
         </span>
         {missed && (
-          <span className="rounded-md bg-[rgb(var(--signal-fault)/0.1)] px-1 py-0.5 text-[9.5px] font-semibold leading-none text-[rgb(var(--signal-fault))] max-sm:sr-only">
+          <span className="rounded-md bg-[rgb(var(--signal-fault)/0.12)] px-1.5 py-0.5 text-[9.5px] font-bold leading-none text-[rgb(var(--signal-fault))]">
             Skipped
           </span>
         )}
@@ -367,7 +458,7 @@ function MonthCell({ cell, selectedKey, onSelect }) {
           </span>
         )}
         {cell.isExamDay && (
-          <span className="rounded-md bg-[#5a63df]/12 px-1 py-0.5 text-[9.5px] font-semibold leading-none text-[#4a52c9] dark:text-[#afb5ff]">
+          <span className="rounded-md bg-[#5a63df]/12 px-1.5 py-0.5 text-[9.5px] font-bold leading-none text-[#4a52c9] dark:text-[#afb5ff]">
             Exam
           </span>
         )}
@@ -384,37 +475,159 @@ function MonthCell({ cell, selectedKey, onSelect }) {
   );
 }
 
+function MobileAgendaPreview({ cell, todayKey, selectedKey, onSelect }) {
+  if (!cell || !cell.dateKey) return null;
+  const missed = cell.status === 'missed';
+  const practised = cell.status === 'practised';
+  const count = cell.tasks.length;
+
+  return (
+    <div className="border-t border-[#ebeaf7] bg-[#fbfbfe] px-3 py-3 dark:border-white/[0.07] dark:bg-white/[0.025] sm:hidden">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className="text-[13px] font-bold tracking-tight text-slate-900 dark:text-white">
+          {fullDayLabel(cell.dateKey, todayKey)}
+        </h3>
+        <span
+          className={cn(
+            NUM,
+            'rounded-full px-2 py-0.5 text-[10.5px] font-semibold',
+            missed
+              ? 'bg-[rgb(var(--signal-fault)/0.12)] text-[rgb(var(--signal-fault))]'
+              : practised
+                ? 'bg-[rgb(var(--signal-ok)/0.14)] text-[rgb(var(--signal-ok))]'
+                : cell.isExamDay
+                  ? 'bg-[#5a63df]/12 text-[#4a52c9] dark:text-[#afb5ff]'
+                  : 'bg-[#efedf6] text-slate-600 dark:bg-white/[0.08] dark:text-slate-300'
+          )}
+        >
+          {cell.isExamDay
+            ? 'Exam day'
+            : missed
+              ? 'Skipped'
+              : practised
+                ? 'Practised'
+                : count
+                  ? `${count} session${count === 1 ? '' : 's'}`
+                  : 'Rest day'}
+        </span>
+      </div>
+
+      {count > 0 ? (
+        <div className="flex flex-col gap-2">
+          {cell.tasks.map((task) => (
+            <TaskBlock
+              key={taskKey(task)}
+              task={task}
+              selected={taskKey(task) === selectedKey}
+              draggable={false}
+              onSelect={onSelect}
+            />
+          ))}
+        </div>
+      ) : (
+        <p className={cn('text-xs leading-relaxed', SECONDARY_TEXT)}>
+          {cell.isExamDay
+            ? 'Your scheduled exam day.'
+            : missed
+              ? 'Study time was set aside on this day with no scored practice.'
+              : practised
+                ? 'You completed scored practice on this day.'
+                : 'No sessions scheduled. Enjoy the rest day.'}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function MonthView({ monthKey, days, historyDays, todayKey, selectedKey, onSelect }) {
   const grid = useMemo(
     () => buildMonthGrid({ monthKey, days, historyDays, todayKey }),
     [monthKey, days, historyDays, todayKey]
   );
+  const cells = useMemo(() => grid.flat().filter((cell) => cell.dateKey), [grid]);
+  const defaultDateKey = useMemo(() => {
+    const selectedCell = cells.find((c) => c.tasks.some((t) => taskKey(t) === selectedKey));
+    if (selectedCell) return selectedCell.dateKey;
+    if (cells.some((c) => c.dateKey === todayKey)) return todayKey;
+    return cells.find((c) => c.tasks.length > 0)?.dateKey || cells[0]?.dateKey || null;
+  }, [cells, selectedKey, todayKey]);
+
+  const [activeDateKey, setActiveDateKey] = useState(defaultDateKey);
+  const activeCell =
+    cells.find((c) => c.dateKey === activeDateKey) ||
+    cells.find((c) => c.dateKey === defaultDateKey);
+
   return (
-    <div className="p-3">
-      <div className="mb-1.5 grid grid-cols-7 gap-1 sm:gap-1.5">
-        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((name) => (
-          <span
-            key={name}
-            className={cn('px-1 text-[10px] font-bold uppercase tracking-[0.06em]', SECONDARY_TEXT)}
-          >
-            {name}
+    <div className="flex flex-col">
+      <div className="p-2.5 sm:p-3">
+        <div className="mb-1.5 grid grid-cols-7 gap-1 sm:gap-1.5">
+          {WEEKDAYS.map(([full, short]) => (
+            <span
+              key={full}
+              className={cn(
+                'px-1 text-center text-[10px] font-bold uppercase tracking-[0.06em] sm:text-left',
+                SECONDARY_TEXT
+              )}
+            >
+              <span className="sm:hidden">{short}</span>
+              <span className="max-sm:hidden">{full}</span>
+            </span>
+          ))}
+        </div>
+        <div className="grid gap-1 sm:gap-1.5">
+          {grid.map((week, index) => (
+            <div key={index} className="grid grid-cols-7 gap-1 sm:gap-1.5">
+              {week.map((cell, column) => (
+                <MonthCell
+                  key={cell.dateKey || `blank-${index}-${column}`}
+                  cell={{ ...cell, todayKey }}
+                  selectedKey={selectedKey}
+                  isMobileActive={cell.dateKey === activeCell?.dateKey}
+                  onSelect={onSelect}
+                  onActivateDay={setActiveDateKey}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+
+        {/* Quiet dot legend on mobile so indicators are self-explanatory */}
+        <div
+          className={cn(
+            'mt-2.5 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[10.5px] font-medium sm:hidden',
+            SECONDARY_TEXT
+          )}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-[#5a63df] dark:bg-[#8f97ff]"
+              aria-hidden="true"
+            />
+            Planned
           </span>
-        ))}
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--signal-ok))]"
+              aria-hidden="true"
+            />
+            Done
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--signal-fault))]"
+              aria-hidden="true"
+            />
+            Skipped
+          </span>
+        </div>
       </div>
-      <div className="grid gap-1 sm:gap-1.5">
-        {grid.map((week, index) => (
-          <div key={index} className="grid grid-cols-7 gap-1 sm:gap-1.5">
-            {week.map((cell, column) => (
-              <MonthCell
-                key={cell.dateKey || `blank-${index}-${column}`}
-                cell={{ ...cell, todayKey }}
-                selectedKey={selectedKey}
-                onSelect={onSelect}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
+
+      <MobileAgendaPreview
+        cell={activeCell}
+        todayKey={todayKey}
+        selectedKey={selectedKey}
+        onSelect={onSelect}
+      />
     </div>
   );
 }
@@ -501,7 +714,7 @@ export default function PlanCalendar({
               aria-pressed={view === id}
               onClick={() => switchView(id)}
               className={cn(
-                'relative z-10 h-7 min-w-[68px] rounded-lg px-3 text-xs font-semibold transition-colors duration-200',
+                'relative z-10 h-8 sm:h-7 min-w-[68px] rounded-lg px-3 text-xs font-semibold select-none touch-manipulation transition-colors duration-200',
                 view === id
                   ? 'text-slate-900 dark:text-white'
                   : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
@@ -564,10 +777,10 @@ export default function PlanCalendar({
             onSelect={onSelect}
           />
         ) : (
-          // Seven across when the card is wide; on narrower cards the week wraps
-          // into two rows (4 + 3) so titles never break mid-word.
+          // Agenda rows below 540px (all phones), 2-up at 540px, 4-up at 700px,
+          // and full 7-day strip at 860px+ so titles never break mid-word or overflow.
           <div className="@container/week flex flex-1 flex-col">
-            <div className="grid flex-1 grid-cols-1 gap-2 p-3 @min-[460px]/week:grid-cols-4 @min-[860px]/week:grid-cols-7">
+            <div className="grid flex-1 grid-cols-1 gap-2 p-3 @min-[540px]/week:grid-cols-2 @min-[700px]/week:grid-cols-4 @min-[860px]/week:grid-cols-7">
               {inHistory
                 ? historyDays.map((day) => <HistoryDay key={day.dateKey} day={day} />)
                 : visible.map((day) => (

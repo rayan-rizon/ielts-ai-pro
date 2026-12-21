@@ -125,6 +125,142 @@
     animation-timing-function: var(--ease-sidebar);
   }
 
+  /* Explicit full-edge slide keyframes for Radix Sheet drawers (fixes Tailwind v4 +
+     tailwindcss-animate mapping `slide-in-from-left` to 0.25rem instead of 100%,
+     and applies the iOS-style `--ease-drawer` curve to animation-timing-function). */
+  @keyframes sheet-overlay-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes sheet-overlay-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes sheet-in-left {
+    from {
+      transform: translate3d(-100%, 0, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes sheet-out-left {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-100%, 0, 0);
+    }
+  }
+  @keyframes sheet-in-right {
+    from {
+      transform: translate3d(100%, 0, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes sheet-out-right {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(100%, 0, 0);
+    }
+  }
+  @keyframes sheet-in-top {
+    from {
+      transform: translate3d(0, -100%, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes sheet-out-top {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(0, -100%, 0);
+    }
+  }
+  @keyframes sheet-in-bottom {
+    from {
+      transform: translate3d(0, 100%, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  @keyframes sheet-out-bottom {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(0, 100%, 0);
+    }
+  }
+
+  .sheet-overlay[data-state='open'] {
+    animation: sheet-overlay-in 280ms var(--ease-drawer) both;
+  }
+  .sheet-overlay[data-state='closed'] {
+    animation: sheet-overlay-out 200ms var(--ease-sidebar) both;
+  }
+  .sheet-panel[data-state='open'] {
+    animation-duration: 300ms;
+    animation-timing-function: var(--ease-drawer);
+    animation-fill-mode: both;
+    will-change: transform;
+  }
+  .sheet-panel[data-state='closed'] {
+    animation-duration: 220ms;
+    animation-timing-function: var(--ease-sidebar);
+    animation-fill-mode: both;
+    will-change: transform;
+  }
+  .sheet-panel[data-side='left'][data-state='open'] {
+    animation-name: sheet-in-left;
+  }
+  .sheet-panel[data-side='left'][data-state='closed'] {
+    animation-name: sheet-out-left;
+  }
+  .sheet-panel[data-side='right'][data-state='open'] {
+    animation-name: sheet-in-right;
+  }
+  .sheet-panel[data-side='right'][data-state='closed'] {
+    animation-name: sheet-out-right;
+  }
+  .sheet-panel[data-side='top'][data-state='open'] {
+    animation-name: sheet-in-top;
+  }
+  .sheet-panel[data-side='top'][data-state='closed'] {
+    animation-name: sheet-out-top;
+  }
+  .sheet-panel[data-side='bottom'][data-state='open'] {
+    animation-name: sheet-in-bottom;
+  }
+  .sheet-panel[data-side='bottom'][data-state='closed'] {
+    animation-name: sheet-out-bottom;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet-overlay[data-state='open'],
+    .sheet-overlay[data-state='closed'],
+    .sheet-panel[data-state='open'],
+    .sheet-panel[data-state='closed'] {
+      animation: none;
+      will-change: auto;
+    }
+  }
+
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']) {
     cursor: pointer;

@@ -138,6 +138,124 @@ function RunwayDot({ session, span, index, selected, isNext, onSelect }) {
   );
 }
 
+function MobileRunwaySummary({ runway, examDate, plannedMinutes, doneMinutes }) {
+  const weekPct =
+    plannedMinutes > 0 ? Math.min(100, Math.round((doneMinutes / plannedMinutes) * 100)) : 0;
+
+  return (
+    <div className="flex flex-col gap-3 sm:hidden">
+      {/* Compact KPI pair */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-xl border border-[#ebeaf7] bg-[#fbfbfe] px-3 py-2.5 dark:border-white/[0.07] dark:bg-white/[0.035]">
+          <strong
+            className={cn(
+              NUM,
+              'block text-lg font-semibold leading-none text-slate-900 dark:text-white'
+            )}
+          >
+            {runway.sessionsLeft}
+          </strong>
+          <span className={cn('mt-1 block text-[11px]', SECONDARY_TEXT)}>sessions planned</span>
+        </div>
+        <div className="rounded-xl border border-[#ebeaf7] bg-[#fbfbfe] px-3 py-2.5 dark:border-white/[0.07] dark:bg-white/[0.035]">
+          <strong
+            className={cn(
+              NUM,
+              'block text-lg font-semibold leading-none text-slate-900 dark:text-white'
+            )}
+          >
+            {formatMinutes(runway.minutesLeft)}
+          </strong>
+          <span className={cn('mt-1 block text-[11px]', SECONDARY_TEXT)}>of study</span>
+        </div>
+      </div>
+
+      {/* This week progress meter — full width, never clipped */}
+      <div className="rounded-xl border border-[#ebeaf7] bg-white px-3 py-2.5 dark:border-white/[0.07] dark:bg-white/[0.03]">
+        <div className="flex items-baseline justify-between gap-2 text-xs">
+          <p className="text-slate-600 dark:text-slate-300">
+            <b className={cn(NUM, 'font-semibold text-slate-900 dark:text-white')}>
+              {formatMinutes(doneMinutes)}
+            </b>{' '}
+            of {formatMinutes(plannedMinutes)} this week
+          </p>
+          <span
+            className={cn(
+              NUM,
+              'shrink-0 text-[11px] font-semibold text-[#3f47b8] dark:text-[#c3c7ff]'
+            )}
+          >
+            {weekPct}%
+          </span>
+        </div>
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#eceafa] dark:bg-white/[0.08]">
+          <div
+            className="h-full origin-left rounded-full bg-[#5a63df] transition-transform duration-300 ease-out dark:bg-[#8f97ff]"
+            style={{ transform: `scaleX(${weekPct === 0 ? 0 : Math.max(0.03, weekPct / 100)})` }}
+          />
+        </div>
+      </div>
+
+      {/* Vertical stage roadmap */}
+      {(runway.stages.length > 0 || runway.hasExam) && (
+        <ol className="relative flex flex-col gap-0.5 pl-5" aria-label="Study stages">
+          <span
+            aria-hidden="true"
+            className="absolute bottom-2.5 left-[7px] top-2.5 w-px bg-[#dcdff4] dark:bg-white/[0.12]"
+          />
+          {runway.stages.map((stage) => (
+            <li key={stage.key} className="relative flex items-center justify-between gap-2 py-1.5">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'absolute -left-5 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full border-2',
+                  stage.current
+                    ? 'border-[#5a63df] bg-[#5a63df] dark:border-[#8f97ff] dark:bg-[#8f97ff]'
+                    : 'border-[#c8cbe8] bg-white dark:border-white/25 dark:bg-[#141319]'
+                )}
+              />
+              <div className="min-w-0">
+                <span
+                  className={cn(
+                    'block truncate text-xs font-bold leading-snug',
+                    stage.current
+                      ? 'text-[#3f47b8] dark:text-[#c3c7ff]'
+                      : 'text-slate-700 dark:text-slate-300'
+                  )}
+                >
+                  {stage.name}
+                </span>
+                {stage.dateRange && (
+                  <span className={cn(NUM, 'block text-[11px]', SECONDARY_TEXT)}>
+                    {stage.dateRange}
+                  </span>
+                )}
+              </div>
+              {stage.current && (
+                <span className="shrink-0 rounded-full bg-[#5a63df]/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#3f47b8] dark:bg-[#8f97ff]/20 dark:text-[#c3c7ff]">
+                  Current
+                </span>
+              )}
+            </li>
+          ))}
+          {runway.hasExam && (
+            <li className="relative flex items-center justify-between gap-2 py-1.5">
+              <span
+                aria-hidden="true"
+                className="absolute -left-[19px] top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45 rounded-[2px] bg-slate-900 dark:bg-white"
+              />
+              <span className="text-xs font-bold text-slate-900 dark:text-white">Exam day</span>
+              <span className={cn(NUM, 'text-[11px] font-medium', SECONDARY_TEXT)}>
+                {shortDate(keyDate(String(examDate).slice(0, 10)))}
+              </span>
+            </li>
+          )}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 /**
  * The page's opening: days to the exam, the stages between here and there, and
  * every planned session as a dot on one line. Stats sit on brackets over the
@@ -187,9 +305,15 @@ export default function PlanRunway({
       />
 
       <div className="flex min-w-0 flex-col px-4 pb-3.5 pt-4 sm:px-6 lg:pl-7">
-        {/* Below ~700px the route scrolls sideways instead of squeezing its
-            stage names and dates together. */}
-        <div className="plan-runway-scroll -mx-4 overflow-x-auto overscroll-x-contain px-4 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:-mx-6 sm:px-6">
+        {/* Phones get a crisp vertical summary; sm+ keeps the horizontal dot route. */}
+        <MobileRunwaySummary
+          runway={runway}
+          examDate={examDate}
+          plannedMinutes={plannedMinutes}
+          doneMinutes={doneMinutes}
+        />
+
+        <div className="plan-runway-scroll -mx-6 hidden overflow-x-auto overscroll-x-contain px-6 sm:block">
           <div className="grid min-w-[600px] grid-cols-[minmax(0,1fr)_56px] items-start gap-x-4">
             <div className="min-w-0">
               {/* Bracket over the whole span: what is left on this route. */}
@@ -338,7 +462,7 @@ export default function PlanRunway({
                 onMouseLeave={() => setFocus(null)}
                 onClick={() => setPinned((current) => (current === skill ? null : skill))}
                 className={cn(
-                  '-m-1 inline-flex items-center gap-1.5 rounded-md p-1 transition-colors duration-150 hover:text-slate-900 dark:hover:text-white',
+                  '-m-1 inline-flex items-center gap-1.5 rounded-md p-1 touch-manipulation select-none transition-colors duration-150 hover:text-slate-900 dark:hover:text-white',
                   pinned === skill &&
                     'bg-[#f4f3fb] text-slate-900 dark:bg-white/[0.07] dark:text-white'
                 )}
@@ -374,11 +498,9 @@ export default function PlanRunway({
           )}
           <span className={cn('basis-full sm:ml-auto sm:basis-auto', SECONDARY_TEXT)}>
             <span className="sm:hidden">
-              Filled dots are this week
               {runway.hasExam && !runway.plannedUntilExam && runway.plannedThrough
-                ? ` · planned to ${shortDate(runway.plannedThrough)}`
-                : ''}
-              .
+                ? `Planned to ${shortDate(runway.plannedThrough)} · later weeks follow your results.`
+                : 'Later sessions follow your results.'}
             </span>
             <span className="max-sm:hidden">
               {runway.hasExam && !runway.plannedUntilExam && runway.plannedThrough
