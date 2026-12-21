@@ -34,6 +34,9 @@ const HowItWorksSection = lazySection(
 const ComparisonSection = lazySection(
   () => import('@/features/core/components/landing/ComparisonSection')
 );
+const ResultsMarqueeSection = lazySection(
+  () => import('@/features/core/components/landing/ResultsMarqueeSection')
+);
 // Fetching this module also starts the live pricing request (see
 // preloadLandingPricing), so prices are ready when the cards first render.
 const PricingSection = lazySection(() =>
@@ -52,6 +55,7 @@ const DEFERRED_MODULES = [
   FeaturesSection,
   HowItWorksSection,
   ComparisonSection,
+  ResultsMarqueeSection,
   PricingSection,
   FAQSection,
   CTABanner,
@@ -63,6 +67,7 @@ const DEFERRED_MODULE_FILES = [
   'FeaturesSection',
   'HowItWorksSection',
   'ComparisonSection',
+  'ResultsMarqueeSection',
   'PricingSection',
   'FAQSection',
   'CTABanner',
@@ -83,6 +88,7 @@ const RESERVE = {
   features: 'min-h-[2370px] md:min-h-[1640px] lg:min-h-[1195px]',
   howItWorks: 'min-h-[1620px] md:min-h-[1700px] lg:min-h-[715px]',
   comparison: 'min-h-[1015px] md:min-h-[1010px] lg:min-h-[855px]',
+  results: 'min-h-[860px] md:min-h-[860px] lg:min-h-[820px]',
   pricing: 'min-h-[2090px] md:min-h-[2110px] lg:min-h-[1015px]',
   faq: 'min-h-[1750px] md:min-h-[1520px] lg:min-h-[985px]',
   cta: 'min-h-[715px] md:min-h-[605px] lg:min-h-[385px]',
@@ -421,6 +427,15 @@ function LandingSections({ workspace, handlePricing, handlePricingCta, handlePri
           viewport={viewport}
           handlePrimaryCta={handlePrimaryCta}
         />
+      </DeferredSection>
+      <DeferredSection
+        id="results"
+        className="scroll-mt-28"
+        reserve={RESERVE.results}
+        wrap={MotionProvider}
+        eager={eager}
+      >
+        <ResultsMarqueeSection sectionId={innerId} />
       </DeferredSection>
       <DeferredSection
         id="pricing"
