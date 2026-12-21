@@ -96,16 +96,16 @@ function mergeAllSessions(existingData, writingSessions) {
 export async function fetchWritingData(user, page = 1, pageSize = 32, existingData = null) {
   const offset = (page - 1) * pageSize;
 
-  const {
-    data: testsData,
-    count: totalCount,
-    error: passageError,
-  } = await fetchPassages(user, offset, pageSize);
+  // Taken counts do not depend on the page of passages: ask for both at once.
+  const [passagesResult, takenCountsResult] = await Promise.all([
+    fetchPassages(user, offset, pageSize),
+    supabase.rpc('get_test_taken_counts', { type_filter: 'writing' }),
+  ]);
+  const { data: testsData, count: totalCount, error: passageError } = passagesResult;
   if (passageError) {
     console.error('Error fetching passages:', passageError);
   }
 
-  const takenCountsResult = await supabase.rpc('get_test_taken_counts', { type_filter: 'writing' });
   const passageIds = getPassageIds(testsData);
   const writingSessions = await fetchUserSessions(user, passageIds);
 

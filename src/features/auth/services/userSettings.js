@@ -12,9 +12,13 @@ const asObject = (value) => (value && typeof value === 'object' ? value : {});
 
 async function ownRow(client) {
   const db = client ?? (await (await import('@/lib/supabase')).getSupabaseClient());
+  // The id comes from the local session. getUser() would first ask the Auth
+  // server, one more round trip before every read; row-level security already
+  // limits both the read and the write to the signed-in learner's row.
   const {
-    data: { user },
-  } = await db.auth.getUser();
+    data: { session },
+  } = await db.auth.getSession();
+  const user = session?.user;
   if (!user) throw new Error('Sign in again to save your settings.');
 
   const { data: row, error } = await db

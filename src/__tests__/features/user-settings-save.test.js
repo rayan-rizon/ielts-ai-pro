@@ -14,13 +14,19 @@ import { mergeOwnSettings, readOwnSettings } from '@/features/auth/services/user
 /** One learner row. Writes land after a tick, so racing saves can overlap. */
 function fakeClient({ settings = {}, rpcFails = false, updateError = null } = {}) {
   const row = { id: 'u1', auth_id: 'auth-1', email: 'a@b.test', settings };
-  const calls = { rpc: [], updates: [] };
+  const calls = { rpc: [], updates: [], getUser: 0, filters: [] };
   const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
   const client = {
     row,
     calls,
     auth: {
-      getUser: async () => ({ data: { user: { id: 'auth-1', email: 'a@b.test' } } }),
+      getUser: async () => {
+        calls.getUser += 1;
+        return { data: { user: { id: 'auth-1', email: 'a@b.test' } } };
+      },
+      getSession: async () => ({
+        data: { session: client.signedOut ? null : { user: { id: 'auth-1' } } },
+      }),
       updateUser: async () => ({}),
     },
     rpc: async (name, args) => {
@@ -35,7 +41,10 @@ function fakeClient({ settings = {}, rpcFails = false, updateError = null } = {}
       let change = null;
       const query = {
         select: () => query,
-        eq: () => query,
+        eq: (column, value) => {
+          calls.filters.push([column, value]);
+          return query;
+        },
         update: (value) => {
           change = value;
           return query;
@@ -131,5 +140,22 @@ describe('User.updateMyUserData with settings', () => {
   it('leaves settings alone when a caller sends none', async () => {
     await User.updateMyUserData({ full_name: 'B' });
     expect(db.client.calls.updates).toHaveLength(0);
+  });
+});
+
+describe('reading own settings', () => {
+  it('reads the stored settings for the signed-in learner in one request', async () => {
+    await expect(readOwnSettings()).resolves.toEqual({ report_language: 'bn', theme: 'dark' });
+    // The id comes from the local session; row-level security already limits
+    // the read to this learner, so no Auth server round trip comes first.
+    expect(db.client.calls.getUser).toBe(0);
+    expect(db.client.calls.filters).toContainEqual(['auth_id', 'auth-1']);
+  });
+
+  it('asks the learner to sign in again when there is no session', async () => {
+    db.client.signedOut = true;
+    await expect(readOwnSettings()).rejects.toThrow('Sign in again to save your settings.');
+    await expect(mergeOwnSettings({ theme: 'light' })).rejects.toThrow('Sign in again');
+    expect(db.client.calls.updates).toEqual([]);
   });
 });

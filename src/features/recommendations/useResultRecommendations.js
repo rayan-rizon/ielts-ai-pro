@@ -6,19 +6,48 @@ import { buildResultRecommendations } from './resultRecommendations';
 const STALE_TIME = 5 * 60 * 1000;
 const EMPTY_LIST = Object.freeze([]);
 
+// The recommendations read only these parts of a result. A whole Reading or
+// Listening result document is ~30 kB (every question and answer) against
+// under 1 kB of these, so the rest is never downloaded.
+const EVIDENCE_KEYS = [
+  'criteriaScores',
+  'finalEvaluation',
+  'ai_feedbacks',
+  'detailedFeedback',
+  'typeStats',
+  'title',
+  'topic',
+  'testTitle',
+];
+
+const SESSION_COLUMNS = [
+  'id, test_type, module, score, band_score, completed_at, evaluated_at, is_completed',
+  'evaluation_status, evaluation_version, passage:passages(title, cambridge_title, test_format)',
+  ...EVIDENCE_KEYS.map((key) => `${key}:content_data->${key}`),
+].join(', ');
+
+// Put the selected parts back where buildResultRecommendations reads them.
+function withEvidence(row) {
+  const session = { ...row };
+  const content = {};
+  EVIDENCE_KEYS.forEach((key) => {
+    if (session[key] != null) content[key] = session[key];
+    delete session[key];
+  });
+  return { ...session, content_data: content };
+}
+
 export async function fetchRecommendationSessions(userId) {
   if (!userId) return [];
   const { data, error } = await supabase
     .from('test_sessions')
-    .select(
-      'id, test_type, module, score, band_score, completed_at, evaluated_at, is_completed, evaluation_status, evaluation_version, content_data, passage:passages(title, cambridge_title, test_format)'
-    )
+    .select(SESSION_COLUMNS)
     .eq('user_id', userId)
     .eq('is_completed', true)
     .order('completed_at', { ascending: false })
     .limit(12);
   if (error) throw error;
-  return data || [];
+  return (data || []).map(withEvidence);
 }
 
 export function useResultRecommendations({

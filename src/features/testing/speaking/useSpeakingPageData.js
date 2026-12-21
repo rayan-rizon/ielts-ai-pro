@@ -1,12 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchSpeakingData } from './speakingDataService';
 
 function getUserDataId(userData) {
   return userData ? userData.id : undefined;
-}
-
-function getCurrentUserDataId(speakingData) {
-  return speakingData && speakingData.currentUser ? speakingData.currentUser.id : undefined;
 }
 
 function getNextPage(speakingData) {
@@ -55,13 +51,21 @@ export function useSpeakingPageData(userData, authLoading) {
   const [speakingData, setSpeakingData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  // The learner the list was last requested for. Auth hands out a new profile
+  // object for the same learner while the first load is still running; keying
+  // on the id, not on the loaded data, keeps that from starting a second load.
+  const requestedFor = useRef(null);
 
   // Initial load — waits for auth
+  const userId = getUserDataId(userData);
   useEffect(() => {
     if (authLoading) return;
-    if (getCurrentUserDataId(speakingData) === getUserDataId(userData)) return;
+    if (requestedFor.current === (userId ?? null)) return;
+    requestedFor.current = userId ?? null;
     loadInitialData(userData, speakingData, setSpeakingData, setIsLoading);
-  }, [userData, authLoading, speakingData]);
+    // userData and speakingData are read for this learner's first load only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, authLoading]);
 
   const handleLoadMore = useCallback(() => {
     const hasMore = speakingData ? speakingData.hasMore : false;

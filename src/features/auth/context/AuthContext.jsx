@@ -14,6 +14,7 @@ import { clearAdminAccess } from '@/features/auth/utils/adminAccess';
 import { normalizeAnnouncement, normalizeMaintenance } from '@/lib/communications';
 import { reportServiceRecovered, trackServiceError } from '@/lib/serviceOutage';
 import { scheduleIdle } from '@/lib/scheduleIdle';
+import { queryClient, queryKeys } from '@/lib/queryClient';
 
 const AuthContext = createContext();
 
@@ -284,6 +285,9 @@ const applyUserProfileState = ({ profile, setUserProfile, setIsAdmin, setAdminCh
   setUserProfile(profile);
   if (profile) {
     setCachedProfile(profile);
+    // This profile was just read from the server. Pages that read it through
+    // React Query (Settings, Pricing) start from it instead of reading it again.
+    queryClient.setQueryData(queryKeys.user.me(), profile);
     setIsAdmin(profile.role === 'admin');
     pushUserIdentity(profile);
     clearStoredReferralCode(profile);
