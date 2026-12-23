@@ -210,6 +210,8 @@ describe('system prompt caching', () => {
   it('asks for grounding fields before the answer so a stream can be checked first', () => {
     const prompt = groundedCoachSystemPrompt('en');
     const shape = prompt.slice(prompt.indexOf('Write the keys in exactly this order'));
+    const example = JSON.parse(shape.split('\n')[1]);
+    expect(validateCoachReply(example, new Set())).toBe(true);
     expect(shape.indexOf('"groundingStatus"')).toBeLessThan(shape.indexOf('"answer"'));
     expect(shape.indexOf('"evidenceRefs"')).toBeLessThan(shape.indexOf('"answer"'));
     expect(shape.indexOf('"answer"')).toBeLessThan(shape.indexOf('"followUps"'));

@@ -837,3 +837,27 @@ Deno.test(
     );
   }
 );
+
+Deno.test(
+  'personal questions allow missing evidence even when unrelated records exist',
+  async () => {
+    reset();
+    fetchQueue.push(
+      () => jsonResponse(reply()),
+      () =>
+        jsonResponse(
+          reply({
+            groundingStatus: 'insufficient',
+            answer: 'Please share your last mock test so I can review it.',
+          })
+        )
+    );
+    const result = await send('Review my last mock test');
+    assert.equal(result.status, 200);
+    assert.equal((await result.json()).groundingStatus, 'insufficient');
+    assert.ok(JSON.parse(fetchBodies[0].messages[1].content).studentEvidence.length);
+    assert.match(fetchBodies[0].messages[0].content, /Never use "general"/);
+    assert.match(fetchBodies[1].messages[0].content, /short, complete JSON/);
+    assert.equal(finishCalls()[0].args.p_diagnostics.attempts[0].validationReason, 'citation');
+  }
+);

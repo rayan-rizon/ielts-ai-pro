@@ -768,7 +768,15 @@ const handleRequest = async (req: Request) => {
       .order('created_at', { ascending: false })
       .order('role', { ascending: true })
       .limit(8);
-    const systemPrompt = groundedCoachSystemPrompt(language);
+    const personalQuestion = asksForPersonalEvidence(input.message);
+    const systemPrompt =
+      groundedCoachSystemPrompt(language) +
+      (personalQuestion
+        ? '\nThis question requires personal evidence. Never use "general". Use "supported" with exact relevant IDs only, or "insufficient" with evidenceRefs: [] if the requested result or comparison is missing. Unrelated records and goals are not evidence. In that case ask for the missing work without quoting scores.'
+        : '');
+    const retryPrompt =
+      systemPrompt +
+      '\nReturn a short, complete JSON object. Use exercise: null unless requested, actions: [], memory: []. Avoid promises, numeric predictions and unsupported claims. Keep all keys and enum values in English.';
     // Key order is deliberate. Providers cache a prompt by its longest unchanged prefix, so
     // the parts that rarely change between turns (evidence, source, memory, actions) come
     // first and the parts that change every turn (history, language decision, the new
@@ -790,7 +798,7 @@ const handleRequest = async (req: Request) => {
       studentMessage: input.message,
     };
     let prompt = JSON.stringify(promptData);
-    const inputTokens = () => estimateCoachInputTokens(`${systemPrompt}\n${prompt}`);
+    const inputTokens = () => estimateCoachInputTokens(`${retryPrompt}\n${prompt}`);
     while (inputTokens() > AI_COACH_MAX_INPUT_TOKENS && promptData.recentConversation.length) {
       promptData.recentConversation.shift();
       prompt = JSON.stringify(promptData);
@@ -829,7 +837,6 @@ const handleRequest = async (req: Request) => {
         },
       });
     const evidenceIds = new Set(evidenceById.keys());
-    const personalQuestion = asksForPersonalEvidence(input.message);
     const validate = (value: any) => {
       if (value && typeof value === 'object')
         value.followUps = normalizeCoachFollowUps(value.followUps, [
@@ -931,7 +938,7 @@ const handleRequest = async (req: Request) => {
               apiKey,
               model: AI_COACH_FALLBACK_MODEL,
               prompt,
-              systemPrompt,
+              systemPrompt: retryPrompt,
               maxOutputTokens: AI_COACH_MAX_OUTPUT_TOKENS,
               timeoutMs: remainingMs,
               includeUsageAccounting: true,
