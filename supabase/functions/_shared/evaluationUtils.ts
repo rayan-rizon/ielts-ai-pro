@@ -833,10 +833,9 @@ function processAudioSample(
     state.partScores.push(score);
     state.coveredParts.add(part);
   }
-  const rawProsody = sample?.providerScores?.prosody;
-  if (rawProsody !== undefined && rawProsody !== null && Number.isFinite(Number(rawProsody))) {
-    state.prosodyScores.push(Number(rawProsody));
-  }
+  // Zero is a rhythm check that failed, not a voice without any rhythm.
+  const prosody = Number(sample?.providerScores?.prosody);
+  if (prosody > 0) state.prosodyScores.push(prosody);
   if (typeof sample?.fluencyNotes === 'string' && sample.fluencyNotes.trim()) {
     state.fluencyNotes.push(sample.fluencyNotes.trim());
   }

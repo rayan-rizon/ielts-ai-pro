@@ -346,7 +346,7 @@ describe('speaking provider helpers', () => {
 
     const header = fetchMock.mock.calls[0][1].headers['Pronunciation-Assessment'];
     const decodedConfig = JSON.parse(atob(header));
-    expect(decodedConfig.EnableProsodyAssessment).toBe(true);
+    expect(decodedConfig.EnableProsodyAssessment).toBe('True');
     expect(result.providerScores).toMatchObject({
       accuracy: 86,
       fluency: 82,

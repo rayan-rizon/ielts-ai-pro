@@ -1,7 +1,14 @@
+export {
+  AZURE_SPEECH_COST_PER_AUDIO_HOUR_USD,
+  assessPronunciationWithAzure,
+  buildAzurePronunciationUrl,
+  mapAzureScoreToProvisionalIeltsBand,
+  resolveAzurePronunciationAssessment,
+} from './azurePronunciation.ts';
+
 export const CLOUDFLARE_WHISPER_MODEL = '@cf/openai/whisper-large-v3-turbo';
 export const COHERE_TRANSCRIBE_MODEL = 'cohere/transcribe-2';
 export const CLOUDFLARE_COST_PER_AUDIO_MINUTE_USD = 0.00051;
-export const AZURE_SPEECH_COST_PER_AUDIO_HOUR_USD = 1;
 
 async function fetchWithTimeout(
   input: RequestInfo | URL,
@@ -423,171 +430,6 @@ function readGeminiTranscript(payload: any): string {
     throw new Error('Gemini transcription fallback returned no intelligible speech');
   }
   return transcript;
-}
-
-function toHalfBand(score: number): number {
-  return Math.round(score * 2) / 2;
-}
-
-export function mapAzureScoreToProvisionalIeltsBand(score: number): number {
-  const bounded = Math.max(0, Math.min(100, score));
-  return Math.max(1, Math.min(9, toHalfBand(1 + bounded * 0.08)));
-}
-
-export function buildAzurePronunciationUrl(endpoint: string): string {
-  const base = endpoint.replace(/\/$/, '');
-  const recognitionPath = '/speech/recognition/conversation/cognitiveservices/v1';
-
-  // Regional Speech endpoints already identify the STT service in the host.
-  // Multi-service Cognitive endpoints instead require the /stt path prefix.
-  return base.includes('.stt.speech.microsoft.com')
-    ? `${base}${recognitionPath}`
-    : `${base}/stt${recognitionPath}`;
-}
-
-export function resolveAzurePronunciationAssessment(node: any): Record<string, any> {
-  if (!node || typeof node !== 'object') return {};
-
-  const nested = node.PronunciationAssessment || node.PronAssessment;
-  return nested && typeof nested === 'object' ? nested : node;
-}
-
-function severityForAccuracy(score: number): 'minor' | 'moderate' | 'major' {
-  if (score < 45) return 'major';
-  if (score < 65) return 'moderate';
-  return 'minor';
-}
-
-function buildAzureWordFeedback(words: any[]) {
-  return words
-    .map((word) => {
-      const assessment = resolveAzurePronunciationAssessment(word);
-      const accuracy = Number(assessment?.AccuracyScore);
-      if (!word?.Word || !Number.isFinite(accuracy) || accuracy >= 75) return null;
-      return {
-        word: String(word.Word).slice(0, 80),
-        issue: `articulation accuracy ${Math.round(accuracy)}/100`,
-        severity: severityForAccuracy(accuracy),
-      };
-    })
-    .filter(Boolean)
-    .slice(0, 8);
-}
-
-function buildAzureSoundFeedback(words: any[]) {
-  const sounds = new Map<string, number>();
-  for (const word of words) {
-    for (const phoneme of word?.Phonemes || []) {
-      const symbol = String(phoneme?.Phoneme || '').trim();
-      const assessment = resolveAzurePronunciationAssessment(phoneme);
-      const accuracy = Number(assessment?.AccuracyScore);
-      if (symbol && Number.isFinite(accuracy) && accuracy < 65) {
-        const previous = sounds.get(symbol);
-        sounds.set(symbol, previous === undefined ? accuracy : Math.min(previous, accuracy));
-      }
-    }
-  }
-  return Array.from(sounds.entries())
-    .sort((a, b) => a[1] - b[1])
-    .slice(0, 6)
-    .map(([sound]) => `/${sound}/`);
-}
-
-export async function assessPronunciationWithAzure(params: {
-  endpoint: string;
-  apiKey: string;
-  wavBase64: string;
-  transcript: string;
-  durationMs: number;
-}) {
-  const startedAt = Date.now();
-  const config = {
-    ReferenceText: params.transcript.slice(0, 2000),
-    GradingSystem: 'HundredMark',
-    Granularity: 'Phoneme',
-    Dimension: 'Comprehensive',
-    EnableMiscue: 'False',
-    EnableProsodyAssessment: true,
-  };
-  const configBytes = new TextEncoder().encode(JSON.stringify(config));
-  const pronunciationHeader = btoa(String.fromCharCode(...configBytes));
-  const endpoint = buildAzurePronunciationUrl(params.endpoint);
-  const audio = Uint8Array.from(atob(params.wavBase64), (char) => char.charCodeAt(0));
-  const response = await fetchWithTimeout(
-    `${endpoint}?language=en-GB&format=detailed`,
-    {
-      method: 'POST',
-      headers: {
-        'Ocp-Apim-Subscription-Key': params.apiKey,
-        'Pronunciation-Assessment': pronunciationHeader,
-        'Content-Type': 'audio/wav; codecs=audio/pcm; samplerate=16000',
-        Accept: 'application/json',
-      },
-      body: audio,
-    },
-    6_000
-  );
-
-  if (!response.ok) {
-    const body = await response.text();
-    throw new Error(
-      `Azure pronunciation assessment failed (${response.status}): ${body.slice(0, 300)}`
-    );
-  }
-
-  const payload = await response.json();
-  const best = payload?.NBest?.[0];
-  const assessment = resolveAzurePronunciationAssessment(best);
-  const accuracyScore = Number(assessment?.AccuracyScore);
-  const fluencyScore = Number(assessment?.FluencyScore);
-  const rawProsodyScore = assessment?.ProsodyScore;
-  const prosodyScore =
-    rawProsodyScore !== undefined &&
-    rawProsodyScore !== null &&
-    Number.isFinite(Number(rawProsodyScore))
-      ? Number(rawProsodyScore)
-      : null;
-  const pronunciationScore = Number(assessment?.PronScore ?? assessment?.PronunciationScore);
-  if (![accuracyScore, fluencyScore, pronunciationScore].every(Number.isFinite)) {
-    const status = String(payload?.RecognitionStatus || payload?.recognitionStatus || 'unknown');
-    const bestKeys = best && typeof best === 'object' ? Object.keys(best).slice(0, 12) : [];
-    const assessmentKeys =
-      assessment && typeof assessment === 'object' ? Object.keys(assessment).slice(0, 12) : [];
-    throw new Error(
-      `Azure pronunciation assessment returned incomplete scores (status=${status}; best=${bestKeys.join('|') || 'none'}; assessment=${assessmentKeys.join('|') || 'none'})`
-    );
-  }
-
-  const weightedAcousticScore =
-    prosodyScore !== null
-      ? accuracyScore * 0.5 + fluencyScore * 0.25 + prosodyScore * 0.25
-      : accuracyScore * 0.65 + fluencyScore * 0.35;
-  const conservativeScore = Math.min(pronunciationScore, weightedAcousticScore);
-  const words = Array.isArray(best?.Words) ? best.Words : [];
-  const durationMinutes = Math.max(0, params.durationMs) / 60000;
-
-  return {
-    provider: 'azure-speech',
-    locale: 'en-GB',
-    calibrationVersion: 'azure-hundred-v2-prosody',
-    pronunciationScore: mapAzureScoreToProvisionalIeltsBand(conservativeScore),
-    providerScores: {
-      accuracy: Math.round(accuracyScore * 10) / 10,
-      fluency: Math.round(fluencyScore * 10) / 10,
-      pronunciation: Math.round(pronunciationScore * 10) / 10,
-      ...(prosodyScore !== null ? { prosody: Math.round(prosodyScore * 10) / 10 } : {}),
-    },
-    fluencyNotes:
-      prosodyScore !== null
-        ? `Acoustic clarity ${Math.round(accuracyScore)}/100, fluency ${Math.round(fluencyScore)}/100, and intonation/rhythm ${Math.round(prosodyScore)}/100 in this sample.`
-        : `Acoustic clarity ${Math.round(accuracyScore)}/100 and fluency ${Math.round(fluencyScore)}/100 in this sample.`,
-    wordLevelFeedback: buildAzureWordFeedback(words),
-    problematicSounds: buildAzureSoundFeedback(words),
-    overallClarity: `Provisional acoustic estimate from a ${Math.round(params.durationMs / 1000)}-second sample.`,
-    latencyMs: Date.now() - startedAt,
-    durationMs: params.durationMs,
-    estimatedCostUsd: (durationMinutes / 60) * AZURE_SPEECH_COST_PER_AUDIO_HOUR_USD,
-  };
 }
 
 const ACKNOWLEDGEMENTS: Record<number, string[]> = {
