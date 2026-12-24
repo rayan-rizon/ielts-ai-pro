@@ -272,6 +272,34 @@ function speakingParts(partScores: unknown) {
   );
 }
 
+const answerCorrections = (item: any) =>
+  listOf(item.grammaticalErrors, 3).map((error: any) => ({
+    part: finite(item.part),
+    original: clean(error?.incorrect, 100),
+    correction: clean(error?.correct, 100),
+    why: clean(error?.explanation, 120),
+  }));
+
+const needsWork = (item: any) => item.issue && item.issue !== 'none';
+
+const answerToImprove = (item: any) => ({
+  part: finite(item.part),
+  question: clean(item.question, 120),
+  issue: clean(item.issue, 30),
+  advice: clean(item.why || item.feedback, 160),
+});
+
+/** The per-answer review: newer sessions keep it in `questions`, older ones under 0, 1, 2. */
+function speakingAnswerReviews(detailed: any) {
+  const reviews = Object.entries(detailed?.questions ?? detailed ?? {})
+    .filter(([key, item]) => /^\d+$/.test(key) && isObject(item))
+    .map(([, item]) => item as any);
+  return {
+    corrections: reviews.flatMap(answerCorrections).slice(0, 5),
+    answersToImprove: reviews.filter(needsWork).slice(0, 5).map(answerToImprove),
+  };
+}
+
 function speakingDigest(session: any) {
   const evaluation = isObject(session.content_data?.finalEvaluation)
     ? session.content_data.finalEvaluation
@@ -294,6 +322,7 @@ function speakingDigest(session: any) {
       area: clean(item?.area, 60),
       tip: clean(item?.tip, 170),
     })),
+    ...speakingAnswerReviews(session.content_data?.detailedFeedback),
   };
 }
 
@@ -403,11 +432,43 @@ export function buildSourcePreview(digest: any) {
   };
 }
 
+// Skill names as learners write them in the languages Ava replies in.
+const SKILL_WORDS: Record<string, RegExp> = {
+  reading: /reading|রিডিং|रीडिंग|ریڈنگ|lectura|okuma|القراءة|阅读|閱讀/iu,
+  listening: /listening|লিসেনিং|लिसनिंग|لسننگ|escucha|dinleme|الاستماع|听力|聽力/iu,
+  speaking: /speaking|স্পিকিং|स्पीकिंग|اسپیکنگ|konuşma|المحادثة|口语|口語/iu,
+  writing: /writing|রাইটিং|राइटिंग|رائٹنگ|escritura|yazma|الكتابة|写作|寫作/iu,
+};
+const WHOLE_PICTURE =
+  /\b(?:overall|progress|compare|all\s+(?:my\s+|four\s+)?(?:skills?|modules?|tests?|results?)|(?:other|every|each|which|weakest)\s+(?:skills?|modules?|results?|tests?)|study\s+plan|learning\s+path)\b/iu;
+
+const asksBeyond = (text: string, others: string[]) =>
+  WHOLE_PICTURE.test(text) || others.some((name) => SKILL_WORDS[name].test(text));
+
+const isAbout = (item: any, names: string[]) => {
+  const about = `${item.id} ${item.label} ${item.value?.module ?? ''}`.toLowerCase();
+  return names.some((name) => about.includes(name));
+};
+
+/**
+ * With a result attached, "What should I work on first?" is about that result. Other
+ * skills' records are held back unless the learner names one or asks about everything.
+ */
+export function evidenceForSource(evidence: any[], source: any, messages: string[]) {
+  const module = String(source?.testType || '').toLowerCase();
+  if (!SKILL_WORDS[module]) return evidence;
+  const others = Object.keys(SKILL_WORDS).filter((name) => name !== module);
+  if (asksBeyond(messages.join('\n'), others)) return evidence;
+  return evidence.filter((item) => !isAbout(item, others));
+}
+
 /** Progressively smaller copies of a digest, for staying inside the prompt token budget. */
 export function shrinkSourceDigest(digest: any, level: 1 | 2) {
   if (!digest) return digest;
   const copy = JSON.parse(JSON.stringify(digest));
   if (Array.isArray(copy.misses)) copy.misses = copy.misses.slice(0, level === 1 ? 3 : 0);
+  for (const key of ['corrections', 'answersToImprove'])
+    if (Array.isArray(copy[key])) copy[key] = copy[key].slice(0, level === 1 ? 2 : 0);
   if (Array.isArray(copy.tasks)) {
     copy.tasks = copy.tasks.map((task: any) => ({
       ...task,

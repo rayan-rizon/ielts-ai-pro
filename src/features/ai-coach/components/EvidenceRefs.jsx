@@ -5,7 +5,13 @@ import { cn } from '@/lib/cn';
 import { MICRO, TILE } from '@/features/dashboard/components/primitives';
 import { evidenceResultPath, formatEvidenceReference } from '../utils/evidenceReferences.js';
 
-export function EvidenceRefs({ refs = [] }) {
+const refKey = (ref) => `${ref.id}-${formatEvidenceReference(ref).claim}`;
+
+/** Ava sometimes cites one result twice for two claims; the learner sees it once. */
+const withoutRepeats = (refs) => [...new Map(refs.map((ref) => [refKey(ref), ref])).values()];
+
+export function EvidenceRefs({ refs: cited = [] }) {
+  const refs = withoutRepeats(cited);
   if (!refs.length) return null;
 
   return (
@@ -30,7 +36,7 @@ export function EvidenceRefs({ refs = [] }) {
           const path = evidenceResultPath(ref, title);
           return (
             <li
-              key={`${ref.id}-${claim}`}
+              key={refKey(ref)}
               title={claim}
               className={cn(TILE, 'flex min-w-0 items-start gap-2 px-2.5 py-2')}
             >

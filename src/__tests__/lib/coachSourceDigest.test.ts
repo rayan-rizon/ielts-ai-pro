@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildSourceDigest,
   buildSourcePreview,
+  evidenceForSource,
   shrinkSourceDigest,
   sourceNeedsQuestionRows,
 } from '../../../supabase/functions/_shared/coachSourceDigest';
@@ -313,6 +314,43 @@ describe('writing and speaking digests', () => {
     expect(digest.improvements[0].area).toBe('Fluency');
   });
 
+  it.each([
+    ['questions', (list: any[]) => ({ questions: list, model: 'm' })],
+    ['numbered', (list: any[]) => ({ ...list, generatedAt: 'now' })],
+    ['a list', (list: any[]) => list],
+  ])('gives Ava the Speaking mistakes and weak answers saved as %s', (_name, shape) => {
+    const digest: any = buildSourceDigest({
+      session: {
+        test_type: 'speaking',
+        score: 6.5,
+        content_data: {
+          finalEvaluation: { fluency: 6 },
+          detailedFeedback: shape([
+            { part: 1, question: 'Where do you live?', issue: 'too_short', why: 'Add a reason.' },
+            { part: 2, question: 'Describe a trip.', issue: 'none', grammaticalErrors: [] },
+            {
+              part: 3,
+              question: 'Is travel useful?',
+              issue: 'grammar',
+              why: 'Use clearer.',
+              grammaticalErrors: [
+                { incorrect: 'more clearly', correct: 'clearer', explanation: 'Adjective.' },
+              ],
+            },
+          ]),
+        },
+      },
+    });
+    expect(digest.corrections).toEqual([
+      { part: 3, original: 'more clearly', correction: 'clearer', why: 'Adjective.' },
+    ]);
+    expect(digest.answersToImprove.map((item: any) => item.issue)).toEqual([
+      'too_short',
+      'grammar',
+    ]);
+    expect(shrinkSourceDigest(digest, 2).answersToImprove).toEqual([]);
+  });
+
   it('returns null for an unknown module or no session', () => {
     expect(buildSourceDigest({ session: { test_type: 'grammar' } })).toBeNull();
     expect(buildSourceDigest({ session: null })).toBeNull();
@@ -389,5 +427,44 @@ describe('learner evidence with a digest', () => {
       confidence: 'tentative',
       value: { correct: 3, total: 4, missedPrompts: ['Choose the correct article.'] },
     });
+  });
+});
+
+describe('evidence sent with an attached result', () => {
+  const source = { testType: 'speaking' };
+  const evidence = [
+    { id: 'goal:target-band', label: 'Target band', value: 7 },
+    { id: 'result:1', label: 'listening practice result', value: { module: 'listening' } },
+    { id: 'result:2', label: 'speaking practice result', value: { module: 'speaking' } },
+    { id: 'skill:reading_matching_features', label: 'reading_matching_features', value: {} },
+    { id: 'grammar:1', label: 'Latest completed Grammar Lab practice', value: {} },
+  ];
+  const ids = (...messages: string[]) =>
+    evidenceForSource(evidence, source, messages).map((item) => item.id);
+
+  it.each([
+    'What should I work on first?',
+    'How can I improve my Speaking?',
+    'আগে কোনটি নিয়ে কাজ করব?',
+    'Woran soll ich zuerst arbeiten?',
+  ])('keeps to the attached skill for "%s"', (message) => {
+    expect(ids(message)).toEqual(['goal:target-band', 'result:2', 'grammar:1']);
+  });
+
+  it.each([
+    'And how is my Listening going?',
+    'আমার লিসেনিং কেমন?',
+    'How is my overall progress?',
+    'Which is my weakest skill?',
+  ])('brings the other skills back for "%s"', (message) => {
+    expect(ids(message)).toHaveLength(evidence.length);
+  });
+
+  it('remembers the skill named in the question before', () => {
+    expect(ids('How is my Listening going?', 'How do I fix that?')).toHaveLength(evidence.length);
+  });
+
+  it('changes nothing without an attached result', () => {
+    expect(evidenceForSource(evidence, null, ['What should I work on first?'])).toBe(evidence);
   });
 });

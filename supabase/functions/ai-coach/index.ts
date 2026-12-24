@@ -28,6 +28,7 @@ import { buildLearnerEvidence } from '../_shared/learnerEvidence.ts';
 import {
   buildSourceDigest,
   buildSourcePreview,
+  evidenceForSource,
   shrinkSourceDigest,
   sourceNeedsQuestionRows,
 } from '../_shared/coachSourceDigest.ts';
@@ -768,6 +769,11 @@ const handleRequest = async (req: Request) => {
       .order('created_at', { ascending: false })
       .order('role', { ascending: true })
       .limit(8);
+    const previousQuestion = (history || []).find((item: any) => item.role === 'user')?.content;
+    context.evidence = evidenceForSource(context.evidence, context.source, [
+      previousQuestion || '',
+      input.message,
+    ]);
     const personalQuestion = asksForPersonalEvidence(input.message);
     const systemPrompt =
       groundedCoachSystemPrompt(language) +

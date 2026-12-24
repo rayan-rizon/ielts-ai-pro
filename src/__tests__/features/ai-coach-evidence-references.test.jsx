@@ -63,4 +63,11 @@ describe('AI Coach evidence presentation', () => {
     expect(within(region).getByText('Reading Practice Result')).toBeInTheDocument();
     expect(within(region).getByText('2,147 practice records')).toBeInTheDocument();
   });
+
+  it('shows a result Ava cited twice only once', () => {
+    const ref = { id: 'source:1', claim: 'Speaking completed result' };
+    render(<EvidenceRefs refs={[ref, { ...ref }]} />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByText('1 source')).toBeInTheDocument();
+  });
 });
