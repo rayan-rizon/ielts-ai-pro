@@ -19,9 +19,9 @@ const ListeningTestSheet = ({
   correctAnswersMap,
   onQuestionClick,
   solvedCount,
-  isMobile,
+  canInlineSheet,
 }) => {
-  const isInline = isFinished && !isMobile && isMobile !== undefined; // Default to false if isMobile is undefined
+  const isInline = isFinished && canInlineSheet;
   // Extract just the letter from MCQ answers (e.g., "C. IT HELPS FINANCE..." -> "C")
   const extractMcqLetter = (answer) => {
     if (!answer) return '';
@@ -406,7 +406,7 @@ const ListeningTestSheet = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/20 backdrop-blur-sm z-40 lg:hidden"
+              className="fixed inset-0 bg-black/25 z-40"
               onClick={() => setShowAnswerSheet(false)}
               data-oid="--i-7.."
             />
@@ -419,16 +419,16 @@ const ListeningTestSheet = ({
             exit={isInline ? { width: 0, opacity: 0 } : { x: '100%', opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             className={cn(
-              'bg-card border-l border-border flex flex-col overflow-hidden',
+              'bg-card border-l border-[#e4e2f0] dark:border-white/[0.07] flex flex-col overflow-hidden',
               isInline
-                ? 'relative z-40 h-full shrink-0 shadow-none border-t-0 rounded-none w-80 max-w-[320px]'
-                : 'fixed right-0 top-[68px] sm:top-[76px] h-[calc(100vh-68px)] sm:h-[calc(100vh-76px)] w-full sm:w-80 border-t shadow-lg z-50 rounded-tl-2xl'
+                ? 'relative z-40 h-full shrink-0 border-t-0 rounded-none w-80 max-w-[320px]'
+                : 'fixed right-0 top-[68px] sm:top-[76px] h-[calc(100dvh-68px)] sm:h-[calc(100dvh-76px)] w-full sm:w-80 border-t z-50 rounded-tl-2xl'
             )}
             data-oid="1_:0.hv"
           >
             {/* Header */}
             <div
-              className="p-3 border-b border-border/40 flex items-center justify-between bg-muted/80 backdrop-blur-md"
+              className="p-3 border-b border-[#e4e2f0] dark:border-white/[0.07] flex items-center justify-between bg-muted/70 shrink-0"
               data-oid="rs-aplx"
             >
               <div className="flex items-center gap-2" data-oid="n76fj57">
@@ -450,8 +450,9 @@ const ListeningTestSheet = ({
               <Button
                 variant="ghost"
                 size="icon"
+                aria-label="Close answer sheet"
                 onClick={() => setShowAnswerSheet(false)}
-                className="h-7 w-7 rounded-full hover:bg-muted transition-colors"
+                className="h-8 w-8 rounded-full hover:bg-muted transition-colors"
                 data-oid="2257le0"
               >
                 <X className="w-4 h-4 text-muted-foreground" data-oid="5k27mmg" />

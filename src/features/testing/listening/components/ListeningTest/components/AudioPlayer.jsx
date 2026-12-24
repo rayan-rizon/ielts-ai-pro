@@ -522,7 +522,7 @@ function SkipButton({ direction, onClick }) {
       variant="ghost"
       size="icon"
       onClick={onClick}
-      className="h-9 w-9 shrink-0 rounded-full text-slate-500 hover:bg-[#5a63df]/10 hover:text-[#5a63df] active:scale-[0.96] dark:text-slate-400 dark:hover:bg-[#8f97ff]/15 dark:hover:text-[#a9afff] transition-[background-color,color,transform] duration-150"
+      className="h-8 w-8 @[340px]:h-9 @[340px]:w-9 shrink-0 rounded-full text-slate-500 hover:bg-[#5a63df]/10 hover:text-[#5a63df] active:scale-[0.96] dark:text-slate-400 dark:hover:bg-[#8f97ff]/15 dark:hover:text-[#a9afff] transition-[background-color,color,transform] duration-150"
       title={isBack ? 'Back 10s' : 'Forward 10s'}
       aria-label={isBack ? 'Seek backward 10 seconds' : 'Seek forward 10 seconds'}
     >
@@ -570,7 +570,7 @@ function AudioPrimaryControls({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1 @[340px]:gap-2">
       <Button
         type="button"
         size="icon"
@@ -799,8 +799,8 @@ const AudioPlayer = React.forwardRef(
             pairedAudio={player.pairedAudio}
           />
 
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2.5 @[440px]:grid-cols-[auto_minmax(0,1fr)_auto] @[440px]:gap-x-4">
-            <div className="col-start-1 row-start-1 min-w-0 justify-self-start">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2.5 @[440px]:grid @[440px]:grid-cols-[auto_minmax(0,1fr)_auto] @[440px]:gap-x-4">
+            <div className="order-1 min-w-0">
               <AudioPrimaryControls
                 examMode={examMode}
                 examReview={examReview}
@@ -813,7 +813,7 @@ const AudioPlayer = React.forwardRef(
               />
             </div>
 
-            <div className="col-span-2 row-start-2 min-w-0 @[440px]:col-span-1 @[440px]:col-start-2 @[440px]:row-start-1">
+            <div className="order-3 w-full min-w-0 @[440px]:order-2 @[440px]:w-auto">
               <AudioProgressTrack
                 examMode={examMode}
                 currentTime={player.currentTime}
@@ -822,7 +822,7 @@ const AudioPlayer = React.forwardRef(
               />
             </div>
 
-            <div className="col-start-2 row-start-1 shrink-0 justify-self-end @[440px]:col-start-3 @[440px]:row-start-1">
+            <div className="order-2 shrink-0 @[440px]:order-3">
               <AudioSecondaryControls
                 examMode={examMode}
                 volume={player.volume}

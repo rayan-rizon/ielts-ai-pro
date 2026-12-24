@@ -83,6 +83,8 @@ function ListeningTestInner() {
   const state = useListeningTestState();
   const { dispatch, ACTIONS } = useListeningTestDispatch();
 
+  const layout = useListeningTestLayout({ activePart: state.activePart });
+
   const nav = useListeningTestNavigation({
     testData: state.testData,
     questionsWithNumbers: state.questionsWithNumbers,
@@ -93,12 +95,7 @@ function ListeningTestInner() {
     ACTIONS,
     showAnswerSheet,
     setShowAnswerSheet,
-  });
-
-  const layout = useListeningTestLayout({
-    activePart: state.activePart,
-    showAnswerSheet,
-    isFinished: state.isFinished,
+    canInlineSheet: layout.canInlineSheet,
   });
 
   const { showExitDialog, setShowExitDialog, handleExit } = useTestNavigation({
@@ -223,7 +220,7 @@ function ListeningTestInner() {
               isFinished={state.isFinished}
               correctAnswersMap={state.correctAnswersMap}
               solvedCount={nav.stats.totalAns}
-              isMobile={layout.isMobile}
+              canInlineSheet={layout.canInlineSheet}
               onQuestionClick={(key) => {
                 const el = document.getElementById(`question-${key}`);
                 if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -250,7 +247,7 @@ function ListeningTestInner() {
           ACTIONS={ACTIONS}
           setShowAnswerSheet={setShowAnswerSheet}
           handleNavigateToQuestion={nav.handleNavigateToQuestion}
-          isMobile={layout.isMobile}
+          canInlineSheet={layout.canInlineSheet}
         />
       </ListeningTrapScope>
     </div>

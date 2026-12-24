@@ -7,7 +7,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Inbox, Headphones, ChevronLeft, ChevronRight } from 'lucide-react';
 import { TILE } from '@/features/dashboard/components/primitives';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import ResizeHandle from '@/components/ui/resize-handle';
 import { useListeningEvidenceReplay } from '../hooks/useListeningEvidenceReplay';
 import ListeningTrapBar from './traps/ListeningTrapBar';
@@ -23,6 +22,39 @@ function initializePracticeAudio(duration, { dispatch, ACTIONS, audioPlayerRef, 
   if (!Number.isFinite(duration) || duration <= 0) return;
   dispatch({ type: ACTIONS.SET_TIME, payload: Math.ceil(duration) + 60 });
   if (!isFinished) audioPlayerRef.current?.play();
+}
+
+/** A phone shows one pane at a time; side by side, neither pane may get too narrow to read. */
+function transcriptWidth(isMobile, percent) {
+  if (isMobile) return percent === 100 ? '100%' : '0%';
+  return `clamp(280px, ${percent}%, calc(100% - 360px))`;
+}
+
+/** Closes the transcript on a phone, where it covers the questions. */
+function BackToQuestions({ label, onBack }) {
+  return (
+    <div className="shrink-0 border-b border-[#e4e2f0] bg-white px-3 py-2 dark:border-white/[0.07] dark:bg-[#141319]">
+      <button
+        type="button"
+        onClick={onBack}
+        className={cn(
+          TILE,
+          'flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left transition-colors hover:border-[#5a63df]/35 active:scale-[0.99]'
+        )}
+      >
+        <span className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-[#5a63df] dark:text-[#adb3ff]">
+          <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">Back to questions</span>
+        </span>
+        <span
+          className="shrink-0 text-[10px] font-extrabold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500"
+          aria-hidden="true"
+        >
+          {label}
+        </span>
+      </button>
+    </div>
+  );
 }
 
 export default function ListeningTestMainContent({
@@ -84,45 +116,42 @@ export default function ListeningTestMainContent({
         ref={containerRef}
         data-oid="9o3tmui"
       >
-        {/* Left Panel: Transcript */}
+        {/* Left Panel: Transcript. Off screen on a phone, so out of reach there too. */}
         <div
+          inert={isMobile && leftPanelWidth === 0}
           className={cn(
             'shrink-0 bg-white dark:bg-[#08080a] border-r border-slate-200 dark:border-white/[0.07] flex flex-col h-full overflow-hidden transition-[width,transform] duration-300 ease-in-out absolute md:relative z-30 md:z-auto',
             isMobile && leftPanelWidth === 0 && '-translate-x-full',
             isMobile && leftPanelWidth === 100 && 'w-full translate-x-0'
           )}
-          style={{
-            width: isMobile ? (leftPanelWidth === 100 ? '100%' : '0%') : `${leftPanelWidth}%`,
-          }}
+          style={{ width: transcriptWidth(isMobile, leftPanelWidth) }}
           data-oid="uhj7xa:"
         >
-          <TranscriptPanel
-            audioPlayerRef={audioPlayerRef}
-            currentSection={currentSection}
-            sectionQuestions={sectionQuestions}
-            isMobile={isMobile}
-            examMode={isExamMode}
-            isAwaitingStart={isAwaitingStart}
-            examReview={examReview}
-            isFinished={isFinished}
-            correctAnswersMap={correctAnswersMap}
-            onAudioEnded={onExamAudioEnded}
-            evidenceReplay={replay}
-            onEvidenceReplay={onEvidenceReplay}
-            onAudioDurationChange={onPracticeAudioDuration}
-            data-oid="dyitrvd"
-          />
-
           {isMobile && (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setLeftPanelWidth(0)}
-              className="absolute top-4 right-4 h-8 w-8 rounded-full shadow-md z-50 md:hidden"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
+            <BackToQuestions
+              label={isExamMode && !isFinished ? 'Audio' : 'Transcript'}
+              onBack={() => setLeftPanelWidth(0)}
+            />
           )}
+
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <TranscriptPanel
+              audioPlayerRef={audioPlayerRef}
+              currentSection={currentSection}
+              sectionQuestions={sectionQuestions}
+              isMobile={isMobile}
+              examMode={isExamMode}
+              isAwaitingStart={isAwaitingStart}
+              examReview={examReview}
+              isFinished={isFinished}
+              correctAnswersMap={correctAnswersMap}
+              onAudioEnded={onExamAudioEnded}
+              evidenceReplay={replay}
+              onEvidenceReplay={onEvidenceReplay}
+              onAudioDurationChange={onPracticeAudioDuration}
+              data-oid="dyitrvd"
+            />
+          </div>
         </div>
 
         {!isMobile && (
@@ -139,10 +168,9 @@ export default function ListeningTestMainContent({
         {/* Right Panel: Questions */}
         <div
           className={cn(
-            'flex-1 flex flex-col min-h-0 bg-[#f8f8fb] dark:bg-[#08080a] relative overflow-hidden transition-all duration-300',
+            'flex-1 flex flex-col min-w-0 min-h-0 bg-[#f8f8fb] dark:bg-[#08080a] relative overflow-hidden transition-all duration-300',
             isMobile && leftPanelWidth === 100 && 'hidden'
           )}
-          style={{ width: isMobile ? '100%' : `${100 - leftPanelWidth}%` }}
           data-oid="1vkp36."
         >
           {isMobile && (
@@ -242,8 +270,8 @@ export default function ListeningTestMainContent({
           </div>
         </div>
 
-        {/* Floating Mobile Audio Player */}
-        {isMobile && leftPanelWidth === 0 && currentSection.audio_url && (
+        {/* Floating Mobile Audio Player (kept mounted across Questions & Transcript so playback never interrupts) */}
+        {isMobile && currentSection.audio_url && (
           <div className="absolute bottom-0 left-0 right-0 z-40 bg-linear-to-t/srgb from-background/95 via-background/90 to-transparent p-2 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-8">
             <AudioPlayer
               ref={audioPlayerRef}

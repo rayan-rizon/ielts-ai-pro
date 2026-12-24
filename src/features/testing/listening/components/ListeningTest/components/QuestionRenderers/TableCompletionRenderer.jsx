@@ -88,7 +88,7 @@ const TableCompletionRenderer = ({
   // Get input styling based on correctness
   const getInputStyle = (answerKey) => {
     const baseStyle =
-      'w-28 h-7 px-2 py-0.5 text-center text-[15px] rounded-lg transition-all duration-200';
+      'w-20 @[38rem]:w-28 min-w-[68px] max-w-full h-7 px-2 py-0.5 text-center text-sm @[38rem]:text-[15px] rounded-lg transition-all duration-200';
 
     if (!isFinished) {
       return cn(baseStyle, INPUT_DEFAULT);
@@ -302,15 +302,18 @@ const TableCompletionRenderer = ({
     <div key={question.id} id={`question-${question.id}`} className={cardClass} data-oid="0cmm4xp">
       <div className={isInsideMergedCard ? 'px-0' : 'p-3'} data-oid="wnkrdjk">
         <div className="flex gap-4 items-start" data-oid="saux43h">
-          <div className="flex-1 w-full overflow-hidden" data-oid="1027k.z">
+          <div className="@container flex-1 w-full min-w-0 overflow-hidden" data-oid="1027k.z">
             <div
               className={cn(
-                'overflow-x-auto rounded-xl',
+                'overflow-x-auto [-webkit-overflow-scrolling:touch] rounded-xl',
                 !isInsideMergedCard && 'border border-[#e4e2f0] dark:border-white/[0.07]'
               )}
               data-oid="pwzgsjf"
             >
-              <table className="w-full text-[15px] text-left border-collapse" data-oid=":j3mju6">
+              <table
+                className="w-full text-sm @[38rem]:text-[15px] text-left border-collapse"
+                data-oid=":j3mju6"
+              >
                 <thead data-oid="h6c:cr2">
                   <tr
                     className="bg-[#f4f3fb] dark:bg-white/4 border-b border-[#e4e2f0] dark:border-white/[0.07]"
@@ -319,7 +322,7 @@ const TableCompletionRenderer = ({
                     {tableHeaders.map((h, i) => (
                       <th
                         key={i}
-                        className="px-2 py-2 font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide text-sm md:text-[15px] border-r border-[#e4e2f0] dark:border-white/[0.07] last:border-0"
+                        className="px-2 py-2 @[38rem]:px-3 font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide text-xs @[38rem]:text-sm border-r border-[#e4e2f0] dark:border-white/[0.07] last:border-0 [overflow-wrap:break-word]"
                         data-oid="2ncd:42"
                       >
                         <span
@@ -336,7 +339,7 @@ const TableCompletionRenderer = ({
                       {row.map((cell, cIdx) => (
                         <td
                           key={cIdx}
-                          className="px-2 py-2 border-r border-slate-100 dark:border-white/6 last:border-0 align-top text-[15px]"
+                          className="px-2 py-2 @[38rem]:px-3 border-r border-slate-100 dark:border-white/6 last:border-0 align-top text-sm @[38rem]:text-[15px]"
                           data-oid=".:-leog"
                         >
                           {renderCellWithGaps(cell, rIdx, cIdx)}

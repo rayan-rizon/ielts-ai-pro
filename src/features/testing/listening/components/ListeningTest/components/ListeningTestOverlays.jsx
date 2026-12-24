@@ -26,14 +26,14 @@ export default function ListeningTestOverlays({
   ACTIONS,
   setShowAnswerSheet,
   handleNavigateToQuestion,
-  isMobile,
+  canInlineSheet,
 }) {
   const trapReview = useListeningTraps();
   const listeningTraps = trapReview && {
     traps: trapReview.traps,
     onReview: () => {
       dispatch({ type: ACTIONS.SHOW_RESULTS_MODAL, payload: false });
-      if (!isMobile) setShowAnswerSheet(true);
+      if (canInlineSheet) setShowAnswerSheet(true);
       trapReview.startReview();
     },
   };

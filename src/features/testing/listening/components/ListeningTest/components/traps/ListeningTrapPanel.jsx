@@ -7,7 +7,7 @@ import TrapCard from './TrapCard';
 import { TRAP_STATUS } from './trapStatus';
 
 const NAV_BUTTON =
-  'inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-[#e4e2f0] px-3 text-xs font-bold text-slate-600 transition-colors hover:bg-[#f4f3fb] disabled:opacity-40 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5';
+  'inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-[#e4e2f0] px-2.5 py-1.5 text-xs font-bold text-slate-600 transition-colors hover:bg-[#f4f3fb] disabled:opacity-40 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/5';
 
 /** Desktop: the selected trap, explained above the audioscript. */
 export default function ListeningTrapPanel({ audioPlayerRef, onEvidenceReplay, className }) {
@@ -25,20 +25,20 @@ export default function ListeningTrapPanel({ audioPlayerRef, onEvidenceReplay, c
       aria-labelledby={headingId}
       className={cn(PANEL, '@container flex shrink-0 flex-col overflow-hidden', className)}
     >
-      <div className="flex items-start gap-2 border-b border-[#eceafa] px-3 py-2.5 dark:border-white/[0.07]">
+      <div className="flex items-start justify-between gap-2 border-b border-[#eceafa] px-3 py-2.5 dark:border-white/[0.07]">
         <span className="hidden h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#5a63df]/10 text-[#5a63df] @[19rem]:grid dark:text-[#adb3ff]">
           <Headphones size={14} aria-hidden="true" />
         </span>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
           <div className="min-w-0">
-            <h3 id={headingId} className={cn(TITLE, 'whitespace-nowrap leading-tight')}>
+            <h3 id={headingId} className={cn(TITLE, 'leading-tight [overflow-wrap:break-word]')}>
               Trap · Question {trap.number}
             </h3>
-            <p className={cn(MICRO, 'whitespace-nowrap text-slate-400')}>
+            <p className={cn(MICRO, 'text-slate-400')}>
               {selectedIndex + 1} of {traps.length}
             </p>
           </div>
-          <Pill tone={status.tone} className="@[19rem]:ml-auto">
+          <Pill tone={status.tone} className="shrink-0 @[19rem]:ml-auto">
             {status.label}
           </Pill>
         </div>
@@ -68,7 +68,7 @@ export default function ListeningTrapPanel({ audioPlayerRef, onEvidenceReplay, c
           onClick={() => step(-1)}
           disabled={selectedIndex === 0}
           aria-label="Previous trap"
-          className={NAV_BUTTON}
+          className={cn(NAV_BUTTON, 'shrink-0 px-2.5')}
         >
           <ChevronLeft size={14} aria-hidden="true" />
         </button>
@@ -76,10 +76,18 @@ export default function ListeningTrapPanel({ audioPlayerRef, onEvidenceReplay, c
           type="button"
           onClick={() => step(1)}
           disabled={!next}
-          className={cn(NAV_BUTTON, 'flex-1')}
+          className={cn(NAV_BUTTON, 'min-w-0 flex-1 whitespace-nowrap')}
         >
-          {next ? `Next trap · Q${next.number}` : 'Last trap'}
-          {next && <ChevronRight size={14} aria-hidden="true" />}
+          <span className="truncate">
+            {next ? (
+              <>
+                Next <span className="hidden @[17rem]:inline">trap </span>· Q{next.number}
+              </>
+            ) : (
+              'Last trap'
+            )}
+          </span>
+          {next && <ChevronRight size={14} className="shrink-0" aria-hidden="true" />}
         </button>
       </div>
     </section>

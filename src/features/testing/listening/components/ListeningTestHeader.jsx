@@ -75,7 +75,7 @@ const ListeningTestHeader = ({
       <div
         className={cn(
           TEST_HEADER_SHELL,
-          'flex items-center justify-between px-2.5 py-1 sm:px-3.5 sm:py-1.5'
+          'flex items-center justify-between gap-1.5 px-2.5 py-1 sm:px-3.5 sm:py-1.5'
         )}
         data-oid="btq_4pq"
       >
@@ -111,10 +111,7 @@ const ListeningTestHeader = ({
 
           <div className="flex items-center gap-2 sm:gap-3 min-w-0" data-oid=".:xhcj4">
             {/* Title & Badge */}
-            <div
-              className="flex flex-col min-w-0 max-w-[170px] min-[480px]:max-w-[240px] sm:max-w-[340px] md:max-w-[440px] lg:max-w-[560px]"
-              data-oid="uszsrof"
-            >
+            <div className="flex flex-col min-w-0 max-w-full lg:max-w-[560px]" data-oid="uszsrof">
               <h1
                 className="text-xs sm:text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white leading-snug truncate"
                 title={testData?.title || 'Listening Test'}
@@ -122,7 +119,7 @@ const ListeningTestHeader = ({
               >
                 {testData?.title || 'Listening Test'}
               </h1>
-              <div className={cn(TEST_HEADER_META, 'mt-0.5 flex-wrap')} data-oid="mhh.zk2">
+              <div className={cn(TEST_HEADER_META, 'mt-0.5 flex-wrap gap-y-1')} data-oid="mhh.zk2">
                 <span
                   className="font-semibold text-slate-600 dark:text-slate-300 truncate"
                   data-oid="0wm6-is"
@@ -130,7 +127,7 @@ const ListeningTestHeader = ({
                   Part <span className={NUM}>{activePart + 1}</span>/{displaySections.length}
                 </span>
                 <span
-                  className="h-2.5 w-px bg-slate-300/80 dark:bg-white/15 shrink-0 hidden min-[360px]:inline-block"
+                  className="h-2.5 w-px bg-slate-300/80 dark:bg-white/15 shrink-0 hidden min-[420px]:inline-block"
                   aria-hidden="true"
                 />
                 {testData?.is_official_cambridge && (
@@ -268,6 +265,8 @@ const ListeningTestHeader = ({
                   id="answer-sheet-toggle"
                   variant="ghost"
                   size="sm"
+                  aria-label="Toggle answer sheet"
+                  aria-expanded={showAnswerSheet}
                   onClick={() => setShowAnswerSheet(!showAnswerSheet)}
                   className={cn(
                     TEST_HEADER_TOOL,

@@ -1,28 +1,41 @@
 import { useState, useEffect, useRef } from 'react';
 
-export function useListeningTestLayout({ activePart, showAnswerSheet, isFinished }) {
-  const [leftPanelWidth, setLeftPanelWidth] = useState(
-    typeof window !== 'undefined' && window.innerWidth < 768 ? 0 : 40
-  );
+const MOBILE_BREAKPOINT = 768;
+const INLINE_SHEET_BREAKPOINT = 1280;
+
+function getViewportFlags() {
+  if (typeof window === 'undefined') {
+    return { mobile: false, canInlineSheet: true };
+  }
+  const width = window.innerWidth;
+  return {
+    mobile: width < MOBILE_BREAKPOINT,
+    canInlineSheet: width >= INLINE_SHEET_BREAKPOINT,
+  };
+}
+
+export function useListeningTestLayout({ activePart }) {
+  const initialFlags = getViewportFlags();
+  const [leftPanelWidth, setLeftPanelWidth] = useState(initialFlags.mobile ? 0 : 40);
   const [isResizing, setIsResizing] = useState(false);
-  const [isMobile, setIsMobile] = useState(
-    typeof window !== 'undefined' && window.innerWidth < 768
-  );
+  const [isMobile, setIsMobile] = useState(initialFlags.mobile);
+  const [canInlineSheet, setCanInlineSheet] = useState(initialFlags.canInlineSheet);
 
   const containerRef = useRef(null);
   const scrollContainerRef = useRef(null);
 
-  // Sync isMobile on resize
+  // Sync viewport breakpoints on resize
   useEffect(() => {
     const handleResize = () => {
-      const mobile = window.innerWidth < 768;
+      const { mobile, canInlineSheet: inlineSheet } = getViewportFlags();
       setIsMobile(mobile);
+      setCanInlineSheet(inlineSheet);
       const isSplitView = leftPanelWidth !== 0 && leftPanelWidth !== 100;
       const isFullWidthView = leftPanelWidth === 0 || leftPanelWidth === 100;
       if (mobile && isSplitView) {
         setLeftPanelWidth(0); // Default to Questions on mobile
       } else if (!mobile && isFullWidthView) {
-        setLeftPanelWidth(40); // Restore split view on desktop
+        setLeftPanelWidth(40); // Restore split view on tablet/desktop
       }
     };
     window.addEventListener('resize', handleResize);
@@ -82,6 +95,7 @@ export function useListeningTestLayout({ activePart, showAnswerSheet, isFinished
     isResizing,
     setIsResizing,
     isMobile,
+    canInlineSheet,
     containerRef,
     scrollContainerRef,
     handleResizeKeyDown,

@@ -54,7 +54,6 @@ function renderSheet(answers) {
       isFinished
       correctAnswersMap={result.answersMap}
       solvedCount={0}
-      isMobile={false}
     />
   );
 }

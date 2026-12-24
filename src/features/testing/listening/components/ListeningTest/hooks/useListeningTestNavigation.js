@@ -1,6 +1,29 @@
 import React, { useEffect, useCallback } from 'react';
 import { calculateListeningStats } from '../utils/listeningStats';
 
+/** Escape or a click elsewhere closes the answer sheet while it covers the test. */
+function useDismissableSheet(isOpen, setShowAnswerSheet) {
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const handleClickOutside = (event) => {
+      if (!event.target.closest('#listening-answer-sheet, #answer-sheet-toggle')) {
+        setShowAnswerSheet(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') setShowAnswerSheet(false);
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isOpen, setShowAnswerSheet]);
+}
+
 export function useListeningTestNavigation({
   testData,
   questionsWithNumbers,
@@ -11,6 +34,7 @@ export function useListeningTestNavigation({
   ACTIONS,
   showAnswerSheet,
   setShowAnswerSheet,
+  canInlineSheet,
 }) {
   // Computed Sections
   const displaySections = React.useMemo(() => {
@@ -60,25 +84,8 @@ export function useListeningTestNavigation({
   }, [sectionQuestions]);
 
   // Click outside answer sheet
-  useEffect(() => {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
-    const isInline = isFinished && !isMobile;
-    if (!showAnswerSheet || isInline) return;
-
-    const handleClickOutside = (event) => {
-      if (
-        event.target.closest('#listening-answer-sheet') === null &&
-        event.target.closest('#answer-sheet-toggle') === null
-      ) {
-        setShowAnswerSheet(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showAnswerSheet, isFinished]);
+  const isDrawerOpen = showAnswerSheet && !(isFinished && canInlineSheet);
+  useDismissableSheet(isDrawerOpen, setShowAnswerSheet);
 
   const handleNavigateToQuestion = useCallback(
     (questionNumber) => {

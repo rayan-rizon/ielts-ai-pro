@@ -78,22 +78,32 @@ function PlayButton({ clip, trap, large }) {
       type="button"
       onClick={clip.toggle}
       className={cn(
-        'flex w-full items-center justify-center gap-2 rounded-lg bg-[#5a63df] px-3 font-bold text-white transition-[background-color,transform] duration-150 hover:bg-[#4953c6] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5a63df]',
-        large ? 'py-3 text-sm' : 'py-2.5 text-[13px]'
+        'flex min-h-10 w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-lg bg-[#5a63df] px-3 font-bold text-white transition-[background-color,transform] duration-150 hover:bg-[#4953c6] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5a63df]',
+        large ? 'py-2.5 text-sm' : 'py-2 text-[13px]'
       )}
     >
-      <Icon size={14} aria-hidden="true" />
-      {clip.playing ? 'Pause' : 'Play this moment'}
-      <span className={cn(NUM, 'font-normal opacity-80')}>{formatClipTime(trap.clip[0])}</span>
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+        <Icon size={14} className="shrink-0" aria-hidden="true" />
+        {clip.playing ? (
+          'Pause'
+        ) : (
+          <>
+            Play<span className="hidden @[15rem]:inline"> this moment</span>
+          </>
+        )}
+      </span>
+      <span className={cn(NUM, 'whitespace-nowrap font-normal opacity-80')}>
+        {formatClipTime(trap.clip[0])}
+      </span>
     </button>
   );
 }
 
 function AnswerTile({ label, children, className }) {
   return (
-    <div className={cn('min-w-0 rounded-lg px-3 py-2', className)}>
+    <div className={cn('min-w-0 rounded-lg px-2.5 py-2 @[17rem]:px-3', className)}>
       <p className={LABEL}>{label}</p>
-      <div className="mt-0.5 font-bold leading-snug [overflow-wrap:break-word]">{children}</div>
+      <div className="mt-0.5 font-bold leading-snug [overflow-wrap:anywhere]">{children}</div>
     </div>
   );
 }

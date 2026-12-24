@@ -34,6 +34,28 @@ function getReplayCaption({ number, trapPhrase }) {
   return `Question ${number} · ${clue}`;
 }
 
+function AnswersToggle({ shown, onToggle }) {
+  const Icon = shown ? Eye : EyeOff;
+  const label = `${shown ? 'Hide' : 'Reveal'} answer evidence in the audioscript`;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={label}
+      title={label}
+      className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 @[20rem]:px-2.5 text-[11px] font-bold transition-colors duration-200 shadow-2xs ${
+        shown
+          ? 'border-[rgb(var(--signal-ok)/0.35)] bg-[rgb(var(--signal-ok)/0.14)] text-[rgb(var(--signal-ok))]'
+          : 'border-[#e4e2f0] bg-white text-slate-500 hover:bg-slate-50 dark:border-white/10 dark:bg-white/6 dark:text-slate-300 dark:hover:bg-white/10'
+      }`}
+      data-oid="toggle-answers"
+    >
+      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span className="hidden @[20rem]:inline">Answers</span>
+    </button>
+  );
+}
+
 const TranscriptPanel = ({
   audioPlayerRef,
   currentSection,
@@ -105,15 +127,18 @@ const TranscriptPanel = ({
 
       {/* Synchronized Transcript Section - Integrated Panel */}
       {canShowAudioscript ? (
-        <div className={`${PANEL} flex min-h-0 flex-1 flex-col overflow-hidden`} data-oid="qpvv9b:">
+        <div
+          className={`${PANEL} @container flex min-h-0 flex-1 flex-col overflow-hidden`}
+          data-oid="qpvv9b:"
+        >
           {/* Header */}
           <div
-            className="flex items-center justify-between gap-3 px-3.5 py-2.5 border-b border-[#e4e2f0] dark:border-white/[0.07] bg-[#f4f3fb]/60 dark:bg-white/4 shrink-0"
+            className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-2 px-3 py-2.5 border-b border-[#e4e2f0] dark:border-white/[0.07] bg-[#f4f3fb]/60 dark:bg-white/4 shrink-0"
             data-oid="u.w7c68"
           >
-            <div className="flex min-w-0 items-center gap-2.5" data-oid="35buee3">
+            <div className="flex min-w-0 flex-1 items-center gap-2" data-oid="35buee3">
               <div
-                className="p-1.5 rounded-lg bg-[#5a63df]/10 border border-[#5a63df]/20 dark:border-[#5a63df]/25"
+                className="hidden @[17rem]:flex shrink-0 p-1.5 rounded-lg bg-[#5a63df]/10 border border-[#5a63df]/20 dark:border-[#5a63df]/25"
                 data-oid="xxf0fo6"
               >
                 <FileText
@@ -122,11 +147,11 @@ const TranscriptPanel = ({
                 />
               </div>
               <div className="min-w-0" data-oid="u_ye_06">
-                <h3 className={TITLE} data-oid="6.0lfsc">
+                <h3 className={`${TITLE} truncate`} data-oid="6.0lfsc">
                   Audioscript
                 </h3>
                 <p
-                  className={`${MICRO} mt-0.5 normal-case tracking-normal text-slate-500 dark:text-slate-400`}
+                  className={`${MICRO} mt-0.5 normal-case tracking-normal text-slate-500 dark:text-slate-400 [overflow-wrap:break-word]`}
                   data-oid="3:e_l1s"
                 >
                   {evidenceReplay
@@ -144,29 +169,10 @@ const TranscriptPanel = ({
 
             <div className="flex shrink-0 items-center gap-1.5" data-oid="transcript-actions">
               {canRevealAnswers && showTranscript && (
-                <button
-                  type="button"
-                  onClick={() => setShowAnswers((value) => !value)}
-                  aria-pressed={shouldShowAnswerHighlights}
-                  title={
-                    shouldShowAnswerHighlights
-                      ? 'Hide answer evidence in the audioscript'
-                      : 'Reveal answer evidence in the audioscript'
-                  }
-                  className={`inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-bold transition-all duration-200 shadow-2xs ${
-                    shouldShowAnswerHighlights
-                      ? 'border-[rgb(var(--signal-ok)/0.35)] bg-[rgb(var(--signal-ok)/0.14)] text-[rgb(var(--signal-ok))]'
-                      : 'border-[#e4e2f0] bg-white text-slate-500 hover:bg-slate-50 dark:border-white/10 dark:bg-white/6 dark:text-slate-300 dark:hover:bg-white/10'
-                  }`}
-                  data-oid="toggle-answers"
-                >
-                  {shouldShowAnswerHighlights ? (
-                    <Eye className="h-3.5 w-3.5" />
-                  ) : (
-                    <EyeOff className="h-3.5 w-3.5" />
-                  )}
-                  <span className="hidden sm:inline">Answers</span>
-                </button>
+                <AnswersToggle
+                  shown={shouldShowAnswerHighlights}
+                  onToggle={() => setShowAnswers((value) => !value)}
+                />
               )}
 
               <button
@@ -174,7 +180,7 @@ const TranscriptPanel = ({
                 onClick={() => dispatch({ type: ACTIONS.TOGGLE_TRANSCRIPT })}
                 aria-expanded={showTranscript}
                 title={showTranscript ? 'Collapse the audioscript' : 'Expand the audioscript'}
-                className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[#e4e2f0] bg-white px-2.5 text-[11px] font-bold text-[#5a63df] shadow-2xs transition-all duration-200 hover:bg-slate-50 dark:border-white/10 dark:bg-white/6 dark:text-[#a9afff] dark:hover:bg-white/10"
+                className="inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-[#e4e2f0] bg-white px-2.5 text-[11px] font-bold text-[#5a63df] shadow-2xs transition-all duration-200 hover:bg-slate-50 dark:border-white/10 dark:bg-white/6 dark:text-[#a9afff] dark:hover:bg-white/10"
                 data-oid="wvgykuk"
               >
                 <span>{showTranscript ? 'Hide' : 'Show'}</span>
@@ -190,7 +196,7 @@ const TranscriptPanel = ({
           {showTranscript && (
             <div className="flex-1 flex flex-col min-h-0 overflow-hidden" data-oid="r:.vey5">
               <div
-                className="flex-1 overflow-y-auto custom-scrollbar p-2.5 sm:p-3 space-y-2.5"
+                className={`flex-1 overflow-y-auto custom-scrollbar p-2.5 sm:p-3 space-y-2.5 ${isMobile ? 'pb-28' : ''}`}
                 data-oid="e.ho-eb"
                 ref={transcriptScrollRef}
               >

@@ -13,13 +13,13 @@ export default function ListeningPartTabs({
 }) {
   return (
     <div
-      className="relative z-20 w-full shrink-0 overflow-x-auto border-b border-[#e4e2f0] bg-white px-3 py-2 transition-colors duration-200 dark:border-white/[0.07] dark:bg-[#141319] sm:px-4"
+      className="@container relative z-20 w-full shrink-0 overflow-x-auto border-b border-[#e4e2f0] bg-white px-2.5 py-2 transition-colors duration-200 dark:border-white/[0.07] dark:bg-[#141319] sm:px-4"
       style={{ scrollbarWidth: 'none' }}
       data-oid="v0bnih8"
     >
-      <div className="flex items-center justify-center" data-oid="ujg4x08">
+      <div className="flex w-full min-w-0 items-center" data-oid="ujg4x08">
         <div
-          className="relative z-0 grid w-full grid-cols-4 rounded-xl border border-[#e4e2f0] bg-[#f4f3fb] p-1 dark:border-white/[0.07] dark:bg-white/[0.04] sm:inline-flex sm:w-auto sm:rounded-2xl"
+          className="relative z-0 mx-auto grid w-full max-w-full grid-cols-4 rounded-xl border border-[#e4e2f0] bg-[#f4f3fb] p-1 dark:border-white/[0.07] dark:bg-white/[0.04] @[28rem]:inline-flex @[28rem]:w-auto @[28rem]:rounded-2xl"
           data-oid="2eggma3"
         >
           {displaySections.map((section, idx) => {
@@ -34,7 +34,7 @@ export default function ListeningPartTabs({
                 disabled={locked && !isActive}
                 onClick={() => dispatch({ type: ACTIONS.SET_ACTIVE_PART, payload: idx })}
                 className={cn(
-                  'relative px-2 sm:px-4 py-1.5 text-xs sm:text-sm font-bold rounded-lg sm:rounded-xl transition-colors duration-200 ease-out flex items-center justify-center gap-1.5 sm:gap-2.5 z-10 select-none whitespace-nowrap',
+                  'relative min-w-0 px-1.5 @[28rem]:px-3.5 py-1.5 text-xs @[28rem]:text-sm font-bold rounded-lg @[28rem]:rounded-xl transition-colors duration-200 ease-out flex items-center justify-center gap-1 @[28rem]:gap-2 z-10 select-none whitespace-nowrap',
                   isActive
                     ? 'text-white'
                     : locked
@@ -47,13 +47,13 @@ export default function ListeningPartTabs({
                 {isActive && (
                   <motion.div
                     layoutId="activeTabBackground"
-                    className="absolute inset-0 bg-[#5a63df] rounded-lg sm:rounded-xl -z-10"
+                    className="absolute inset-0 bg-[#5a63df] rounded-lg @[28rem]:rounded-xl -z-10"
                     initial={false}
                     transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                     data-oid="egxwqa:"
                   >
                     <div
-                      className="absolute inset-0 bg-linear-to-b/srgb from-white/20 to-transparent rounded-lg sm:rounded-xl"
+                      className="absolute inset-0 bg-linear-to-b/srgb from-white/20 to-transparent rounded-lg @[28rem]:rounded-xl"
                       data-oid="jn6630n"
                     />
                   </motion.div>
@@ -62,7 +62,7 @@ export default function ListeningPartTabs({
                 {/* Status Indicator / Number */}
                 <span
                   className={cn(
-                    'w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 rounded-md flex items-center justify-center text-[9px] font-black transition-colors duration-200 relative',
+                    'w-4 h-4 shrink-0 rounded-md flex items-center justify-center text-[9px] font-black transition-colors duration-200 relative',
                     isActive
                       ? 'bg-white/20 text-white'
                       : isCompleted
@@ -82,7 +82,7 @@ export default function ListeningPartTabs({
 
                 {/* Label */}
                 <span
-                  className="uppercase tracking-wide sm:tracking-wider text-[10px] sm:text-[11px] font-bold"
+                  className="uppercase tracking-wide @[28rem]:tracking-wider text-[10px] @[28rem]:text-[11px] font-bold"
                   data-oid=".sjw5by"
                 >
                   Part {idx + 1}
