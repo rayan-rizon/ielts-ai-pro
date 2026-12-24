@@ -135,4 +135,36 @@ describe('Writing responsive layout and components', () => {
     // Timer is present
     expect(screen.getByRole('timer')).toBeInTheDocument();
   });
+
+  describe('WritingHeader over a report', () => {
+    const showReport = (report) => {
+      useWritingTestStore.setState({
+        compositeTasks: { 'Task 1': task1, 'Task 2': { ...task1, title: 'Task 2 Essay' } },
+        activeType: 'Task 1',
+      });
+      render(
+        <WritingHeader
+          task={task1}
+          handleGetFeedback={vi.fn()}
+          handleSwitchTask={vi.fn()}
+          testMode="practice"
+          report={{ hostRef: () => {}, dateLabel: '28 Nov 2026', ...report }}
+        />
+      );
+    };
+    const taskButtons = () => screen.queryAllByRole('button', { name: /^task [12]$/i });
+
+    it('leaves switching tasks to the report when both are marked', () => {
+      showReport({ finished: true, hasTaskTabs: true });
+      expect(taskButtons()).toHaveLength(0);
+      expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+      expect(screen.getByText('28 Nov 2026')).toBeInTheDocument();
+    });
+
+    it('keeps its own switch while only one task is marked', () => {
+      showReport({ finished: false, hasTaskTabs: false });
+      expect(taskButtons()).toHaveLength(2);
+      expect(screen.getByRole('timer')).toBeInTheDocument();
+    });
+  });
 });

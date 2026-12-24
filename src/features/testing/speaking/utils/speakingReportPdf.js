@@ -330,23 +330,22 @@ function quoteBox(w, label, text, x, top, width, { fill, labelColor = C.muted, r
   return top + height;
 }
 
-function drawLengths(w, report) {
-  const { doc } = w;
-  const { delivery, basis, answers } = report;
-  w.heading('How much you said');
+const measured = (value, unit) => (value == null ? 'Not measured' : `${value}${unit}`);
 
-  // Stat row.
-  const stats = [
-    [
-      'Speaking time',
-      delivery.speakingMs == null ? 'Not recorded' : formatSeconds(delivery.speakingMs),
-    ],
-    ['Words', String(delivery.words)],
-    ['Pace', delivery.wordsPerMinute == null ? 'Not measured' : `${delivery.wordsPerMinute} wpm`],
-    ['Clarity', delivery.clarity == null ? 'Not measured' : `${delivery.clarity}/100`],
-  ];
+/** The label and value of each cell in the stat row. */
+const deliveryStats = ({ speakingMs, words, wordsPerMinute, clarity, prosody }) => [
+  ['Speaking time', speakingMs == null ? 'Not recorded' : formatSeconds(speakingMs)],
+  ['Words', String(words)],
+  ['Pace', measured(wordsPerMinute, ' wpm')],
+  ['Clarity', measured(clarity, '/100')],
+  ['Rhythm', measured(prosody, '/100')],
+];
+
+function drawDeliveryStats(w, delivery) {
+  const { doc } = w;
+  const stats = deliveryStats(delivery);
   w.ensure(16 + 52);
-  const cellW = CONTENT / 4;
+  const cellW = CONTENT / stats.length;
   const top = w.y;
   doc.setDrawColor(...C.line);
   doc.roundedRect(PAGE.margin, top, CONTENT, 14, 2, 2, 'S');
@@ -359,6 +358,55 @@ function drawLengths(w, report) {
     doc.text(normalizePdfText(value), x + 4, top + 11);
   });
   w.y = top + 20;
+}
+
+const partVerdict = (count, short) => {
+  if (count === 0) return 'No answers';
+  return short === 0 ? 'All long enough' : `${short} of ${count} too short`;
+};
+
+const BARS_HEIGHT = 30;
+/** A bar stops growing at this many times the target length. */
+const LONGEST_BAR = 1.6;
+const BAR_GAP = 1.5;
+
+/** One part's answers, each as tall as its length against the target. */
+function drawBars(doc, list, { basis, left, width, bottom }) {
+  const barW = Math.min(5, (width - 2) / Math.max(list.length, 1) - BAR_GAP);
+  const barsW = list.length * barW + (list.length - 1) * BAR_GAP;
+  let x = left + (width - barsW) / 2;
+  list.forEach((answer) => {
+    const ratio = lengthRatio(answer, basis);
+    const share = Math.min(ratio ?? 0, LONGEST_BAR) / LONGEST_BAR;
+    const height = ratio == null ? 1.5 : Math.max(1, share * BARS_HEIGHT);
+    doc.setFillColor(...LENGTH_COLOR[lengthStatus(answer, basis)]);
+    doc.rect(x, bottom - height, barW, height, 'F');
+    x += barW + BAR_GAP;
+  });
+}
+
+function drawLengthLegend(w, y, basis) {
+  const { doc } = w;
+  let x = PAGE.margin;
+  [
+    ['Long enough', C.accent],
+    ['Too short', C.warn],
+    ['Much too short', C.fault],
+  ].forEach(([label, color]) => {
+    doc.setFillColor(...color);
+    doc.rect(x, y - 2.2, 2.4, 2.4, 'F');
+    w.font(7.5, 'normal', C.muted);
+    doc.text(label, x + 3.5, y);
+    x += doc.getTextWidth(label) + 10;
+  });
+  if (basis === 'words') doc.text("Measured in words, because answer times weren't saved.", x, y);
+}
+
+function drawLengths(w, report) {
+  const { doc } = w;
+  const { delivery, basis, answers } = report;
+  w.heading('How much you said');
+  drawDeliveryStats(w, delivery);
 
   if (answers.length === 0) {
     w.y =
@@ -371,9 +419,8 @@ function drawLengths(w, report) {
 
   // Bars: same scale as the page, target line at the same height in every part.
   const chartTop = w.y;
-  const chartH = 30;
-  const CAP = 1.6;
-  const targetY = chartTop + chartH - chartH / CAP;
+  const chartH = BARS_HEIGHT;
+  const targetY = chartTop + chartH - chartH / LONGEST_BAR;
   const gutter = 12;
   const parts = [1, 2, 3].map((part) => answers.filter((answer) => answer.part === part));
   const weights = parts.map((list) => Math.max(list.length, 1.5));
@@ -396,16 +443,7 @@ function drawLengths(w, report) {
     doc.setDrawColor(...C.line);
     doc.line(gx, chartTop + chartH, gx + groupW, chartTop + chartH);
 
-    const barW = Math.min(5, (groupW - 2) / Math.max(list.length, 1) - 1.5);
-    const barsW = list.length * barW + (list.length - 1) * 1.5;
-    let bx = gx + (groupW - barsW) / 2;
-    list.forEach((answer) => {
-      const ratio = lengthRatio(answer, basis);
-      const height = ratio == null ? 1.5 : Math.max(1, (Math.min(ratio, CAP) / CAP) * chartH);
-      doc.setFillColor(...LENGTH_COLOR[lengthStatus(answer, basis)]);
-      doc.rect(bx, chartTop + chartH - height, barW, height, 'F');
-      bx += barW + 1.5;
-    });
+    drawBars(doc, list, { basis, left: gx, width: groupW, bottom: chartTop + chartH });
 
     const short = list.filter((answer) =>
       ['short', 'very-short'].includes(lengthStatus(answer, basis))
@@ -413,16 +451,9 @@ function drawLengths(w, report) {
     w.font(8.5, 'bold', C.ink);
     doc.text(`Part ${part}`, gx + groupW / 2, chartTop + chartH + 5, { align: 'center' });
     w.font(7.5, 'normal', C.muted);
-    doc.text(
-      list.length === 0
-        ? 'No answers'
-        : short === 0
-          ? 'All long enough'
-          : `${short} of ${list.length} too short`,
-      gx + groupW / 2,
-      chartTop + chartH + 9,
-      { align: 'center' }
-    );
+    doc.text(partVerdict(list.length, short), gx + groupW / 2, chartTop + chartH + 9, {
+      align: 'center',
+    });
     doc.text(
       normalizePdfText(
         basis === 'time' ? LENGTH_TARGETS[part].short : `${LENGTH_TARGETS[part].words}+ words`
@@ -434,24 +465,9 @@ function drawLengths(w, report) {
     gx += groupW + groupGap;
   });
 
-  // Legend.
-  let lx = PAGE.margin;
-  const ly = chartTop + chartH + 18;
-  [
-    ['Long enough', C.accent],
-    ['Too short', C.warn],
-    ['Much too short', C.fault],
-  ].forEach(([label, color]) => {
-    doc.setFillColor(...color);
-    doc.rect(lx, ly - 2.2, 2.4, 2.4, 'F');
-    w.font(7.5, 'normal', C.muted);
-    doc.text(label, lx + 3.5, ly);
-    lx += doc.getTextWidth(label) + 10;
-  });
-  if (basis === 'words') {
-    doc.text("Measured in words, because answer times weren't saved.", lx, ly);
-  }
-  w.y = ly + 8;
+  const legendY = chartTop + chartH + 18;
+  drawLengthLegend(w, legendY, basis);
+  w.y = legendY + 8;
 }
 
 function drawPlan(w, report, { week, practiceDays = {} }) {

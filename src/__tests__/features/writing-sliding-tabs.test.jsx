@@ -79,8 +79,8 @@ describe('sliding tabs', () => {
 describe('the writing page’s tabs', () => {
   const page = readFileSync(resolve('src/features/testing/writing/pages/WritingTask.jsx'), 'utf8');
 
-  it('use the sliding indicator', () => {
-    expect(page.match(/<SlidingTabs/g)).toHaveLength(2);
+  it('use the sliding indicator, on the one row of tabs left', () => {
+    expect(page.match(/<SlidingTabs/g)).toHaveLength(1);
     expect(page).not.toContain('layoutId=');
   });
 

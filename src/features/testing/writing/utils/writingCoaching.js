@@ -24,18 +24,6 @@ const LINKERS = {
   Conclusion: ['in conclusion', 'to sum up'],
 };
 
-export const LINKING_RELATIONS = {
-  Addition: 'Adds a point.',
-  Similarity: 'Shows similar ideas.',
-  Contrast: 'Shows a difference.',
-  Result: 'Shows a result.',
-  Example: 'Gives an example.',
-  Sequence: 'Shows the order.',
-  Clarification: 'Explains more clearly.',
-  Overview: 'Summarizes the main idea.',
-  Conclusion: 'Signals a closing point.',
-};
-
 function splitSentences(source) {
   let cursor = 0;
   return source

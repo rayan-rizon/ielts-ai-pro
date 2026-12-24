@@ -4,6 +4,7 @@ import { ArrowRight, Check, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { MUTED, NUM, PANEL, PanelTitle, WELL } from '@/features/dashboard/components/primitives';
 import { useAuth } from '@/features/auth/context/AuthContext';
+import { en as desk } from '@/features/testing/report-desk/strings/en';
 import { SPEAKING_DRILLS } from '@/features/testing/speaking/utils/speakingDrillLibrary';
 import { drillText } from '@/features/testing/writing/report/drillText';
 import {
@@ -125,8 +126,8 @@ export default function PlanPracticeCard() {
             text={
               item.taskType === 'Speaking'
                 ? {
-                    title: SPEAKING_DRILLS[item.drill.id].title,
-                    why: SPEAKING_DRILLS[item.drill.id].steps[0],
+                    title: desk[`drill_${item.drill.id}`],
+                    why: desk[`how_${item.drill.id}`],
                   }
                 : drillText(t, item.drill)
             }

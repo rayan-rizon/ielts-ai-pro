@@ -24,7 +24,7 @@ export function ReportLanguagePicker({ t, onLanguageChange, creditNote }) {
       <label
         id={labelId}
         htmlFor={pickerId}
-        className="sr-only min-[400px]:not-sr-only text-[12.5px] font-medium text-slate-500 dark:text-slate-400"
+        className="sr-only lg:not-sr-only text-[12.5px] font-medium text-slate-500 dark:text-slate-400"
       >
         {t('reportLanguage')}
       </label>
@@ -33,7 +33,7 @@ export function ReportLanguagePicker({ t, onLanguageChange, creditNote }) {
           id={pickerId}
           aria-labelledby={labelId}
           className={cn(
-            'h-8 w-auto min-w-[7rem] max-w-full gap-2 rounded-lg border border-[#e4e2f0] bg-white px-2.5 py-1 text-[12.5px] font-semibold text-slate-800 shadow-none transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[#cfcce4] hover:bg-white focus:outline-none focus:ring-0 focus-visible:border-[#5a63df]/60 focus-visible:ring-1 focus-visible:ring-[#5a63df]/40 active:scale-[0.98] dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-slate-100 dark:hover:border-white/[0.15] dark:hover:bg-white/[0.08]'
+            'h-8 w-auto max-w-full sm:min-w-[7rem] gap-2 rounded-lg border border-[#e4e2f0] bg-white px-2.5 py-1 text-[12.5px] font-semibold text-slate-800 shadow-none transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[#cfcce4] hover:bg-white focus:outline-none focus:ring-0 focus-visible:border-[#5a63df]/60 focus-visible:ring-1 focus-visible:ring-[#5a63df]/40 active:scale-[0.98] dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-slate-100 dark:hover:border-white/[0.15] dark:hover:bg-white/[0.08]'
           )}
         >
           <SelectValue />
@@ -67,12 +67,13 @@ export function ReportToolbar({
   onDownloadPdf,
   isDownloadingPdf,
   canDownload = true,
+  children,
 }) {
   return (
     <div
       lang={t.language}
       dir={t.rtl ? 'rtl' : 'ltr'}
-      className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end"
+      className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end"
     >
       <ReportLanguagePicker
         t={t}
@@ -95,8 +96,10 @@ export function ReportToolbar({
         ) : (
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
         )}
-        {isDownloadingPdf ? t('pdfPreparing') : t('pdf')}
+        {/* Phones keep the icon, so the whole toolbar fits on one line. */}
+        <span className="max-sm:sr-only">{isDownloadingPdf ? t('pdfPreparing') : t('pdf')}</span>
       </button>
+      {children}
     </div>
   );
 }

@@ -16,7 +16,7 @@ export type BandModelParagraph = {
   notes: ModelNote[];
 };
 
-const MIN_WORDS = 25;
+export const MIN_WORDS = 25;
 const MAX_PARAGRAPH_WORDS = 220;
 const MAX_PARAGRAPHS = 3;
 const MAX_PARAGRAPH_CHARS = 1_800;

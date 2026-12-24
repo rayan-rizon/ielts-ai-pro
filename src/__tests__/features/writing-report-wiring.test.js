@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 const read = (path) => readFileSync(resolve(path), 'utf8');
 const page = read('src/features/testing/writing/pages/WritingTask.jsx');
-const reportBody = read('src/features/testing/writing/report/components/WritingReportBody.jsx');
 
 const componentBody = (name) => {
   const start = page.indexOf(`function ${name}(`);
@@ -25,9 +24,5 @@ describe('how the writing page feeds the report', () => {
     expect(componentBody('WritingPaneBody')).toContain('reportSessionId={reportSessionId}');
     expect(componentBody('WritingEditorPane')).toContain('reportSessionId={reportSessionId}');
     expect(page.match(/<MemoizedFeedbackPanel/g)).toHaveLength(1);
-  });
-
-  it('shows the marked essay’s explanations in the report language too', () => {
-    expect(reportBody).toContain('explained={translation.shown}');
   });
 });

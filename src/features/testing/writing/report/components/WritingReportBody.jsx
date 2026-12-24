@@ -1,21 +1,41 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { useWritingTestStore } from '@/features/testing/writing/store/useWritingTestStore';
+import { deskT } from '@/features/testing/report-desk/deskStrings';
+import { useDeskView } from '../desk/useDeskView';
+import { WritingDesk } from '../desk/WritingDesk';
 import { reportT } from '../reportStrings';
-import { combinedWritingBand } from '../../utils/writingReportModel';
 import { useAttemptFacts } from '../useAttemptFacts';
 import { useBandModels } from '../useBandModels';
 import { useReportContent } from '../useReportContent';
 import { useReportDownload } from '../useReportDownload';
 import { useAssignEnglishReport, useTranslatedReport } from '../useTranslatedReport';
-import { ReportSections } from './ReportSections';
+import { cn } from '@/lib/cn';
 import { LanguageNotice, ReportToolbar } from './ReportToolbar';
-import { ResultSlip } from './ResultSlip';
+import { PRIMARY_BUTTON } from './reportStyles';
+
+const HEADER_SIZE = 'min-h-8 rounded-lg px-3 py-1 text-[12.5px]';
 
 /** Revising needs a practice session the coach can save the new draft to. */
 const reviseAction = ({ onRevise, coach }) =>
   [onRevise, coach.coachSession?.id, coach.coachTaskType].every(Boolean) ? onRevise : null;
+
+/** After a finished test, another one; while it is still open, back to the draft. */
+function NextSteps({ t, onEdit }) {
+  if (onEdit)
+    return (
+      <button type="button" className={cn(PRIMARY_BUTTON, HEADER_SIZE)} onClick={onEdit}>
+        {t('editEssay')}
+      </button>
+    );
+  return (
+    <Link to="/writing" className={cn(PRIMARY_BUTTON, HEADER_SIZE)}>
+      {t('writeAnother')}
+    </Link>
+  );
+}
 
 const NO_ESSAY_ACTIONS = {};
 
@@ -28,8 +48,7 @@ export function WritingReportBody({
   essay = NO_ESSAY_ACTIONS,
   ...props
 }) {
-  const { saveFailed, onLanguageChange, onShowInEssay, coachSession, coachTaskType, toolbarHost } =
-    props;
+  const { saveFailed, onLanguageChange, coachSession, coachTaskType, toolbarHost } = props;
   const { userProfile } = useAuth();
   const targetBand = userProfile?.target_band_score;
   const allFeedbacks = useWritingTestStore((state) => state.feedbacks);
@@ -74,6 +93,8 @@ export function WritingReportBody({
     comparisons: () => ({ [content.taskType]: models.loaded() }),
   });
   const coach = { coachSession, coachTaskType };
+  const revise = reviseAction({ onRevise: props.onRevise, coach });
+  const desk = useDeskView({ feedbacks: allFeedbacks, taskType: content.taskType });
 
   const toolbar = (
     <ReportToolbar
@@ -82,7 +103,9 @@ export function WritingReportBody({
       onDownloadPdf={download.handleDownloadPdf}
       isDownloadingPdf={download.isDownloadingPdf}
       canDownload={ready}
-    />
+    >
+      <NextSteps t={deskT(toolbarT.language)} onEdit={essay.onEdit} />
+    </ReportToolbar>
   );
 
   return (
@@ -107,39 +130,22 @@ export function WritingReportBody({
           saveFailed={saveFailed}
         />
         {ready && (
-          <div
-            className="space-y-3.5"
-            lang={feedbackT.language}
-            dir={feedbackT.rtl ? 'rtl' : 'ltr'}
-          >
-            <ResultSlip
-              t={feedbackT}
-              feedback={translation.shown}
-              original={feedback}
-              taskType={content.taskType}
-              criteria={content.criteria}
-              targetBand={targetBand}
-              marking={content.marking}
-              combinedBand={combinedWritingBand(allFeedbacks)}
-              attempt={attempt}
-            />
-            <ReportSections
-              t={feedbackT}
+          <div lang={feedbackT.language} dir={feedbackT.rtl ? 'rtl' : 'ltr'}>
+            <WritingDesk
+              language={feedbackT.language}
+              feedbacks={allFeedbacks}
+              desk={desk}
               feedback={feedback}
+              shown={translation.shown}
               content={content}
+              attempt={attempt}
               models={models}
               archived={archived}
               sessionId={sessionId}
-              user={userProfile}
-              revise={reviseAction({ onRevise: props.onRevise, coach })}
-              onShowInEssay={onShowInEssay}
-              coach={coach}
-              explained={translation.shown}
+              coachSession={coachSession}
+              onRevise={revise}
               essay={essay}
             />
-            <p className="px-1 pb-1 text-[11.5px] leading-4 text-slate-500 dark:text-slate-400">
-              {feedbackT('disclaimer')}
-            </p>
           </div>
         )}
       </div>

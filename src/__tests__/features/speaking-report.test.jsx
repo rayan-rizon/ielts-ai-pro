@@ -1,9 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 
 import SpeakingReport from '@/features/testing/speaking/components/SpeakingReport';
-import TopFixPanel from '@/features/testing/speaking/components/report/TopFixPanel';
 import { buildSpeakingReport } from '@/features/testing/speaking/utils/buildSpeakingReport';
 
 const finalEvaluation = {
@@ -66,24 +65,22 @@ describe('speaking report', () => {
       screen.getByRole('heading', { level: 1, name: 'Cambridge IELTS 21 - Speaking Test 1' })
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Download PDF/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Make your answers longer' })).toBeInTheDocument();
-    expect(
-      screen.getByText('2 of your 2 answers were shorter than the target.')
-    ).toBeInTheDocument();
-    expect(screen.getByText('How much you said')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Practise next' })).toBeInTheDocument();
-    expect(screen.getAllByRole('tab')).toHaveLength(3);
-    expect(screen.getByRole('heading', { name: 'Where did you grow up?' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Band 6.5. Next step: 7.0.' })).toBeInTheDocument();
+    expect(screen.getByText('Raise Fluency first. It is your lowest score.')).toBeInTheDocument();
+    const fixes = screen.getByRole('region', { name: 'Fix these first' });
+    expect(within(fixes).getByText('Make your answers longer')).toBeInTheDocument();
+    expect(fixes).toHaveTextContent('Shorter than the goal: 2 of 2 answers.');
+    const answers = screen.getByRole('region', { name: 'Your answers' });
+    for (const part of [/Part 1/, /Part 2/, /Part 3/])
+      expect(within(answers).getAllByRole('button', { name: part }).length).toBeGreaterThan(0);
+    expect(within(answers).getByText('In Dhaka.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Your practice this week' })).toBeInTheDocument();
   });
 
   it.each([
-    [
-      'bn',
-      'উত্তরগুলো আরও বিস্তারিত করুন',
-      'আপনার ২টি উত্তরের মধ্যে ২টি নির্ধারিত দৈর্ঘ্যের চেয়ে ছোট ছিল।',
-    ],
+    ['bn', 'উত্তরগুলো আরও বিস্তারিত করুন', 'আপনার ২টি উত্তরের মধ্যে ২টি নির্ধারিত দৈর্ঘ্যের চেয়ে ছোট ছিল।'],
     ['id', 'Kembangkan jawaban Anda', '2 dari 2 jawaban Anda lebih pendek dari target.'],
-  ])('localizes the next-step card for an existing report in %s', (language, title, evidence) => {
+  ])('localizes the next step for an existing report in %s', (language, title, evidence) => {
     const report = buildSpeakingReport({
       language,
       finalEvaluation,
@@ -97,15 +94,12 @@ describe('speaking report', () => {
       },
     });
 
-    render(<TopFixPanel fix={report.topFix} language={language} />);
-
-    expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
-    expect(screen.getByText(evidence)).toBeInTheDocument();
-    expect(screen.getByText('In Dhaka.')).toBeInTheDocument();
-    expect(screen.queryByText(/Give your answer. Then say why/)).not.toBeInTheDocument();
+    expect(report.topFix).toMatchObject({ title, evidence });
+    expect(JSON.stringify(report.topFix)).toContain('In Dhaka.');
+    expect(JSON.stringify(report.topFix)).not.toMatch(/Give your answer. Then say why/);
   });
 
-  it('switches parts and shows an empty part honestly for a report without saved answers', () => {
+  it('says so when a report was saved without its answers', () => {
     const { partScores: _partScores, ...historicalEvaluation } = finalEvaluation;
 
     render(
@@ -122,9 +116,10 @@ describe('speaking report', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('No answers were saved for this test')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: /Part 2/ }));
-    expect(screen.getByText('No answer recorded in Part 2')).toBeInTheDocument();
+    expect(screen.getByText('No answers were saved for this test.')).toBeInTheDocument();
+    // Nothing was read, so nothing may be said about the words in it.
+    expect(screen.queryByRole('heading', { name: 'Better words to use' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'What worked well' })).toBeInTheDocument();
   });
 
   it('renders a historical deep dive saved as an object with numeric question keys', () => {
@@ -183,7 +178,7 @@ describe('speaking report', () => {
     expect(screen.queryByText('Your answers')).not.toBeInTheDocument();
   });
 
-  it('shows intonation & rhythm, 25% weights, linking words, and avoids duplicate sound lists', () => {
+  it('shows rhythm, pace, linking words and the sounds to practise from what was measured', () => {
     render(
       <MemoryRouter>
         <SpeakingReport
@@ -220,12 +215,10 @@ describe('speaking report', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('intonation & rhythm')).toBeInTheDocument();
-    expect(screen.getByText('76')).toBeInTheDocument();
-    expect(screen.getAllByText('25%')).toHaveLength(4);
-    expect(screen.getByText(/Linking words used:/)).toBeInTheDocument();
-    expect(screen.getByText(/for example, however/)).toBeInTheDocument();
-    // Sounds to work on should appear only once (in PronunciationCard, not duplicated in CriteriaDetailPanel)
-    expect(screen.getAllByText(/Sounds to work on:/)).toHaveLength(1);
+    expect(screen.getByText('Rhythm')).toBeInTheDocument();
+    expect(screen.getByText('Linking phrases')).toBeInTheDocument();
+    const sounds = screen.getByRole('region', { name: 'Pronunciation practice' });
+    expect(sounds).toHaveTextContent('think');
+    expect(sounds).not.toHaveTextContent('This test has no sound sample');
   });
 });

@@ -117,6 +117,7 @@ export function buildPriorities(feedback, t = ENGLISH) {
       ? feedback.priorities
       : legacyPriorities(feedback);
   return source
+    .filter(Boolean)
     .slice(0, 3)
     .map((priority) => ({
       criterion: plainCriterion(priority.criterion, t),
@@ -224,21 +225,21 @@ export function buildMistakeGroups(feedback, t = ENGLISH) {
 }
 
 /**
- * Saved notes can lose an opening quote mark ("only 45% are…” makes…") when an
- * older server trimmed leading quotes. Put it back so the quote reads as one.
+ * Saved notes can lose the quote mark at either end ("only 45% are…” makes…",
+ * "“44%” and “7%.") when an older server trimmed them. Put it back so each
+ * quote reads as one.
  */
-export function restoreOpeningQuote(text) {
-  const opens = (text.match(/“/g) || []).length;
-  const closes = (text.match(/”/g) || []).length;
-  return closes > opens &&
-    text.indexOf('”') < (text.indexOf('“') === -1 ? Infinity : text.indexOf('“'))
-    ? `“${text}`
-    : text;
+export function restoreOuterQuotes(text) {
+  const firstOpen = text.indexOf('“');
+  const firstClose = text.indexOf('”');
+  const lostStart = firstClose !== -1 && (firstOpen === -1 || firstClose < firstOpen);
+  const lostEnd = text.lastIndexOf('“') > text.lastIndexOf('”');
+  return `${lostStart ? '“' : ''}${text}${lostEnd ? '”' : ''}`;
 }
 
 export function buildStrengths(feedback) {
   return (Array.isArray(feedback?.strengths) ? feedback.strengths : [])
-    .map((item) => restoreOpeningQuote(cleanFeedbackText(item, { dropHeading: true })))
+    .map((item) => restoreOuterQuotes(cleanFeedbackText(item, { dropHeading: true })))
     .filter(Boolean)
     .slice(0, 3);
 }
@@ -298,7 +299,19 @@ const VISUAL_LABELS = new Map([
   ['mixed visuals', 'visualMixed'],
 ]);
 
-function chartVerdict(analysis, t) {
+const describedMessage = (seen, t) =>
+  seen ? t('chartOk', { visual: t(seen) }) : t('chartOkUnknown');
+
+/** With every feature found there is nothing left to add; the marker's note says what is off. */
+function partialVerdict(features, seen, t) {
+  const nothingMissing = features.length > 0 && features.every((feature) => feature.covered);
+  return {
+    status: 'warn',
+    message: nothingMissing ? describedMessage(seen, t) : t('chartPartial'),
+  };
+}
+
+function chartVerdict(analysis, features, t) {
   const seen = VISUAL_LABELS.get(analysis.visualType);
   const described = VISUAL_LABELS.get(analysis.responseVisualType);
   if (analysis.visualReadable === false)
@@ -311,13 +324,10 @@ function chartVerdict(analysis, t) {
         described: described ? t(described) : t('somethingElse'),
       }),
     };
-  if (analysis.alignment === 'partial') return { status: 'warn', message: t('chartPartial') };
+  if (analysis.alignment === 'partial') return partialVerdict(features, seen, t);
   if (analysis.alignment === 'uncertain')
     return { status: 'unknown', message: t('chartUncertain') };
-  return {
-    status: 'ok',
-    message: seen ? t('chartOk', { visual: t(seen) }) : t('chartOkUnknown'),
-  };
+  return { status: 'ok', message: describedMessage(seen, t) };
 }
 
 /**
@@ -332,18 +342,19 @@ export function buildChartCheck(feedback, t = ENGLISH) {
   if (taskTypeOf(feedback) !== 'Task 1' || !analysis) return null;
 
   const observed = Array.isArray(analysis.observedFeatures) ? analysis.observedFeatures : [];
+  const features = observed
+    .map((item, index) => ({
+      english: cleanFeedbackText(item),
+      shown: cleanFeedbackText(analysis.displayFeatures?.[index]),
+    }))
+    .filter((feature) => feature.english)
+    .map(({ english, shown }) => ({
+      text: shown || english,
+      covered: featureMentioned(english, essayText),
+    }));
   return {
-    ...chartVerdict(analysis, t),
-    features: observed
-      .map((item, index) => ({
-        english: cleanFeedbackText(item),
-        shown: cleanFeedbackText(analysis.displayFeatures?.[index]),
-      }))
-      .filter((feature) => feature.english)
-      .map(({ english, shown }) => ({
-        text: shown || english,
-        covered: featureMentioned(english, essayText),
-      })),
+    ...chartVerdict(analysis, features, t),
+    features,
     limitations: cleanFeedbackText(analysis.limitations),
   };
 }

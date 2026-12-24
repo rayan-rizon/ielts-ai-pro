@@ -10,10 +10,8 @@ vi.mock('@/features/testing/writing/report/reportAssistClient', () => ({
 
 import { useTranslatedReport } from '@/features/testing/writing/report/useTranslatedReport';
 import { bandsAbove } from '@/features/testing/writing/report/useReportContent';
-import { reportedWords } from '@/features/testing/writing/report/reportViewModel';
 import { LanguageNotice } from '@/features/testing/writing/report/components/ReportToolbar';
 import { reportT } from '@/features/testing/writing/report/reportStrings';
-import EssayWords from '@/components/writing/EssayWords';
 
 const feedback = { taskType: 'Task 2', summary: 'Your position is clear.', generatedAt: 'g1' };
 const refuse = (code) => Object.assign(new Error(code), { code, creditCost: 0.15 });
@@ -100,47 +98,4 @@ describe('bands worth comparing with', () => {
     [8, []],
     [8.5, []],
   ])('score %s offers %j', (score, bands) => expect(bandsAbove(score)).toEqual(bands));
-});
-
-describe('the words and linking section beside the report', () => {
-  const vocabulary = ['good', 'big', 'bad', 'many'].map((original) => ({
-    original,
-    alternatives: [`better ${original}`],
-  }));
-  const analysis = {
-    linking: [{ category: 'Contrast', phrases: ['however'] }],
-    repeatedWords: [],
-    paragraphOpenings: [],
-    paragraphCount: 1,
-  };
-  const show = (language, words = vocabulary) =>
-    render(
-      <EssayWords
-        t={reportT(language)}
-        text="It is good. However, it is big, bad and many."
-        vocabularyEnhancements={words}
-        reportedVocabulary={reportedWords(words).map((entry) => entry.original)}
-        writingAnalysis={analysis}
-      />
-    );
-
-  it('is shown in the report language, with the learner’s words left alone', () => {
-    show('bn');
-    for (const key of ['wlTitle', 'wlLinkingTitle', 'linkContrast'])
-      expect(screen.getByText(reportT('bn')(key))).toBeTruthy();
-    expect(screen.queryByText('Words and linking')).toBeNull();
-    expect(screen.getByText('however')).toBeTruthy();
-  });
-
-  it('only lists words the report has not already shown', () => {
-    show('en');
-    expect(screen.getByText('better many')).toBeTruthy();
-    expect(screen.queryByText('better good')).toBeNull();
-  });
-
-  it('drops the word cards when the report shows them all', () => {
-    show('en', vocabulary.slice(0, 3));
-    expect(screen.queryByText('Better words for this essay')).toBeNull();
-    expect(screen.getByText('Linking words you used')).toBeTruthy();
-  });
 });

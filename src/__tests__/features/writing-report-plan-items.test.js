@@ -1,3 +1,4 @@
+import { SPEAKING_DRILLS } from '@/features/testing/speaking/utils/speakingDrillLibrary';
 import { describe, expect, it } from 'vitest';
 import {
   DRILL_MINUTES,
@@ -102,7 +103,19 @@ describe('the stored list', () => {
     const saved = planPracticeSettings([...from('writing-session'), ...speaking]);
     expect(saved.speaking_plan_practice).toEqual(speaking);
     expect(readPlanItems({ ...saved, plan_practice: [] })).toEqual(speaking);
-    expect(planItemLink(speaking[0])).toBe('/speaking-test/speaking-session?view-score=true');
+    expect(planItemLink(speaking[0])).toBe(
+      '/speaking-test/speaking-session?view-score=true#desk-week'
+    );
+  });
+
+  it('keeps every Speaking drill the report can suggest', () => {
+    const drillList = Object.values(SPEAKING_DRILLS);
+    const saved = planPracticeSettings(
+      planItems(drillList, { sessionId: 's1', taskType: 'Speaking', now: '2026-12-24T00:00:00Z' })
+    );
+    expect(readPlanItems(saved).map((item) => item.drill.id)).toEqual(
+      drillList.map((drill) => drill.id)
+    );
   });
 
   it('ignores anything malformed in settings', () => {

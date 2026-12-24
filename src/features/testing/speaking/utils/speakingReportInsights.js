@@ -246,7 +246,9 @@ export const targetFor = (answer) =>
 export function lengthRatio(answer, basis) {
   const target = targetFor(answer);
   if (basis === 'time') {
-    return answer.durationMs == null ? null : answer.durationMs / 1000 / target.seconds;
+    if (answer.durationMs == null) return null;
+    // Whole seconds, as shown: "20 sec" against a goal of 20 must not read as too short.
+    return Math.round(answer.durationMs / 1000) / target.seconds;
   }
   return answer.words / target.words;
 }
@@ -312,13 +314,16 @@ export function buildDelivery(answers, allPartsPronunciation) {
     .filter(Number.isFinite);
   const prosodyScores = azureSamples
     .map((sample) => sample?.providerScores?.prosody)
-    .filter((value) => value !== undefined && value !== null && Number.isFinite(Number(value)))
-    .map(Number);
+    .map(Number)
+    // A zero here is a check that failed, not a voice without any rhythm.
+    .filter((value) => value > 0);
 
   return {
     answerCount: answers.length,
     words: answers.reduce((sum, answer) => sum + answer.words, 0),
     speakingMs: allTimed ? timedMs : null,
+    timedAnswers: timed.length,
+    sampleCount: azureSamples.length,
     wordsPerMinute: rawPace != null && rawPace >= 40 && rawPace <= 220 ? Math.round(rawPace) : null,
     clarity:
       accuracy.length > 0
@@ -557,6 +562,16 @@ export function findRepeatedWord(answers) {
   return word && times >= 4 ? { word, times } : null;
 }
 
+const FILLER_DRILLS = {
+  fluency: ['linking_phrases', 'Linking phrases help in every part of the test.'],
+  lexical: ['topic_words', 'Gives you more exact words for one topic.'],
+  pronunciation: ['shadow_stronger', 'Helps you sound more natural.'],
+};
+
+/** Lowest score first; a criterion that was not scored goes last. */
+const weakestFirst = (criteria) =>
+  [...criteria].sort((a, b) => (a.value ?? Infinity) - (b.value ?? Infinity));
+
 /**
  * Three drills, most important first. The first always backs the #1 fix;
  * the rest come from other measured weaknesses, so the plan covers more
@@ -626,8 +641,8 @@ export function selectPracticeDrills({ answers, basis, criteria, delivery, sound
   if (lowest === 'pronunciation') add('shadow_stronger', 'Pronunciation is your lowest score.');
   if (lowest === 'fluency') add('linking_phrases', 'Fluency and coherence is your lowest score.');
 
-  add('linking_phrases', 'Linking phrases help in every part of the test.');
-  add('shadow_stronger', 'Helps you sound more natural.');
+  // Nothing else was measured: fill the week from the weakest score upwards.
+  weakestFirst(criteria).forEach(({ key }) => add(...(FILLER_DRILLS[key] ?? [])));
 
   // The two most important drills, then the strongest drill for a criterion
   // they don't cover, so the week works on more than one thing when the

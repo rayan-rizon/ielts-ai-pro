@@ -275,3 +275,10 @@ export function buildPractice({
   }
   return drills.slice(0, MAX_DRILLS);
 }
+
+/** The marker's own description of a chart, whose labels must be repeated. */
+export function chartLabels({ taskType, taskAnalysis }) {
+  if (taskType !== 'Task 1') return '';
+  const { visualType, observedFeatures = [], limitations } = taskAnalysis || {};
+  return [visualType, ...observedFeatures, limitations].filter(Boolean).join(' ');
+}

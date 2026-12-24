@@ -54,7 +54,6 @@ export function FeedbackPanel({
   feedbackError,
   handleGetFeedback,
   loadingMessage,
-  onShowInEssay,
   onRevise,
   coachSession,
   coachTaskType,
@@ -95,7 +94,6 @@ export function FeedbackPanel({
             archived={archived}
             explicitLanguage={explicitLanguage}
             onLanguageChange={change}
-            onShowInEssay={onShowInEssay}
             onRevise={onRevise}
             coachSession={coachSession}
             coachTaskType={coachTaskType}

@@ -15,8 +15,8 @@ function SaveButton({ t, userId, incoming }) {
 
   if (plan.items && allPlanned(plan.items, incoming))
     return (
-      <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[rgb(var(--signal-ok))]">
+      <p role="status" className="rd-swap flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-emerald-700 dark:text-emerald-400">
           <Check className="h-4 w-4" aria-hidden="true" />
           {t('planAdded')}
         </span>

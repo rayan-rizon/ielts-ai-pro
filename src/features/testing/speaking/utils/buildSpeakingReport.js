@@ -13,6 +13,14 @@ import {
   selectPracticeDrills,
 } from './speakingReportInsights';
 
+/** Corrections with both sides: half of one cannot be shown or practised. */
+const withWholeFixes = (question) => ({
+  ...question,
+  grammaticalErrors: (question.grammaticalErrors ?? []).filter(
+    (fix) => fix?.incorrect && fix?.correct
+  ),
+});
+
 /**
  * Everything the speaking report shows, built once from the saved session.
  * The page and the PDF both render this object, so they can't disagree.
@@ -31,7 +39,7 @@ export function buildSpeakingReport({
   const pronunciationBreakdown = buildPronunciationBreakdown(allPartsPronunciation);
   const answers = attachFeedback(
     extractAnswers(allPartsConversation, { partTwoTopic, partQuestions }),
-    normalizeSpeakingDeepDive(detailedFeedback)
+    normalizeSpeakingDeepDive(detailedFeedback)?.map(withWholeFixes) ?? null
   );
   const basis = lengthBasis(answers);
   const delivery = buildDelivery(answers, allPartsPronunciation);

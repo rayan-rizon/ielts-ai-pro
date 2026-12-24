@@ -6,6 +6,15 @@ function collectSounds(sample, sounds) {
   items.forEach((sound) => sounds.add(sound));
 }
 
+/** The learner's own words for each sound the check named. */
+function collectSoundWords(sample, soundWords) {
+  const items = sample.soundWords;
+  if (!Array.isArray(items)) return;
+  items.forEach(({ sound, words }) => {
+    soundWords[sound] = [...new Set([...(soundWords[sound] ?? []), ...(words ?? [])])];
+  });
+}
+
 function collectWordIssues(sample, wordIssues) {
   const items = sample.wordLevelFeedback;
   if (!Array.isArray(items)) return;
@@ -17,29 +26,28 @@ function collectClarityNotes(sample, clarityNotes) {
   clarityNotes.push(sample.overallClarity);
 }
 
-function processSample(sample, sounds, wordIssues, clarityNotes) {
+function processSample(sample, { sounds, soundWords, wordIssues, clarityNotes }) {
   collectSounds(sample, sounds);
+  collectSoundWords(sample, soundWords);
   collectWordIssues(sample, wordIssues);
   collectClarityNotes(sample, clarityNotes);
 }
 
 function collectPronunciationData(allPartsPronunciation) {
-  const sounds = new Set();
-  const wordIssues = [];
-  const clarityNotes = [];
+  const found = { sounds: new Set(), soundWords: {}, wordIssues: [], clarityNotes: [] };
 
   for (const scores of Object.values(allPartsPronunciation)) {
     if (!Array.isArray(scores)) continue;
-    scores.forEach((s) => processSample(s, sounds, wordIssues, clarityNotes));
+    scores.filter(Boolean).forEach((s) => processSample(s, found));
   }
 
-  return { sounds, wordIssues, clarityNotes };
+  return found;
 }
 
 function deduplicateWordIssues(wordIssues) {
   const seen = new Set();
   return wordIssues.filter((w) => {
-    if (seen.has(w.word)) return false;
+    if (!w?.word || seen.has(w.word)) return false;
     seen.add(w.word);
     return true;
   });
@@ -48,12 +56,14 @@ function deduplicateWordIssues(wordIssues) {
 export function buildPronunciationBreakdown(allPartsPronunciation) {
   if (!allPartsPronunciation) return null;
 
-  const { sounds, wordIssues, clarityNotes } = collectPronunciationData(allPartsPronunciation);
+  const { sounds, soundWords, wordIssues, clarityNotes } =
+    collectPronunciationData(allPartsPronunciation);
 
   if (sounds.size === 0 && wordIssues.length === 0) return null;
 
   return {
     problematicSounds: [...sounds],
+    soundWords,
     wordIssues: deduplicateWordIssues(wordIssues),
     clarityNotes,
   };

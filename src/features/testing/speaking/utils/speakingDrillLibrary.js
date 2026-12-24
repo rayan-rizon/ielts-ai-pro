@@ -156,6 +156,27 @@ export const SOUND_PAIRS = {
   ɪ: 'ship / sheep, live / leave, fit / feet',
   ʊ: 'full / fool, pull / pool, look / Luke',
   ɜː: 'bird / bud, work / walk, shirt / short',
+  s: 'sip / ship, sue / zoo, ice / eyes',
+  tʃ: 'chair / share, watch / wash, cheap / jeep',
+  dʒ: 'jeep / cheap, joke / choke, badge / batch',
+  ŋ: 'sing / sin, thing / thin, wing / win',
+  h: 'hat / at, hear / ear, hold / old',
+  f: 'fan / pan, leaf / leap, fast / past',
+  p: 'pie / buy, cap / cab, pack / back',
+  b: 'bed / fed, cab / cap, back / pack',
+  t: 'ten / den, write / ride, town / down',
+  d: 'den / ten, ride / write, down / town',
+  k: 'coat / goat, back / bag, cold / gold',
+  ɡ: 'goat / coat, bag / back, gold / cold',
+  m: 'map / nap, some / sun, mine / nine',
+  n: 'nap / map, thin / thing, nine / mine',
+  iː: 'sheep / ship, leave / live, feet / fit',
+  uː: 'pool / pull, fool / full, Luke / look',
+  e: 'bed / bad, men / man, pen / pan',
+  ʌ: 'cut / cat, cup / cap, luck / look',
+  eɪ: 'late / let, pain / pen, wait / wet',
+  aɪ: 'light / late, time / Tim, bike / back',
+  əʊ: 'coat / caught, low / law, boat / bought',
   ə: 'about, banana, today (keep the vowel short and weak)',
 };
 
@@ -178,6 +199,18 @@ const SOUND_NAMES = {
   f: '“f” in “fan”',
   p: '“p” in “pen”',
   b: '“b” in “bed”',
+  t: '“t” in “ten”',
+  d: '“d” in “day”',
+  k: '“c” in “cat”',
+  ɡ: '“g” in “go”',
+  m: '“m” in “man”',
+  n: '“n” in “no”',
+  j: '“y” in “yes”',
+  eɪ: '“a” in “late”',
+  aɪ: '“i” in “time”',
+  aʊ: '“ow” in “now”',
+  əʊ: '“o” in “go”',
+  ɔɪ: '“oy” in “boy”',
   æ: '“a” in “cat”',
   ɪ: '“i” in “sit”',
   iː: '“ee” in “see”',
@@ -196,6 +229,9 @@ const bareSound = (sound) =>
   String(sound)
     .replace(/[/[\]]/g, '')
     .trim();
+
+/** "“th” in “think”", or the bare symbol for a sound without a plain name. */
+export const soundName = (sound) => SOUND_NAMES[bareSound(sound)] ?? `/${bareSound(sound)}/`;
 
 /** "/θ/ (“th” in “think”)" — the symbol plus a plain example word. */
 export function describeSound(sound) {

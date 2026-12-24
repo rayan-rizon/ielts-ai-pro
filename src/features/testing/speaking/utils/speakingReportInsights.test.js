@@ -93,6 +93,10 @@ describe('speaking report insights', () => {
     expect(measured.speakingMs).toBe(78000);
     expect(measured.clarity).toBe(75);
     expect(measured.prosody).toBe(77);
+    const failed = buildDelivery(extractAnswers(conversation), {
+      1: [{ provider: 'azure-speech', providerScores: { accuracy: 100, prosody: 0 } }],
+    });
+    expect(failed).toMatchObject({ prosody: null, clarity: 100, sampleCount: 1 });
     expect(measured.wordsPerMinute).toBeGreaterThan(40);
     expect(measured.linkingWords).toContain('for example');
   });
@@ -155,6 +159,26 @@ describe('speaking report insights', () => {
     expect(drills[0].id).toBe('answer_reason_example');
     expect(drills.map((drill) => drill.id)).toContain('part2_full_turn');
     expect(new Set(drills.map((drill) => drill.id)).size).toBe(3);
+  });
+
+  it('fills the week from the weakest score, not from the strongest one', () => {
+    const drills = selectPracticeDrills({
+      answers: [{ part: 1, words: 60, text: '', feedback: { grammaticalErrors: [{}] } }],
+      basis: 'words',
+      criteria: [
+        { key: 'fluency', value: 7.5 },
+        { key: 'lexical', value: 7 },
+        { key: 'grammar', value: 6.5 },
+        { key: 'pronunciation', value: 9 },
+      ],
+      delivery: null,
+      topFix: { drill: 'answer_reason_example' },
+    });
+    expect(drills.map((drill) => drill.id)).toEqual([
+      'answer_reason_example',
+      'fix_my_mistakes',
+      'topic_words',
+    ]);
   });
 
   it('only flags a repeated word when it carries real weight', () => {

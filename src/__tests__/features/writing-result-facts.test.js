@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  compareWithLast,
-  lastBandIn,
-  reportDate,
-  timeUsed,
-} from '@/features/testing/writing/report/resultFacts';
+import { lastBandIn, reportDate, timeUsed } from '@/features/testing/writing/report/resultFacts';
+import { bandReason } from '@/features/testing/writing/report/reportViewModel';
 
 describe('timeUsed', () => {
   it('reads as minutes and seconds', () => {
@@ -50,21 +46,35 @@ describe('lastBandIn', () => {
   });
 });
 
-describe('compareWithLast', () => {
-  it.each([
-    [6.5, 6.5, 'sameAsLast', 0],
-    [7, 6.5, 'upFromLast', 1],
-    [6, 7, 'downFromLast', -1],
-  ])('compares %s with %s', (band, previous, key, direction) => {
-    expect(compareWithLast(band, { band: previous })).toMatchObject({ key, direction });
+describe('why the learner got the band', () => {
+  // Saved by the live marker, which cuts a long explanation.
+  const cut = {
+    summary:
+      'Varied vocabulary and a firm opinion are let down by a very short answer that has no opening paragraph and leaves one side thinly developed...',
+    strengths: [
+      'The last paragraph says that “online lessons suit most adult learners.',
+      'Each reason sits in its own part of the essay.',
+    ],
+    weaknesses: ['The answer is shorter than the 250-word minimum.'],
+  };
+
+  it('never stops mid-sentence: it gives the marker’s complete points instead', () => {
+    expect(bandReason({ summary: 'A clear opinion.' })).toBe('A clear opinion.');
+    expect(bandReason(cut)).toBe(
+      'Each reason sits in its own part of the essay. The answer is shorter than the 250-word minimum.'
+    );
   });
 
-  it('gives the size of the move', () => {
-    expect(compareWithLast(6, { band: 7 }).delta).toBe('1.0');
+  it('judges by the saved English text when the report is translated', () => {
+    const translated = {
+      summary: 'অনুবাদ করা অসম্পূর্ণ বাক্য',
+      strengths: ['প্রথম।', 'দ্বিতীয় শক্তি।'],
+      weaknesses: ['দুর্বলতা।'],
+    };
+    expect(bandReason(cut, translated)).toBe('দ্বিতীয় শক্তি। দুর্বলতা।');
   });
 
-  it('says nothing without an earlier band', () => {
-    expect(compareWithLast(6.5, null)).toBeNull();
-    expect(compareWithLast(undefined, { band: 6 })).toBeNull();
+  it('says nothing when no complete point was saved', () => {
+    expect(bandReason({ ...cut, strengths: [], weaknesses: [] })).toBe('');
   });
 });

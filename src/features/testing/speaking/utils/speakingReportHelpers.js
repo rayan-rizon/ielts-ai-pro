@@ -37,23 +37,15 @@ export const compactText = (value, { maxSentences = 3, maxChars = 500 } = {}) =>
   return `${clipped.slice(0, lastSpace > 80 ? lastSpace : clipped.length).trim()}...`;
 };
 
-export const textKey = (value) =>
-  compactText(value, { maxSentences: 1, maxChars: 220 })
+/** Letters and digits of any script, so two Bangla or Russian notes can be compared too. */
+const plainWords = (text) =>
+  text
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
     .trim();
 
-export const uniqueCompactList = (items, options = {}) => {
-  const seen = new Set();
-  return (Array.isArray(items) ? items : [])
-    .map((item) => compactText(item, options))
-    .filter((item) => {
-      const key = textKey(item);
-      if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-};
+export const textKey = (value) =>
+  plainWords(compactText(value, { maxSentences: 1, maxChars: 220 }));
 
 const cleanStrengthText = (value) => {
   const normalized = compactText(value, { maxSentences: 2, maxChars: 400 })
@@ -75,11 +67,7 @@ export const compactStrengthList = (items, maxItems = 3) => {
   return (Array.isArray(items) ? items : [])
     .map(cleanStrengthText)
     .filter((item) => {
-      const key = item
-        .toLowerCase()
-        .replace(/\b(parts?|questions?|answers?|responses?)\b/g, '')
-        .replace(/[^a-z0-9]+/g, ' ')
-        .trim();
+      const key = plainWords(item.replace(/\b(parts?|questions?|answers?|responses?)\b/gi, ''));
       if (!key || seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -87,10 +75,13 @@ export const compactStrengthList = (items, maxItems = 3) => {
     .slice(0, maxItems);
 };
 
+/** The title of a tip that was saved without one. */
+export const UNTITLED = 'Next step';
+
 const getDevelopmentAreaTitle = (item) => {
-  if (typeof item === 'string') return 'Next step';
-  if (!item) return 'Next step';
-  return item.criterion || item.area || 'Next step';
+  if (typeof item === 'string') return UNTITLED;
+  if (!item) return UNTITLED;
+  return item.criterion || item.area || UNTITLED;
 };
 
 const getDevelopmentAreaContent = (item) => {
@@ -99,8 +90,28 @@ const getDevelopmentAreaContent = (item) => {
   return item.tip || item.suggestion || item.feedback || '';
 };
 
+const SKILLS = [
+  { id: 'fluency', name: /fluency|coherence/i },
+  { id: 'lexical', name: /lexical|vocabulary/i },
+  { id: 'grammar', name: /gramma/i },
+  { id: 'pronunciation', name: /pronunciation/i },
+];
+
+const skillOf = (item) =>
+  item.skill ?? SKILLS.find(({ name }) => name.test(getDevelopmentAreaTitle(item)))?.id;
+
+/** Names the skill of each tip while its title is still the marker's English one. */
+export function withTipSkills(evaluation) {
+  if (!Array.isArray(evaluation?.improvements)) return evaluation;
+  const improvements = evaluation.improvements.map((item) =>
+    item && typeof item === 'object' ? { ...item, skill: skillOf(item) } : item
+  );
+  return { ...evaluation, improvements };
+}
+
 export const compactDevelopmentArea = (item) => {
   return {
+    skill: skillOf(item ?? ''),
     title: compactText(getDevelopmentAreaTitle(item), { maxSentences: 1, maxChars: 40 }),
     content: compactText(getDevelopmentAreaContent(item), { maxSentences: 2, maxChars: 300 }),
   };

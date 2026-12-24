@@ -1,5 +1,6 @@
 import React from 'react';
 import { CURRENT_EVALUATION_VERSION } from '@/features/testing/shared/evaluationVersion';
+import { deskT } from '@/features/testing/report-desk/deskStrings';
 import { reportT } from '@/features/testing/writing/report/reportStrings';
 import { collectReportText } from '../../../supabase/functions/_shared/writingReportText';
 import { REPORT_LANGUAGES } from '../../../supabase/functions/_shared/reportLanguages';
@@ -200,8 +201,9 @@ describe('Writing report language and comparison', () => {
 
     expect(await screen.findByText('ক্রিয়ার ভুল বারবার হচ্ছে।')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'কেন আপনি 6.0 পেলেন' })).toBeInTheDocument();
-    expect(screen.getByText('“free education give”')).toHaveAttribute('lang', 'en');
-    expect(screen.getByText('gives more people')).toBeInTheDocument();
+    for (const quote of screen.getAllByText('give more people'))
+      expect(quote.closest('[lang]')).toHaveAttribute('lang', 'en');
+    expect(screen.getAllByText('gives more people').length).toBeGreaterThan(0);
     expect(screen.getAllByText(reportT('bn')('criterionGrammar')).length).toBeGreaterThan(0);
     expect(container.querySelector('#feedback-section')).toHaveAttribute('lang', 'bn');
   });
@@ -295,10 +297,8 @@ describe('Writing report language and comparison', () => {
 
     expect(container.querySelector('#feedback-section')).toHaveAttribute('dir', 'rtl');
     await screen.findByRole('heading', { name: reportT('ur')('whyYouGot', { band: '6.0' }) });
-    expect(screen.getByText('“free education give”').closest('[dir]')).toHaveAttribute(
-      'dir',
-      'ltr'
-    );
+    for (const quote of screen.getAllByText('give more people'))
+      expect(quote.closest('[dir]')).toHaveAttribute('dir', 'ltr');
   });
 
   it('offers an explicit retry and English fallback after a translation fails', async () => {
@@ -342,72 +342,15 @@ describe('Writing report language and comparison', () => {
     expect(await screen.findByText('আপনার অবস্থান স্পষ্ট।')).toBeInTheDocument();
   });
 
-  it('shows each score against the learner’s target on one scale', () => {
+  it('shows the learner’s target and the score that holds them back', () => {
     renderPanel();
+    expect(screen.getByRole('heading', { name: /Band 6\.0/ })).toBeInTheDocument();
     expect(
-      screen.getByRole('img', {
-        name: 'Grammatical Range and Accuracy: band 5.5, your target is 7.0',
-      })
+      screen.getByText('Raise Grammatical Range and Accuracy first. It is your lowest score.')
     ).toBeInTheDocument();
-    expect(screen.getByText('Holding you back')).toBeInTheDocument();
-    expect(screen.getByText('At your target')).toBeInTheDocument();
     expect(screen.getByText('Your target')).toBeInTheDocument();
-  });
-
-  it('shows a tooltip when hovering a chart band point and expands score details', async () => {
-    renderPanel();
-    const track = screen.getByRole('img', {
-      name: 'Grammatical Range and Accuracy: band 5.5, your target is 7.0',
-    });
-    const point = track.querySelector('[tabindex="0"]');
-    fireEvent.mouseEnter(point);
-    expect(within(track).getByText('5.5')).toBeInTheDocument();
-    expect(within(track).getByText('7.0')).toBeInTheDocument();
-
-    fireEvent.mouseLeave(point);
-    await waitFor(() => expect(within(track).queryByText('5.5')).not.toBeInTheDocument());
-
-    const summary = screen.getByText('About these four scores');
-    const details = summary.closest('details');
-    expect(details).not.toHaveAttribute('open');
-    fireEvent.click(summary);
-    expect(details).toHaveAttribute('open');
-  });
-
-  it('keeps the top card short: one line per score, details folded away', () => {
-    useWritingTestStore.setState({ feedbacks: { 'Task 1': null, 'Task 2': feedback } });
-    const marked = {
-      ...feedback,
-      scoreAgreement: { sampleCount: 2, maxSpread: 0 },
-      criterionNotes: { LexicalResource: 'Word choice repeats.' },
-    };
-    render(
-      <MemoryRouter>
-        <FeedbackPanel feedback={marked} reportSessionId="s-1" />
-      </MemoryRouter>
-    );
-    const card = screen.getByRole('region', { name: 'Your writing result' });
-    const details = within(card).getByText('About these four scores').closest('details');
-
-    // Folded, but still on the page for anyone who opens it.
-    expect(details).not.toHaveAttribute('open');
-    for (const text of [
-      'Did you answer every part of the question?',
-      'Word choice repeats.',
-      'Marked 2 times. Every mark agreed.',
-    ])
-      expect(details).toContainElement(within(card).getByText(text));
-
-    // Each score is real text beside its track, not a label floating over the line.
-    const rows = within(card)
-      .getAllByRole('listitem')
-      .filter((row) => row.dataset.criterion);
-    expect(rows).toHaveLength(4);
-    for (const row of rows) {
-      const track = within(row).getByRole('img');
-      expect(track).toHaveTextContent('');
-      expect(within(row).getByText(/^\d\.\d$/)).toBeInTheDocument();
-    }
+    for (const score of ['7.0', '6.0', '5.5'])
+      expect(screen.getAllByText(score).length).toBeGreaterThan(0);
   });
 
   it('loads a Band example from a saved report only after opening the example', async () => {
@@ -422,13 +365,18 @@ describe('Writing report language and comparison', () => {
     profile = { id: 'u1', settings: { report_language: 'en' } };
     renderPanel();
     expect(screen.queryByText('Your target')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('img', { name: 'Grammatical Range and Accuracy: band 5.5' })
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /Band 6\.0/ })).toBeInTheDocument();
   });
 
-  const comparison = () =>
-    screen.getByRole('region', { name: 'Your paragraph next to a stronger one' });
+  /** The open paragraph, with the stronger version under its fixes. */
+  const comparison = () => screen.getByRole('complementary', { name: /^Body/ });
+  const bandButton = (name) => within(comparison()).getByRole('button', { name });
+  const openPart = (name) =>
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Mistakes in each part' })).getByRole('button', {
+        name,
+      })
+    );
   const modelCalls = () => assist.mock.calls.filter(([request]) => request.operation === 'model');
   const askedFor = () => modelCalls().map(([request]) => request.band);
 
@@ -443,13 +391,13 @@ describe('Writing report language and comparison', () => {
       band: 7,
       language: 'en',
     });
-    expect(within(comparison()).queryByRole('button', { name: /Show the Band/ })).toBeNull();
-    expect(within(comparison()).getByRole('radio', { name: 'Band 7 · your target' })).toBeChecked();
+    expect(within(comparison()).queryByRole('button', { name: /Show Band/ })).toBeNull();
+    expect(bandButton('Band 7')).toHaveAttribute('aria-pressed', 'true');
 
-    fireEvent.click(within(comparison()).getByRole('radio', { name: 'Body 2' }));
+    openPart(/Body 2/);
     expect(within(comparison()).getByText(/Band 7 paragraph 2:/)).toBeInTheDocument();
 
-    fireEvent.click(within(comparison()).getByRole('radio', { name: 'Band 8' }));
+    fireEvent.click(bandButton('Band 8'));
     expect(await within(comparison()).findByText('Reason 8.')).toBeInTheDocument();
     expect(askedFor()).toEqual([7, 8]);
   });
@@ -459,17 +407,14 @@ describe('Writing report language and comparison', () => {
     renderPanel();
     expect(await within(comparison()).findByText('Reason 8.')).toBeInTheDocument();
     expect(askedFor()).toEqual([8]);
-    expect(within(comparison()).getByRole('radio', { name: 'Band 8 · your target' })).toBeChecked();
-    expect(screen.getByText('What band 8 looks like')).toBeInTheDocument();
+    expect(bandButton('Band 8')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('moves to the next step once the target is met', async () => {
     profile = { id: 'u1', target_band_score: 6, settings: { report_language: 'en' } };
     renderPanel();
     expect(await within(comparison()).findByText('Reason 7.')).toBeInTheDocument();
-    expect(
-      within(comparison()).getByRole('radio', { name: 'Band 7 · your next step' })
-    ).toBeChecked();
+    expect(bandButton('Band 7')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('does not ask again when the report is opened again', async () => {
@@ -503,30 +448,26 @@ describe('Writing report language and comparison', () => {
     profile = { id: 'u1', settings: { report_language: 'bn' } };
     renderPanel({ reportSessionId: undefined });
     expect(assist).not.toHaveBeenCalled();
-    expect(screen.queryByRole('region', { name: /stronger|সংস্করণ/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(deskT('bn')('strongerTitle'))).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: reportT('bn')('viewEnglish') }));
     expect(screen.getByText(feedback.summary)).toBeInTheDocument();
   });
 
-  it('maps the paragraphs, then shows the marked essay with numbered fixes', () => {
+  it('counts the mistakes in each part, then shows the marked essay beside its fixes', () => {
     renderPanel();
-    const map = screen.getByRole('region', { name: 'Your essay at a glance' });
-    for (const name of ['Introduction', 'Body 1', 'Body 2', 'Conclusion'])
-      expect(within(map).getByText(name)).toBeInTheDocument();
-    expect(within(map).getByText('Fix first · 1 to fix')).toBeInTheDocument();
+    const parts = screen.getByRole('region', { name: 'Mistakes in each part' });
+    for (const name of [/Introduction/, /Body 1/, /Body 2/, /Conclusion/])
+      expect(within(parts).getByRole('button', { name })).toBeInTheDocument();
 
-    const essay = screen.getByRole('region', { name: 'Your essay, marked' });
-    const mistake = within(essay).getByText('give more people');
-    expect(mistake.closest('[data-fix-number]')).toHaveAttribute('data-fix-number', '1');
-    expect(within(essay).getByText('Tap an underlined phrase to see the fix.')).toBeInTheDocument();
-    // The paragraph to fix first is set apart in the essay itself.
-    expect(essay.querySelector('[data-weakest]')).toHaveTextContent('give more people');
-    expect(map.compareDocumentPosition(essay) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('keeps words and linking inside the report', () => {
-    renderPanel();
-    expect(screen.getByRole('region', { name: 'Words and linking' })).toBeInTheDocument();
+    // It opens on the paragraph with most to fix.
+    const open = screen.getByRole('complementary', { name: 'Body 1' });
+    expect(within(open).getByText('gives more people')).toBeInTheDocument();
+    expect(within(open).getByText('A singular subject needs a singular verb.')).toBeInTheDocument();
+    const essayCard = screen.getByRole('region', { name: 'Your essay, marked' });
+    expect(within(essayCard).getByText('give more people')).toBeInTheDocument();
+    expect(
+      parts.compareDocumentPosition(essayCard) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it('adds no card about the unwritten task; its tab and library card lead there', () => {
@@ -550,15 +491,11 @@ describe('Writing report language and comparison', () => {
   it('puts the fixes before the praise, and ends with what to practise', () => {
     renderPanel();
     const order = [
-      'Also work on',
-      'Your essay at a glance',
-      'Fix these',
-      'What’s already working',
-      'Practise next',
-    ]
-      .map((name) => screen.queryByRole('region', { name }))
-      .filter(Boolean);
-    expect(order.at(-1)).toHaveAccessibleName('Practise next');
+      'Fix these first',
+      'Your essay, marked',
+      'What worked well',
+      'Your practice this week',
+    ].map((name) => screen.getByRole('heading', { name }));
     for (let i = 1; i < order.length; i += 1)
       expect(
         order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -567,7 +504,7 @@ describe('Writing report language and comparison', () => {
 
   it('turns this essay’s mistakes into drills with somewhere to go', () => {
     renderPanel();
-    const next = screen.getByRole('region', { name: 'Practise next' });
+    const next = screen.getByRole('region', { name: 'Your practice this week' });
 
     expect(within(next).getByText('Rewrite Body 1')).toBeInTheDocument();
     expect(within(next).getByText('Practise grammar and spelling')).toBeInTheDocument();
@@ -575,26 +512,27 @@ describe('Writing report language and comparison', () => {
       'href',
       '/grammar'
     );
-    const onward = screen.getByRole('navigation', { name: 'What to do next' });
-    expect(within(onward).getByRole('link', { name: /Write another essay/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Write another essay/ })).toHaveAttribute(
       'href',
       '/writing'
     );
     // Ask Ava needs a coaching session; this report has none.
-    expect(within(next).queryByText('Ask Ava about this essay')).not.toBeInTheDocument();
+    expect(screen.queryByText('Ask Ava about this report')).not.toBeInTheDocument();
   });
 
   it('opens the stronger version of the paragraph a drill names', () => {
-    const scrolled = vi.fn();
-    window.HTMLElement.prototype.scrollIntoView = scrolled;
+    const scrolled = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
     renderPanel();
-    const next = screen.getByRole('region', { name: 'Practise next' });
-    fireEvent.click(screen.getByRole('radio', { name: 'Body 2' }));
+    const next = screen.getByRole('region', { name: 'Your practice this week' });
+    openPart(/Body 2/);
+    expect(comparison()).toHaveAccessibleName('Body 2');
+    scrolled.mockClear();
 
     fireEvent.click(within(next).getByRole('button', { name: 'See a stronger version' }));
 
-    expect(screen.getByRole('radio', { name: 'Body 1' })).toBeChecked();
+    expect(comparison()).toHaveAccessibleName('Body 1');
     expect(scrolled).toHaveBeenCalled();
+    scrolled.mockRestore();
   });
 
   it('saves a suggested word to the learner’s vocabulary', async () => {
@@ -610,11 +548,7 @@ describe('Writing report language and comparison', () => {
         <FeedbackPanel feedback={richer} reportSessionId="s-1" />
       </MemoryRouter>
     );
-    const next = screen.getByRole('region', { name: 'Practise next' });
-    // Slashes, because a suggested phrase can contain commas of its own.
-    expect(within(next).getByText('substantial / considerable')).toBeInTheDocument();
-
-    fireEvent.click(within(next).getByRole('button', { name: 'Save substantial' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save: substantial' }));
 
     expect(saveWord).toHaveBeenCalledWith(
       expect.objectContaining({ word: 'substantial', original: 'heavy' })
@@ -638,9 +572,7 @@ describe('Writing report language and comparison', () => {
       </MemoryRouter>
     );
     expect(screen.getByText('Linking is repetitive.')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('region', { name: 'Your essay at a glance' })
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: /stronger one/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Mistakes in each part' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
 });

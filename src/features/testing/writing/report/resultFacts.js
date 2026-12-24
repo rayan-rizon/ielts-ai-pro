@@ -1,3 +1,5 @@
+import { uzbekDate } from '@/features/testing/report-desk/uzbekDates';
+
 /** The plain facts around a Writing band: how long, when, and against what. */
 
 /** Under a minute means the answer was pasted in, so the time says nothing. */
@@ -15,6 +17,7 @@ const LOCALES = { en: 'en-GB', fa: 'fa-u-ca-gregory' };
 export function reportDate(value, language) {
   const date = new Date(value || Number.NaN);
   if (!Number.isFinite(date.getTime())) return '';
+  if (language === 'uz') return uzbekDate(date);
   return new Intl.DateTimeFormat(LOCALES[language] || language, {
     day: 'numeric',
     month: 'short',
@@ -29,13 +32,4 @@ export function lastBandIn(rows, taskType) {
   const column = BAND_COLUMN[taskType];
   const row = (rows || []).find((item) => Number(item[column]) > 0);
   return row ? { band: Number(row[column]), at: row.evaluated_at } : null;
-}
-
-const MOVES = { 1: 'upFromLast', 0: 'sameAsLast', [-1]: 'downFromLast' };
-
-export function compareWithLast(band, previous) {
-  const difference = Number(band) - Number(previous?.band);
-  if (!Number.isFinite(difference)) return null;
-  const direction = Math.sign(difference);
-  return { key: MOVES[direction], direction, delta: Math.abs(difference).toFixed(1) };
 }

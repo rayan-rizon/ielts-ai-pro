@@ -35,33 +35,3 @@ export function tidyServerCut(value) {
   if (text.length < 80 || !/[\p{L}\p{N}](?:\.\.\.|…)$/u.test(text)) return text;
   return text.replace(/\s+\S*(?:\.\.\.|…)$/u, '…');
 }
-
-/**
- * Trim cleaned text to maxChars, preferring a sentence boundary.
- * Returns the raw cleaned string (not an object).
- */
-export function compactUiText(value, maxChars, options) {
-  const cleaned = cleanFeedbackText(value, options);
-  if (!cleaned || cleaned.length <= maxChars) return cleaned;
-
-  const firstSentence = cleaned.match(/^.*?[.!?](?:\s|$)/u)?.[0]?.trim();
-  if (firstSentence && firstSentence.length <= maxChars) return firstSentence;
-
-  const clipped = cleaned.slice(0, maxChars - 1);
-  const lastSpace = clipped.lastIndexOf(' ');
-  return `${clipped.slice(0, lastSpace > maxChars * 0.65 ? lastSpace : clipped.length).trim()}…`;
-}
-
-/**
- * Return a { full, preview, isTruncated } object for expandable text fields.
- */
-export function prepareFeedbackText(value, maxChars, options) {
-  const full = cleanFeedbackText(value, options);
-  const preview = compactUiText(full, maxChars);
-
-  return {
-    full,
-    preview,
-    isTruncated: full !== preview,
-  };
-}

@@ -16,7 +16,7 @@ export const DRILL_MINUTES = { rewrite: 15, grammar: 10, vocabulary: 5, words: 5
 const AREA = { grammar: '/grammar', vocabulary: '/vocabulary', words: '/vocabulary' };
 const AREAS = new Set(Object.values(AREA));
 const DETAILS = ['count', 'total', 'words', 'criterion', 'score', 'to'];
-const SPEAKING_DRILL_ID = /^[a-z][a-z_]{2,40}$/;
+const SPEAKING_DRILL_ID = /^[a-z][a-z0-9_]{2,40}$/;
 
 /** @param {any} drill */
 function compactDrill(drill) {
@@ -116,7 +116,7 @@ export const removePlanItem = (stored, id) => stored.filter((item) => item.id !=
 /** @param {any} item */
 export function planItemLink(item) {
   if (item.taskType === 'Speaking')
-    return `/speaking-test/${encodeURIComponent(item.sessionId)}?view-score=true`;
+    return `/speaking-test/${encodeURIComponent(item.sessionId)}?view-score=true#desk-week`;
   const area = AREA[item.drill.id] || (AREAS.has(item.drill.to) ? item.drill.to : null);
   return area || `/writing-task?sessionId=${encodeURIComponent(item.sessionId)}&view=true`;
 }

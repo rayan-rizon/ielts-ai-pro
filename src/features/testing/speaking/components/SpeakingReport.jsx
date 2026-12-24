@@ -22,14 +22,15 @@ import { cn } from '@/lib/cn';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { MUTED, PANEL, Pill, TITLE } from '@/features/dashboard/components/primitives';
 
-import AskAiCoachButton from '@/features/ai-coach/components/AskAiCoachButton';
 import SpeakingAnalysis from './SpeakingAnalysis';
-import SpeakingReportBody from './SpeakingReportBody';
+import { speakingReportT } from '../utils/speakingReportStrings';
+import { SpeakingDesk } from './desk/SpeakingDesk';
 import SpeakingReportErrorState from './SpeakingReportErrorState';
 import ReportHeader from './report/ReportHeader';
 import { PRIMARY_BUTTON, QUIET_BUTTON } from './report/reportStyles';
 import { buildSpeakingReport } from '../utils/buildSpeakingReport';
-import { normalizePractice, planWeek, savePracticeState } from '../utils/speakingReportPractice';
+import { withTipSkills } from '../utils/speakingReportHelpers';
+import { currentWeek, normalizePractice, savePracticeState } from '../utils/speakingReportPractice';
 
 function InsufficientEvidence({ finalEvaluation }) {
   return (
@@ -47,27 +48,29 @@ function InsufficientEvidence({ finalEvaluation }) {
   );
 }
 
-function AskAvaAboutReport({ sessionId }) {
-  if (!sessionId) return null;
+function ReportNav({ language }) {
+  const t = speakingReportT(language);
   return (
-    <AskAiCoachButton
-      compact
-      showAvatar
-      label="Ask Ava about this report"
-      draft="Which Speaking criterion should I work on first, and how?"
-      sourceReference={{ type: 'test_session', id: sessionId }}
-      className="h-9"
-    />
+    <nav
+      className="col-span-12 flex flex-col-reverse gap-2 border-t border-[#e4e2f0] pt-4 dark:border-white/[0.07] sm:flex-row sm:justify-end"
+      aria-label="Next"
+    >
+      <Link to="/dashboard" className={QUIET_BUTTON}>
+        {t('toDashboard')}
+      </Link>
+      <Link to="/speaking" className={PRIMARY_BUTTON}>
+        {t('anotherTest')}
+      </Link>
+    </nav>
   );
 }
 
 function useReportDate(testDate, generatedAt) {
   const date = new Date(testDate || generatedAt || NaN);
-  if (Number.isNaN(date.getTime())) return { label: '', iso: '', date: null };
+  if (Number.isNaN(date.getTime())) return { label: '', iso: '' };
   return {
     label: date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }),
     iso: date.toISOString(),
-    date,
   };
 }
 
@@ -83,7 +86,6 @@ export default function SpeakingReport({
   onXPComplete,
   testTitle,
   testDate,
-  testId,
   sessionId,
   savedPractice,
   partTwoTopic,
@@ -92,14 +94,13 @@ export default function SpeakingReport({
   allPartsPronunciation,
   detailedFeedback,
   freshReport = false,
-  isGeneratingDetailed: isGeneratingDetailedProp,
+  isGeneratingDetailed,
   deepDiveError,
   onRetryDeepDive,
   loadingMessage,
 }) {
   const { width, height } = useWindowSize();
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
-  const [activePart, setActivePart] = useState(1);
   const [activeId, setActiveId] = useState(null);
   const [rehearsingId, setRehearsingId] = useState(null);
   const [scrollRequest, setScrollRequest] = useState(0);
@@ -107,7 +108,6 @@ export default function SpeakingReport({
   const practiceRef = useRef(practice);
   const pendingScrollRef = useRef(null);
 
-  const isGeneratingDetailed = isGeneratingDetailedProp;
   const questionsKey = JSON.stringify(partQuestions || null);
   const reportDate = useReportDate(testDate, finalEvaluation?.generatedAt);
 
@@ -121,7 +121,10 @@ export default function SpeakingReport({
     [detailedFeedback]
   );
   const sourceReport = useMemo(
-    () => ({ finalEvaluation, detailedFeedback: { questions: normalizedDetailed } }),
+    () => ({
+      finalEvaluation: withTipSkills(finalEvaluation),
+      detailedFeedback: { questions: normalizedDetailed },
+    }),
     [finalEvaluation, normalizedDetailed]
   );
   const translation = useSpeakingReportLanguage({
@@ -158,7 +161,7 @@ export default function SpeakingReport({
   const hasRecordedAnswers = report?.answers.some((answer) => answer.turnIds?.length) ?? false;
   const audio = useSpeakingReportAudio(sessionId, speakingReportAudioEnabled && hasRecordedAnswers);
 
-  const week = useMemo(() => planWeek(reportDate.iso || new Date()), [reportDate.iso]);
+  const week = useMemo(() => currentWeek(reportDate.iso), [reportDate.iso]);
 
   // Scroll after the part tab has rendered the target answer.
   useEffect(() => {
@@ -177,13 +180,17 @@ export default function SpeakingReport({
       const answer = report?.answers.find((item) => item.id === id);
       if (!answer) return;
       pendingScrollRef.current = id;
-      setActivePart(answer.part);
       setActiveId(id);
       if (rehearse) setRehearsingId(id);
       setScrollRequest((count) => count + 1);
     },
     [report]
   );
+
+  /** Opens an answer in place, for a list that is already on screen. */
+  const showAnswer = useCallback((answer) => {
+    setActiveId(answer.id);
+  }, []);
 
   const persistPractice = useCallback(
     (next) => {
@@ -324,27 +331,25 @@ export default function SpeakingReport({
               <InsufficientEvidence finalEvaluation={finalEvaluation} />
             </div>
           ) : (
-            <SpeakingReportBody
+            <SpeakingDesk
               report={report}
               audio={audio}
               canCompare={reportLanguageEnabled}
               language={shownLanguage}
-              testId={testId}
               sessionId={sessionId}
               evaluation={{
                 marking: finalEvaluation.generatedAt,
                 feedback: translated.finalEvaluation.feedback,
-                dateLabel: reportDate.label,
+                takenAt: reportDate.iso,
                 isGeneratingDetailed,
                 deepDiveError,
                 onRetryDeepDive,
               }}
               answers={{
                 activeId,
-                activePart,
-                changePart: setActivePart,
                 rehearsingId,
                 focusAnswer,
+                show: showAnswer,
                 rehearse: (id) => focusAnswer(id, { rehearse: true }),
                 closeRehearsal: () => setRehearsingId(null),
                 saveRehearsal,
@@ -353,18 +358,7 @@ export default function SpeakingReport({
             />
           )}
 
-          <nav
-            className="col-span-12 flex flex-col-reverse gap-2 border-t border-[#e4e2f0] pt-4 dark:border-white/[0.07] sm:flex-row sm:justify-end"
-            aria-label="Next"
-          >
-            <AskAvaAboutReport sessionId={insufficient ? null : sessionId} />
-            <Link to="/dashboard" className={QUIET_BUTTON}>
-              Back to dashboard
-            </Link>
-            <Link to="/speaking" className={PRIMARY_BUTTON}>
-              Take another speaking test
-            </Link>
-          </nav>
+          <ReportNav language={shownLanguage} />
           <SpeakingRecordingNote state={audio.state} expiresAt={audio.expiresAt} />
         </main>
       </TooltipProvider>

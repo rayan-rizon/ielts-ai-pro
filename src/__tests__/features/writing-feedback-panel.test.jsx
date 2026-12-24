@@ -70,40 +70,36 @@ describe('Writing feedback panel', () => {
     });
   });
 
-  it('leads with the band, the reason for it, the scores and one next step', () => {
+  it('leads with the band, the scores and what to raise first', () => {
     render(<FeedbackPanel feedback={feedback} />);
 
-    expect(screen.getByRole('heading', { name: 'Your writing result' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Band 6.0 out of 9' })).toBeInTheDocument();
-    expect(screen.getAllByText('6.0').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: /PDF/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Why you got 6.0' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Band 6.0. Next step: 6.5.' })).toBeInTheDocument();
     expect(
-      screen.getByText('Your position is clear, but sentence accuracy is the main score limiter.')
+      screen.getByText('Raise Grammatical Range and Accuracy first. It is your lowest score.')
     ).toBeInTheDocument();
-    // Plain names, with the lowest area flagged.
-    expect(screen.getAllByText('Task Response').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Coherence and Cohesion').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Lexical Resource').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Grammatical Range and Accuracy').length).toBeGreaterThan(0);
-    expect(screen.getByText('Holding you back')).toBeInTheDocument();
-    expect(screen.queryByText('TR/TA')).not.toBeInTheDocument();
-    // The first priority leads in full: what to do heads it, the problem is "now".
-    const focus = screen.getByText('What you do now').closest('section');
-    expect(within(focus).getByText('Agreement errors recur in key sentences.')).toBeInTheDocument();
-    expect(within(focus).getByRole('heading', { level: 2 })).toHaveTextContent(
-      feedback.priorities[0].action
-    );
-    expect(screen.getByText('Also work on')).toBeInTheDocument();
-    expect(screen.getByText('The second idea needs fuller support.')).toBeInTheDocument();
-    expect(screen.queryByText('Solid Task 2 response')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /PDF/ })).toBeInTheDocument();
+    for (const name of [
+      'Task Response',
+      'Coherence and Cohesion',
+      'Lexical Resource',
+      'Grammatical Range and Accuracy',
+    ])
+      expect(screen.getAllByText(name).length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { name: 'Why you got 6.0' })).toBeInTheDocument();
+    expect(screen.getByText(feedback.summary)).toBeInTheDocument();
+    // Every priority: what to do heads it, the problem comes under it.
+    const first = screen.getByRole('region', { name: 'Fix these first' });
+    for (const { action, issue } of feedback.priorities) {
+      expect(within(first).getByText(action).closest('h3')).toBeInTheDocument();
+      expect(within(first).getByText(issue)).toBeInTheDocument();
+    }
   });
 
   it('links grammar feedback to Grammar Lab without sending writing issues to Practice Lab', () => {
     render(<FeedbackPanel feedback={feedback} />);
-    expect(screen.getAllByRole('link', { name: 'Practise grammar' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Open Grammar Lab' }).length).toBeGreaterThan(0);
     screen
-      .getAllByRole('link', { name: 'Practise grammar' })
+      .getAllByRole('link', { name: 'Open Grammar Lab' })
       .forEach((link) => expect(link).toHaveAttribute('href', '/grammar'));
     expect(screen.queryByRole('link', { name: /Practise this skill/ })).not.toBeInTheDocument();
   });
@@ -111,9 +107,10 @@ describe('Writing feedback panel', () => {
   it('shows every fix in full with the reason for it', () => {
     render(<FeedbackPanel feedback={feedback} />);
 
-    expect(screen.getByText('Fix these in your draft')).toBeInTheDocument();
-    expect(screen.getByText('Grammar and spelling')).toBeInTheDocument();
-    expect(screen.getByText('A plural subject needs a plural verb.')).toBeInTheDocument();
+    const fixes = screen.getByRole('region', { name: 'Other fixes' });
+    expect(fixes).toHaveTextContent('people is');
+    expect(fixes).toHaveTextContent('people are');
+    expect(within(fixes).getByText('A plural subject needs a plural verb.')).toBeInTheDocument();
   });
 
   it('explains an already requested review without exposing the server error code', () => {
@@ -148,44 +145,42 @@ describe('Writing feedback panel', () => {
     expect(screen.queryByText('Review interrupted')).not.toBeInTheDocument();
   });
 
-  it('opens the exact essay passage for the next step', () => {
-    const onShowInEssay = vi.fn();
-    render(<FeedbackPanel feedback={feedback} onShowInEssay={onShowInEssay} />);
-
-    fireEvent.click(screen.getAllByRole('button', { name: /Show in my essay|in my essay/ })[0]);
-
-    expect(onShowInEssay).toHaveBeenCalledWith(
-      expect.objectContaining({ originalText: 'people is' })
-    );
-  });
-
   it('puts the word limit first when the essay is too short', () => {
     render(
       <FeedbackPanel feedback={{ ...feedback, isBelowMinimumWordCount: true, wordCount: 196 }} />
     );
 
-    expect(screen.getByRole('heading', { name: 'Write at least 250 words' })).toBeInTheDocument();
+    const cards = within(screen.getByRole('region', { name: 'Fix these first' })).getAllByRole(
+      'article'
+    );
+    expect(cards[0]).toHaveTextContent('Write at least 250 words');
     expect(screen.getByText(/Your essay has 196 words/)).toBeInTheDocument();
-    // All three priorities move to "Also work on".
-    expect(screen.getByText('Agreement errors recur in key sentences.')).toBeInTheDocument();
+    // None of the three priorities is dropped to make room for it.
+    expect(cards).toHaveLength(4);
+    feedback.priorities.forEach(({ issue }, index) =>
+      expect(cards[index + 1]).toHaveTextContent(issue)
+    );
   });
 
   it('offers to revise only when revision practice is available', () => {
     const onRevise = vi.fn();
-    const { rerender } = render(<FeedbackPanel feedback={feedback} onRevise={onRevise} />);
-    expect(screen.queryByRole('button', { name: 'Revise your answer' })).not.toBeInTheDocument();
+    const written = { ...feedback, originalSource: '<p>I think people is right about this.</p>' };
+    const { rerender } = render(<FeedbackPanel feedback={written} onRevise={onRevise} />);
+    expect(
+      screen.queryByRole('button', { name: 'Rewrite this paragraph yourself' })
+    ).not.toBeInTheDocument();
 
     rerender(
       <MemoryRouter>
         <FeedbackPanel
-          feedback={feedback}
+          feedback={written}
           onRevise={onRevise}
           coachSession={{ id: 's1' }}
           coachTaskType="Task 2"
         />
       </MemoryRouter>
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Revise your answer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rewrite this paragraph yourself' }));
     expect(onRevise).toHaveBeenCalledTimes(1);
   });
 
@@ -235,17 +230,10 @@ describe('Writing feedback panel', () => {
 
     render(<FeedbackPanel feedback={suggestionOnlyFeedback} />);
 
-    expect(screen.getByText('Word choice')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Use in my draft' })).not.toBeInTheDocument();
     expect(
       screen.getByText(/Use a more precise transport term where the context allows/)
     ).toBeInTheDocument();
-  });
-
-  it('says plainly when no sentence needed a fix', () => {
-    render(<FeedbackPanel feedback={{ ...feedback, corrections: [], annotations: [] }} />);
-
-    expect(screen.getByText('Fix these in your draft')).toBeInTheDocument();
-    expect(screen.getByText(/No sentence needed a correction/)).toBeInTheDocument();
   });
 
   it('cleans markdown from older saved reports and shows them in full', () => {
@@ -268,7 +256,7 @@ describe('Writing feedback panel', () => {
 
     expect(container.textContent).not.toContain('**');
     expect(container.textContent).toContain('accurately reporting every minor feature');
-    expect(screen.getByText('What you do now').closest('section')).toHaveTextContent(
+    expect(screen.getByRole('region', { name: 'Fix these first' })).toHaveTextContent(
       /presenting the entire detailed description/
     );
   });

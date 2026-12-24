@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { BookOpen, PenLine } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -18,12 +18,14 @@ import { useWritingTaskLogic } from '../components/WritingTest/hooks/useWritingT
 import { useWritingTestStore } from '../store/useWritingTestStore';
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { useWritingVocabularySave } from '../hooks/useWritingVocabularySave';
 import { useOpenWritingTask, useTaskLocked } from '@/features/testing/writing/useOpenWritingTask';
 import { OpenTaskNote } from '../components/WritingTest/components/OpenTaskNote';
 import { TAB_THEME } from '../report/components/reportStyles';
-import { LanguagePromptDialog } from '../report/components/LanguagePromptDialog';
 import { SlidingTabs } from '../report/components/SlidingTabs';
+import { ReportReturnBar } from '../report/components/ReportReturnBar';
+import { reportDate } from '../report/resultFacts';
+import { combinedWritingBand } from '../utils/writingReportModel';
+import { LanguagePromptDialog } from '../report/components/LanguagePromptDialog';
 
 const MemoizedWritingHeader = React.memo(WritingHeader);
 const MemoizedTaskPanel = React.memo(TaskPanel);
@@ -120,9 +122,57 @@ function attemptProps(testMode, session, activeType) {
   };
 }
 
+/**
+ * What the page header shows while a report is open, or null when it is not.
+ * With both tasks marked, the report switches between them itself.
+ */
+function useReportHeader({ shown, hostRef }) {
+  const feedback = useWritingTestStore((state) => state.currentFeedback);
+  const feedbacks = useWritingTestStore((state) => state.feedbacks);
+  const finished = useTaskLocked();
+  const generatedAt = feedback?.generatedAt;
+  return useMemo(
+    () =>
+      shown
+        ? {
+            hostRef,
+            finished,
+            hasTaskTabs: combinedWritingBand(feedbacks) !== null,
+            dateLabel: reportDate(generatedAt, 'en'),
+          }
+        : null,
+    [shown, hostRef, finished, feedbacks, generatedAt]
+  );
+}
+
+/** Which view of a marked task is open, and whether its rewrite was asked for. */
+function useReportViews({ hasFeedbackPane }) {
+  const [viewMode, setViewMode] = useState('report');
+  const showResults = useCallback(() => {
+    showReportedTask();
+    setViewMode('report');
+  }, []);
+  const [reviseRequest, setReviseRequest] = useState(0);
+  const handleRevise = useCallback(() => {
+    setViewMode('edit');
+    setReviseRequest(Date.now());
+  }, []);
+
+  useEffect(() => {
+    if (hasFeedbackPane) setViewMode('report');
+  }, [hasFeedbackPane]);
+
+  return {
+    viewMode,
+    chooseView: setViewMode,
+    reviseRequest,
+    showResults,
+    revise: handleRevise,
+  };
+}
+
 function WritingTaskContent() {
   const { userProfile: authUser } = useAuth();
-  const vocabularySaver = useWritingVocabularySave(authUser);
   const logic = useWritingTaskLogic(authUser);
   const isMobile = useIsMobile();
 
@@ -164,33 +214,18 @@ function WritingTaskContent() {
 
   const [showTask] = useWritingInitialTaskPanelState(hasFeedbackPane);
   const [mobileTab, setMobileTab] = useState('question');
-  const [viewMode, setViewMode] = useState('report');
-  const [focusAnnotation, setFocusAnnotation] = useState(null);
+  const views = useReportViews({ hasFeedbackPane });
+  const { viewMode, chooseView, reviseRequest } = views;
+  const [toolbarHost, setToolbarHost] = useState(null);
+  const reportShown = [
+    hasFeedbackPane,
+    viewMode === 'report',
+    currentFeedback,
+    !isAnalyzing,
+    !feedbackError,
+  ].every(Boolean);
+  const reportHeader = useReportHeader({ shown: reportShown, hostRef: setToolbarHost });
   const showTaskPanel = showTask && !hasFeedbackPane;
-
-  const handleShowInEssay = useCallback((annotation) => {
-    setViewMode('report');
-    setFocusAnnotation({ ...annotation, requestId: Date.now() });
-  }, []);
-  // Leaving a view or a task forgets the passage, so it does not jump back to it.
-  const chooseView = useCallback((mode) => {
-    setFocusAnnotation(null);
-    setViewMode(mode);
-  }, []);
-  useEffect(() => setFocusAnnotation(null), [activeType]);
-  const showResults = useCallback(() => {
-    showReportedTask();
-    chooseView('report');
-  }, [chooseView]);
-  const [reviseRequest, setReviseRequest] = useState(0);
-  const handleRevise = useCallback(() => {
-    setViewMode('edit');
-    setReviseRequest(Date.now());
-  }, []);
-
-  useEffect(() => {
-    if (hasFeedbackPane) setViewMode('report');
-  }, [hasFeedbackPane]);
 
   useEffect(() => {
     initialize();
@@ -216,13 +251,14 @@ function WritingTaskContent() {
         handleSwitchTask={handleSwitchTask}
         testMode={testMode}
         onSubmit={() => setShowSubmitDialog(true)}
-        onViewResults={showResults}
+        onViewResults={views.showResults}
         isAwaitingStart={isAwaitingStart}
         selectedMode={selectedMode}
         onModeChange={setSelectedMode}
         examEligibility={examEligibility}
         onStart={handleStartTest}
         isStarting={isStarting}
+        report={reportHeader}
         data-oid=".3a0f71"
       />
 
@@ -271,18 +307,14 @@ function WritingTaskContent() {
             hasFeedback={hasFeedbackPane}
             viewMode={viewMode}
             setViewMode={chooseView}
-            focusAnnotation={focusAnnotation}
+            toolbarHost={toolbarHost}
             showSample={showSample}
             setShowSample={setShowSample}
-            handleShowInEssay={handleShowInEssay}
-            handleRevise={handleRevise}
+            handleRevise={views.revise}
             reviseRequest={reviseRequest}
             handleGetFeedback={handleGetFeedback}
             loadingMessage={loadingMessage}
             {...attemptProps(testMode, logic.session, activeType)}
-            onSaveVocabularyWord={vocabularySaver.onSaveVocabularyWord}
-            savedVocabularyTerms={vocabularySaver.savedVocabularyTerms}
-            savingVocabularyTerms={vocabularySaver.savingVocabularyTerms}
             data-oid="xaa39j6"
           />
         )}
@@ -308,51 +340,6 @@ function WritingTaskContent() {
   );
 }
 
-const VIEW_TABS = [
-  { value: 'report', label: 'Report' },
-  { value: 'question', label: 'Question' },
-  { value: 'edit', label: 'Edit' },
-];
-
-function WritingViewModeToggle({ viewMode, setViewMode, toolbarHostRef, hasReportToolbar }) {
-  return (
-    <div className="sticky top-0 z-40 border-b border-[#e4e2f0] bg-white px-3 py-1.5 dark:border-white/[0.07] dark:bg-[#131315] sm:px-4">
-      <div
-        className={cn(
-          'mx-auto flex w-full max-w-[1240px] flex-wrap items-center gap-2',
-          hasReportToolbar
-            ? 'justify-center sm:justify-between lg:grid lg:grid-cols-[1fr_auto_1fr]'
-            : 'justify-center'
-        )}
-      >
-        <SlidingTabs
-          role="tablist"
-          label="Writing view"
-          value={viewMode}
-          onChange={setViewMode}
-          options={VIEW_TABS}
-          className={cn(
-            'w-full items-center rounded-lg p-0.5 sm:w-auto sm:max-w-none sm:rounded-full sm:p-1',
-            hasReportToolbar && 'lg:col-start-2 lg:justify-self-center',
-            TAB_THEME.track
-          )}
-          indicatorClassName={cn('rounded-md sm:rounded-full', TAB_THEME.indicator)}
-          tabClassName="min-h-8 flex-1 whitespace-nowrap rounded-md px-2 text-[11px] font-bold sm:flex-none sm:rounded-full sm:px-4 sm:text-xs"
-          activeClassName={TAB_THEME.active}
-          idleClassName={TAB_THEME.idle}
-        />
-        <div
-          ref={toolbarHostRef}
-          className={cn(
-            'flex items-center empty:hidden',
-            hasReportToolbar && 'w-full sm:w-auto lg:col-start-3 lg:justify-self-end'
-          )}
-        />
-      </div>
-    </div>
-  );
-}
-
 /** The reviewed task, when the one on screen has no report to show. */
 function showReportedTask() {
   const { currentFeedback, feedbacks, switchTaskFull } = useWritingTestStore.getState();
@@ -361,9 +348,8 @@ function showReportedTask() {
   if (reported) switchTaskFull(reported);
 }
 
-/** What the report's essay can do: jump to a passage, apply a fix, save a word. */
-function useEssayActions({ writing, setWriting, feedback, focusAnnotation, ...saving }) {
-  const { onSaveVocabularyWord, savedVocabularyTerms, savingVocabularyTerms } = saving;
+/** What the report's essay can do: open the editor, show the question, apply a fix. */
+function useEssayActions({ writing, setWriting, feedback, ...actions }) {
   const onApplyCorrection = useCallback(
     (annotation) => {
       const source = writing || feedback?.originalSource;
@@ -372,13 +358,7 @@ function useEssayActions({ writing, setWriting, feedback, focusAnnotation, ...sa
     },
     [feedback, writing, setWriting]
   );
-  return {
-    focusAnnotation,
-    onApplyCorrection,
-    onSaveVocabularyWord,
-    savedVocabularyTerms,
-    savingVocabularyTerms,
-  };
+  return { ...actions, onApplyCorrection };
 }
 
 /** Reading and writing views keep a comfortable line length in the single panel. */
@@ -427,7 +407,6 @@ function WritingPaneBody({
   isCompleted,
   isAnalyzing,
   testMode,
-  handleShowInEssay,
   handleRevise,
   reviseRequest,
   handleGetFeedback,
@@ -481,7 +460,6 @@ function WritingPaneBody({
         feedbackError={feedbackError}
         handleGetFeedback={handleGetFeedback}
         loadingMessage={loadingMessage}
-        onShowInEssay={handleShowInEssay}
         onRevise={handleRevise}
         coachSession={coachSession}
         coachTaskType={coachTaskType}
@@ -568,20 +546,16 @@ function WritingEditorPane({
   hasFeedback,
   viewMode,
   setViewMode,
-  focusAnnotation,
   showSample,
   setShowSample,
-  handleShowInEssay,
   handleRevise,
   reviseRequest,
   handleGetFeedback,
   loadingMessage,
   coachSession,
   coachTaskType,
-  onSaveVocabularyWord,
-  savedVocabularyTerms,
-  savingVocabularyTerms,
   reportSessionId,
+  toolbarHost,
 }) {
   const activeType = useWritingTestStore((state) => state.activeType);
   const writing = useWritingTestStore((state) => state.drafts[activeType] || '');
@@ -596,17 +570,20 @@ function WritingEditorPane({
     (content) => setDraft(activeType, content),
     [activeType, setDraft]
   );
-  const [toolbarHost, setToolbarHost] = useState(null);
-  const hasReportToolbar =
-    viewMode === 'report' && !isAnalyzing && !feedbackError && Boolean(currentFeedback);
   const essay = useEssayActions({
     writing,
     setWriting,
     feedback: currentFeedback,
-    focusAnnotation,
-    onSaveVocabularyWord,
-    savedVocabularyTerms,
-    savingVocabularyTerms,
+    // A finished test is read-only; its report offers a rewrite instead.
+    onEdit: isCompleted ? null : () => setViewMode('edit'),
+    question: (
+      <MemoizedTaskPanel
+        task={task}
+        showSample={showSample}
+        setShowSample={setShowSample}
+        isInset={true}
+      />
+    ),
   });
 
   return (
@@ -617,13 +594,8 @@ function WritingEditorPane({
       )}
       data-oid="ctlrd56"
     >
-      {hasFeedback && (
-        <WritingViewModeToggle
-          viewMode={viewMode}
-          setViewMode={setViewMode}
-          toolbarHostRef={setToolbarHost}
-          hasReportToolbar={hasReportToolbar}
-        />
+      {hasFeedback && viewMode !== 'report' && (
+        <ReportReturnBar viewMode={viewMode} onChange={setViewMode} />
       )}
       <div
         className={cn(
@@ -647,7 +619,6 @@ function WritingEditorPane({
           isCompleted={isCompleted}
           isAnalyzing={isAnalyzing}
           testMode={testMode}
-          handleShowInEssay={handleShowInEssay}
           handleRevise={handleRevise}
           reviseRequest={reviseRequest}
           handleGetFeedback={handleGetFeedback}
