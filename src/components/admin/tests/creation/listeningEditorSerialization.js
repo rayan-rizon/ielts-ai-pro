@@ -20,6 +20,8 @@ export function serializeListeningSections(sections = []) {
     transcript_highlights: Array.isArray(section.transcript_highlights)
       ? section.transcript_highlights.map(sanitizeTranscriptHighlight)
       : [],
+    // The review-only trap evidence has no editor field; keep it as it was.
+    ...(section.explanation_data ? { explanation_data: section.explanation_data } : {}),
     question_groups: (section.groups || []).map((group) => ({
       ...group,
       instructions: sanitizeHtml(group.instructions),
